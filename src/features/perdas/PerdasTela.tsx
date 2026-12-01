@@ -1,11 +1,16 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { removerPerda } from '@/app/actions/producao-perda-actions';
+import { Toast } from '@/components/ui/Toast';
 import type { ProducaoPerdaRegistro } from '@/data/producao-perda/ProducaoPerdaRepository';
-import { formatarQuantidade } from '@/domain/producao-perda/producao-perda-quantidade';
 import type { ProducaoPerdaEtapa } from '@/domain/producao-perda/producao-perda-types';
-import {
-  formatarDiaMes,
-  TEXTO_LISTA_VAZIA,
-  TITULO_POR_ETAPA,
-} from './perdas-etapas';
+import PerdaFormulario from './PerdaFormulario';
+import PerdaRemoverDialogo from './PerdaRemoverDialogo';
+import PerdasFiltro from './PerdasFiltro';
+import PerdasLista from './PerdasLista';
+import { TEXTO_ERRO_CARREGAR, TEXTO_ERRO_REMOVER, TITULO_POR_ETAPA } from './perdas-etapas';
+import { usePerdasLista } from './usePerdasLista';
 
 export type PerdasTelaProps = {
   etapa: ProducaoPerdaEtapa;
@@ -17,36 +22,80 @@ export type PerdasTelaProps = {
   avisoSetor: string | null;
 };
 
-function detalhesDaPerda(perda: ProducaoPerdaRegistro, etapa: ProducaoPerdaEtapa): string[] {
-  const detalhes: string[] = [perda.turnoNome];
-  if (etapa !== 'embalagem' && perda.produtoNome) detalhes.push(perda.produtoNome);
-  if (perda.criadoPorNome) detalhes.push(perda.criadoPorNome);
-  return detalhes;
-}
+type AvisoTela = { tom: 'success' | 'error'; texto: string };
+/** `undefined` = fechado, `null` = nova perda, registro = edição. */
+type AlvoFormulario = ProducaoPerdaRegistro | null | undefined;
 
-function LinhaPerda({ perda, etapa }: { perda: ProducaoPerdaRegistro; etapa: ProducaoPerdaEtapa }) {
-  return (
-    <li className="flex min-h-[44px] items-center gap-3 border-b border-stone-100 px-4 py-3 last:border-b-0">
-      <span className="w-12 shrink-0 font-mono text-sm tabular-nums text-stone-500">
-        {formatarDiaMes(perda.data)}
-      </span>
-      <span className="min-w-0 flex-1 truncate text-sm text-stone-700">
-        {detalhesDaPerda(perda, etapa).join(' • ')}
-      </span>
-      <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-stone-900">
-        {formatarQuantidade(etapa, perda.quantidade)}
-      </span>
-    </li>
+const DURACAO_AVISO_MS = 5000;
+
+export default function PerdasTela(props: PerdasTelaProps) {
+  const { etapa, hoje, turnos, avisoSetor } = props;
+  const [aviso, setAviso] = useState<AvisoTela | null>(null);
+  const [formulario, setFormulario] = useState<AlvoFormulario>(undefined);
+  const [perdaParaRemover, setPerdaParaRemover] = useState<ProducaoPerdaRegistro | null>(null);
+  const [removendo, setRemovendo] = useState(false);
+
+  const mostrarErroDeCarga = useCallback(
+    () => setAviso({ tom: 'error', texto: TEXTO_ERRO_CARREGAR }),
+    [],
   );
-}
+  const lista = usePerdasLista({
+    etapa,
+    inicio: props.inicio,
+    fim: props.fim,
+    perdas: props.perdas,
+    aoFalharCarga: mostrarErroDeCarga,
+  });
 
-export default function PerdasTela({ etapa, perdas, avisoSetor }: PerdasTelaProps) {
+  useEffect(() => {
+    if (!aviso) return;
+    const temporizador = setTimeout(() => setAviso(null), DURACAO_AVISO_MS);
+    return () => clearTimeout(temporizador);
+  }, [aviso]);
+
+  async function aoSalvar(mensagem: string) {
+    setFormulario(undefined);
+    setAviso({ tom: 'success', texto: mensagem });
+    await lista.recarregar();
+  }
+
+  async function aoConfirmarRemocao() {
+    if (!perdaParaRemover) return;
+    setRemovendo(true);
+    try {
+      const resultado = await removerPerda(perdaParaRemover.id, etapa);
+      if (resultado.ok) {
+        setAviso({ tom: 'success', texto: resultado.mensagem });
+        await lista.recarregar();
+      } else {
+        setAviso({ tom: 'error', texto: TEXTO_ERRO_REMOVER });
+      }
+    } catch {
+      setAviso({ tom: 'error', texto: TEXTO_ERRO_REMOVER });
+    } finally {
+      setRemovendo(false);
+      setPerdaParaRemover(null);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-stone-50">
       <div className="mx-auto w-full max-w-3xl px-4 py-6">
-        <h1 className="mb-4 text-2xl font-bold tracking-tight text-stone-900">
-          {TITULO_POR_ETAPA[etapa]}
-        </h1>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+            {TITULO_POR_ETAPA[etapa]}
+          </h1>
+          <button
+            type="button"
+            onClick={() => setFormulario(null)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700"
+          >
+            <span className="material-icons text-xl" aria-hidden="true">
+              add
+            </span>
+            Nova perda
+          </button>
+        </div>
         {avisoSetor && (
           <p
             role="alert"
@@ -55,18 +104,47 @@ export default function PerdasTela({ etapa, perdas, avisoSetor }: PerdasTelaProp
             {avisoSetor}
           </p>
         )}
-        <section className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm">
-          {perdas.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-stone-500">{TEXTO_LISTA_VAZIA}</p>
-          ) : (
-            <ul>
-              {perdas.map((perda) => (
-                <LinhaPerda key={perda.id} perda={perda} etapa={etapa} />
-              ))}
-            </ul>
-          )}
-        </section>
+        <PerdasFiltro
+          inicio={lista.inicio}
+          fim={lista.fim}
+          periodoInvalido={lista.periodoInvalido}
+          onAlterar={lista.alterarPeriodo}
+        />
+        <PerdasLista
+          etapa={etapa}
+          perdas={lista.perdas}
+          onEditar={setFormulario}
+          onRemover={setPerdaParaRemover}
+        />
       </div>
+      {formulario !== undefined && (
+        <PerdaFormulario
+          key={formulario?.id ?? 'nova'}
+          etapa={etapa}
+          hoje={hoje}
+          turnos={turnos}
+          avisoSetor={avisoSetor}
+          perda={formulario}
+          lerFiltro={lista.lerPeriodoAplicado}
+          onSalvo={aoSalvar}
+          onErro={(texto) => setAviso({ tom: 'error', texto })}
+          onFechar={() => setFormulario(undefined)}
+        />
+      )}
+      {perdaParaRemover && (
+        <PerdaRemoverDialogo
+          removendo={removendo}
+          onConfirmar={aoConfirmarRemocao}
+          onCancelar={() => setPerdaParaRemover(null)}
+        />
+      )}
+      {aviso && (
+        <div className="fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-md">
+          <Toast tone={aviso.tom} onClose={() => setAviso(null)}>
+            {aviso.texto}
+          </Toast>
+        </div>
+      )}
     </main>
   );
 }
