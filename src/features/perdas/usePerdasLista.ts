@@ -24,19 +24,30 @@ export function usePerdasLista(entrada: EntradaUsePerdasLista) {
   const periodoAplicado = useRef({ inicio: entrada.inicio, fim: entrada.fim });
   const ultimaBusca = useRef(0);
 
-  const buscar = useCallback(
-    async (novoInicio: string, novoFim: string) => {
+  /** `true` se a action respondeu (ou a busca ficou obsoleta); `false` se lançou. */
+  const buscarPerdas = useCallback(
+    async (novoInicio: string, novoFim: string): Promise<boolean> => {
       const numeroDaBusca = ++ultimaBusca.current;
       try {
         const resultado = await listarPerdas(etapa, novoInicio, novoFim);
-        if (numeroDaBusca !== ultimaBusca.current) return;
+        if (numeroDaBusca !== ultimaBusca.current) return true;
         periodoAplicado.current = { inicio: novoInicio, fim: novoFim };
         setPerdas(resultado);
+        return true;
       } catch {
-        if (numeroDaBusca === ultimaBusca.current) aoFalharCarga();
+        return false;
       }
     },
-    [etapa, aoFalharCarga],
+    [etapa],
+  );
+
+  const buscar = useCallback(
+    async (novoInicio: string, novoFim: string) => {
+      const numeroDaBusca = ultimaBusca.current + 1;
+      const atualizou = await buscarPerdas(novoInicio, novoFim);
+      if (!atualizou && numeroDaBusca === ultimaBusca.current) aoFalharCarga();
+    },
+    [buscarPerdas, aoFalharCarga],
   );
 
   const alterarPeriodo = useCallback(
@@ -53,9 +64,10 @@ export function usePerdasLista(entrada: EntradaUsePerdasLista) {
     [buscar],
   );
 
+  /** Recarrega o período aplicado sem avisar erro: quem chama decide o texto do aviso. */
   const recarregar = useCallback(
-    () => buscar(periodoAplicado.current.inicio, periodoAplicado.current.fim),
-    [buscar],
+    () => buscarPerdas(periodoAplicado.current.inicio, periodoAplicado.current.fim),
+    [buscarPerdas],
   );
 
   const lerPeriodoAplicado = useCallback(() => periodoAplicado.current, []);

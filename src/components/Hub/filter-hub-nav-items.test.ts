@@ -282,4 +282,20 @@ describe('HubNavCard', () => {
     expect(links[1]).toContain('min-h-11');
     expect(links[1]).toContain('>Perdas</a>');
   });
+
+  it('usa "do Forno" nos rótulos dos dois links do Forno', () => {
+    const item: HubNavItem = {
+      href: '/realizado/forno',
+      perdasHref: '/perdas/forno',
+      title: 'Forno',
+      description: 'Registro de produção do forno',
+      icon: 'local_fire_department',
+      moduloId: 'interno_forno',
+    };
+
+    const html = renderToStaticMarkup(createElement(HubNavCard, { item }));
+
+    expect(html).toContain('aria-label="Acessar Produção do Forno"');
+    expect(html).toContain('aria-label="Acessar Perdas do Forno"');
+  });
 });

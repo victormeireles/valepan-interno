@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { HubNavItem } from '@/components/Hub/hub-nav-config';
+import { preposicaoComTitulo } from '@/components/Hub/hub-nav-artigo';
 
 interface HubNavCardProps {
   item: HubNavItem;
@@ -36,14 +37,14 @@ function DualLinkHubNavCard({ item, perdasHref }: { item: HubNavItem; perdasHref
       <div className="grid grid-cols-2 gap-2 pt-1">
         <Link
           href={item.href}
-          aria-label={`Acessar Produção da ${item.title}`}
+          aria-label={`Acessar Produção ${preposicaoComTitulo(item.title)}`}
           className={`${ACTION_LINK_BASE_CLASS} bg-amber-600 text-white shadow-xs hover:bg-amber-700`}
         >
           Produção
         </Link>
         <Link
           href={perdasHref}
-          aria-label={`Acessar Perdas da ${item.title}`}
+          aria-label={`Acessar Perdas ${preposicaoComTitulo(item.title)}`}
           className={`${ACTION_LINK_BASE_CLASS} border border-stone-300 bg-surface text-stone-700 shadow-control hover:border-stone-400 hover:bg-stone-50 hover:text-text-strong`}
         >
           Perdas

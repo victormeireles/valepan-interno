@@ -142,7 +142,7 @@ export default function PerdaFormulario(props: PerdaFormularioProps) {
               />
             </PerdaCampo>
             <PerdaCampo rotulo="Foto" controleUnico={false}>
-              {perda && <PerdaFormularioFoto fotoUrl={perda.fotoUrl} />}
+              {perda && <PerdaFormularioFoto fotoId={perda.fotoId} fotoUrl={perda.fotoUrl} />}
               <PhotoUploader
                 onPhotoSelect={(foto) => alterar({ foto })}
                 onPhotoRemove={() => alterar({ foto: null })}

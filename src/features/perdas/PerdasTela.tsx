@@ -10,6 +10,7 @@ import PerdaRemoverDialogo from './PerdaRemoverDialogo';
 import PerdasFiltro from './PerdasFiltro';
 import PerdasLista from './PerdasLista';
 import { TEXTO_ERRO_CARREGAR, TEXTO_ERRO_REMOVER, TITULO_POR_ETAPA } from './perdas-etapas';
+import { avisoAposRecarregar } from './perdas-aviso';
 import { usePerdasLista } from './usePerdasLista';
 
 export type PerdasTelaProps = {
@@ -53,10 +54,17 @@ export default function PerdasTela(props: PerdasTelaProps) {
     return () => clearTimeout(temporizador);
   }, [aviso]);
 
+  async function avisarSucessoERecarregar(mensagem: string) {
+    setAviso({ tom: 'success', texto: mensagem });
+    const listaAtualizou = await lista.recarregar();
+    if (!listaAtualizou) {
+      setAviso({ tom: 'success', texto: avisoAposRecarregar(mensagem, false) });
+    }
+  }
+
   async function aoSalvar(mensagem: string) {
     setFormulario(undefined);
-    setAviso({ tom: 'success', texto: mensagem });
-    await lista.recarregar();
+    await avisarSucessoERecarregar(mensagem);
   }
 
   async function aoConfirmarRemocao() {
@@ -65,8 +73,7 @@ export default function PerdasTela(props: PerdasTelaProps) {
     try {
       const resultado = await removerPerda(perdaParaRemover.id, etapa);
       if (resultado.ok) {
-        setAviso({ tom: 'success', texto: resultado.mensagem });
-        await lista.recarregar();
+        await avisarSucessoERecarregar(resultado.mensagem);
       } else {
         setAviso({ tom: 'error', texto: TEXTO_ERRO_REMOVER });
       }
