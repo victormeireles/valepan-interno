@@ -1,8 +1,11 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
   InternoAccessManager,
   type UsuarioAuthzSnapshot,
 } from '@/lib/auth/interno-access-manager';
+import { HubNavCard } from '@/components/Hub/HubNavCard';
 import {
   HUB_INSUMOS_ITEMS,
   HUB_PAINEIS_ITEMS,
@@ -10,6 +13,7 @@ import {
   HUB_PLANEJAMENTO_ITEMS,
   HUB_PRODUCAO_ITEMS,
   HUB_SECTIONS,
+  type HubNavItem,
 } from '@/components/Hub/hub-nav-config';
 import { filterHubNavItems } from '@/components/Hub/filter-hub-nav-items';
 
@@ -82,6 +86,23 @@ describe('HUB_SECTIONS', () => {
       '/realizado/saidas',
       '/etiquetas',
     ]);
+    expect(
+      HUB_PRODUCAO_ITEMS.find((item) => item.href === '/realizado/fermentacao')
+        ?.perdasHref,
+    ).toBe('/perdas/fermentacao');
+    expect(
+      HUB_PRODUCAO_ITEMS.find((item) => item.href === '/realizado/forno')?.perdasHref,
+    ).toBe('/perdas/forno');
+    expect(
+      HUB_PRODUCAO_ITEMS.find((item) => item.href === '/realizado/embalagem')
+        ?.perdasHref,
+    ).toBe('/perdas/embalagem');
+    expect(
+      HUB_PRODUCAO_ITEMS.find((item) => item.href === '/realizado/saidas')?.perdasHref,
+    ).toBeUndefined();
+    expect(
+      HUB_PRODUCAO_ITEMS.find((item) => item.href === '/etiquetas')?.perdasHref,
+    ).toBeUndefined();
     expect(HUB_PLANEJAMENTO_ITEMS.map((item) => item.href)).toEqual([
       '/ordens-producao',
       '/reclamacoes',
@@ -214,5 +235,51 @@ describe('filterHubNavItems', () => {
     expect(hrefs('administrar')).toContain('/pessoas/folha');
     expect(hrefs('ler')).not.toContain('/pessoas/cargos');
     expect(hrefs('administrar')).toContain('/pessoas/cargos');
+  });
+});
+
+describe('HubNavCard', () => {
+  it('mantém o card inteiro como Link quando perdasHref está ausente', () => {
+    const item: HubNavItem = {
+      href: '/realizado/saidas',
+      title: 'Saídas',
+      description: 'Controle de saídas com meta e foto',
+      icon: 'local_shipping',
+      moduloId: 'interno_saidas',
+    };
+
+    const html = renderToStaticMarkup(createElement(HubNavCard, { item }));
+
+    expect(html.startsWith('<a ')).toBe(true);
+    expect(html).not.toContain('<article');
+    expect(html).toContain('href="/realizado/saidas"');
+    expect(html).toContain('aria-label="Acessar Saídas"');
+  });
+
+  it('usa article com dois links min-h-11 quando perdasHref está preenchido', () => {
+    const item: HubNavItem = {
+      href: '/realizado/fermentacao',
+      perdasHref: '/perdas/fermentacao',
+      title: 'Fermentação',
+      description: 'Registro de produção da fermentação',
+      icon: 'bakery_dining',
+      moduloId: 'interno_fermentacao',
+    };
+
+    const html = renderToStaticMarkup(createElement(HubNavCard, { item }));
+    const links = html.match(/<a [^>]+>[^<]*<\/a>/g) ?? [];
+
+    expect(html.startsWith('<article')).toBe(true);
+    expect(html).toContain('>Fermentação</h3>');
+    expect(html).toContain('>Registro de produção da fermentação</p>');
+    expect(links).toHaveLength(2);
+    expect(links[0]).toContain('href="/realizado/fermentacao"');
+    expect(links[0]).toContain('aria-label="Acessar Produção da Fermentação"');
+    expect(links[0]).toContain('min-h-11');
+    expect(links[0]).toContain('>Produção</a>');
+    expect(links[1]).toContain('href="/perdas/fermentacao"');
+    expect(links[1]).toContain('aria-label="Acessar Perdas da Fermentação"');
+    expect(links[1]).toContain('min-h-11');
+    expect(links[1]).toContain('>Perdas</a>');
   });
 });

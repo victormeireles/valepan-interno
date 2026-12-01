@@ -10,6 +10,7 @@ const MODULOS_MANUTENCAO_ENTRADA_HUB: InternoModuloId[] = [
 
 export interface HubNavItem {
   href: string;
+  perdasHref?: string;
   title: string;
   description: string;
   icon: string;
@@ -29,6 +30,7 @@ export interface HubNavSection {
 export const HUB_PRODUCAO_ITEMS: HubNavItem[] = [
   {
     href: '/realizado/fermentacao',
+    perdasHref: '/perdas/fermentacao',
     title: 'Fermentação',
     description: 'Registro de produção da fermentação',
     icon: 'bakery_dining',
@@ -36,6 +38,7 @@ export const HUB_PRODUCAO_ITEMS: HubNavItem[] = [
   },
   {
     href: '/realizado/forno',
+    perdasHref: '/perdas/forno',
     title: 'Forno',
     description: 'Registro de produção do forno',
     icon: 'local_fire_department',
@@ -43,6 +46,7 @@ export const HUB_PRODUCAO_ITEMS: HubNavItem[] = [
   },
   {
     href: '/realizado/embalagem',
+    perdasHref: '/perdas/embalagem',
     title: 'Embalagem',
     description: 'Registro de produção da embalagem',
     icon: 'inventory_2',
