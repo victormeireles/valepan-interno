@@ -308,4 +308,22 @@ describe('InternoRouteAccessMap', () => {
       minimo: 'ler',
     });
   });
+
+  it('mapeia perdas de fermentação, forno e embalagem com editar no setor', () => {
+    expect(map.resolve('/perdas/fermentacao')).toEqual({
+      kind: 'modulo',
+      modulo: 'interno_fermentacao',
+      minimo: 'editar',
+    });
+    expect(map.resolve('/perdas/forno')).toEqual({
+      kind: 'modulo',
+      modulo: 'interno_forno',
+      minimo: 'editar',
+    });
+    expect(map.resolve('/perdas/embalagem')).toEqual({
+      kind: 'modulo',
+      modulo: 'interno_embalagem',
+      minimo: 'editar',
+    });
+  });
 });

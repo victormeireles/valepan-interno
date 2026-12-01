@@ -53,6 +53,27 @@ describe('InternoMiddlewareGuard', () => {
     ).toBe('allow');
   });
 
+  it('tablet fermentação acessa perdas/fermentacao e bloqueia perdas/forno', () => {
+    expect(
+      guard.decide({
+        pathname: '/perdas/fermentacao',
+        token: tabletFermentacao,
+      }),
+    ).toBe('allow');
+    expect(
+      guard.decide({
+        pathname: '/perdas/forno',
+        token: tabletFermentacao,
+      }),
+    ).toEqual({ redirect: '/?erro=sem-permissao' });
+    expect(
+      guard.decide({
+        pathname: '/realizado/fermentacao',
+        token: tabletFermentacao,
+      }),
+    ).toBe('allow');
+  });
+
   it('sem token em rota pública permite', () => {
     expect(
       guard.decide({ pathname: '/api/public/saidas', token: null }),
