@@ -24,7 +24,8 @@ export type DrivePhotoType =
   | 'forno'
   | 'fermentacao'
   | 'saida'
-  | 'ordem';
+  | 'ordem'
+  | 'perda';
 
 /**
  * Gera o nome do arquivo baseado no rowId e tipo de foto

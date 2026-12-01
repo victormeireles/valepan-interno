@@ -21,7 +21,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Processo é obrigatório' }, { status: 400 });
     }
 
-    if (processType === 'embalagem' || processType === 'fermentacao' || processType === 'forno') {
+    if (
+      processType === 'embalagem' ||
+      processType === 'fermentacao' ||
+      processType === 'forno' ||
+      processType === 'perdas'
+    ) {
       if (!loteId) {
         return NextResponse.json(
           { error: 'loteId é obrigatório para este processo.' },
@@ -41,12 +46,13 @@ export async function POST(request: NextRequest) {
         'forno',
         'fermentacao',
         'saida',
+        'perda',
       ].includes(photoType)
     ) {
       return NextResponse.json(
         {
           error:
-            'Tipo de foto inválido. Use: pacote, etiqueta, pallet, forno, fermentacao ou saida',
+            'Tipo de foto inválido. Use: pacote, etiqueta, pallet, forno, fermentacao, saida ou perda',
         },
         { status: 400 },
       );
@@ -97,7 +103,8 @@ export async function POST(request: NextRequest) {
         | 'pallet'
         | 'forno'
         | 'fermentacao'
-        | 'saida',
+        | 'saida'
+        | 'perda',
     );
 
     if (processType === 'embalagem') {
@@ -166,6 +173,15 @@ export async function POST(request: NextRequest) {
         photoId: uploadResult.photoId,
         photoType,
         message: 'Foto enviada ao Drive (não persistida no movimento de estoque)',
+      });
+    }
+
+    if (processType === 'perdas') {
+      return NextResponse.json({
+        success: true,
+        photoUrl: uploadResult.photoUrl,
+        photoId: uploadResult.photoId,
+        photoType,
       });
     }
 
