@@ -30,7 +30,21 @@ export class ProducaoPerdaMensagens {
   fotoObrigatoria(): string {
     return 'A foto é obrigatória.';
   }
+
+  sucessoAoGravar(
+    operacao: OperacaoGravacaoPerda,
+    data: string,
+    inicio: string,
+    fim: string,
+  ): string {
+    if (data < inicio || data > fim) {
+      return 'Perda salva. A data está fora do período filtrado.';
+    }
+    return operacao === 'criada' ? 'Perda lançada.' : 'Perda atualizada.';
+  }
 }
+
+export type OperacaoGravacaoPerda = 'criada' | 'atualizada';
 
 const catalogoMensagens = new ProducaoPerdaMensagens();
 
@@ -64,4 +78,13 @@ export function mensagemObservacaoAcimaDoLimite(): string {
 
 export function mensagemFotoObrigatoria(): string {
   return catalogoMensagens.fotoObrigatoria();
+}
+
+export function mensagemSucessoPerda(
+  operacao: OperacaoGravacaoPerda,
+  data: string,
+  inicio: string,
+  fim: string,
+): string {
+  return catalogoMensagens.sucessoAoGravar(operacao, data, inicio, fim);
 }
