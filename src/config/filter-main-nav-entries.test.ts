@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { InternoAccessManager } from '@/lib/auth/interno-access-manager';
 import { filterMainNavEntries } from '@/config/filter-main-nav-entries';
-import { MAIN_NAV_ENTRIES } from '@/config/main-nav-config';
+import { MAIN_NAV_ENTRIES, type MainNavChild } from '@/config/main-nav-config';
+
+function childHrefs(child: MainNavChild): string[] {
+  if (child.type === 'group') {
+    return child.children.flatMap((nested) => childHrefs(nested));
+  }
+  return [child.href];
+}
 
 describe('filterMainNavEntries', () => {
   const manager = new InternoAccessManager();
@@ -36,12 +43,18 @@ describe('filterMainNavEntries', () => {
     ]);
 
     const producao = entries.find((e) => e.type === 'group' && e.id === 'producao');
-    expect(producao?.type === 'group' ? producao.children.map((c) => c.href) : []).toEqual([
-      '/realizado/fermentacao',
+    expect(producao?.type === 'group' ? producao.children.map((c) => (c.type === 'group' ? c.id : c.href)) : []).toEqual([
+      'fermentacao',
     ]);
+    expect(producao?.type === 'group' ? producao.children.flatMap(childHrefs) : []).toEqual([
+      '/realizado/fermentacao',
+      '/perdas/fermentacao',
+    ]);
+    expect(producao?.type === 'group' && producao.match('/perdas/fermentacao')).toBe(true);
+    expect(producao?.type === 'group' && producao.match('/realizado/forno')).toBe(false);
 
     const paineis = entries.find((e) => e.type === 'group' && e.id === 'paineis');
-    expect(paineis?.type === 'group' ? paineis.children.map((c) => c.href) : []).toEqual([
+    expect(paineis?.type === 'group' ? paineis.children.flatMap(childHrefs) : []).toEqual([
       '/realizado/painel-producao',
       '/realizado/fluxo-processo',
       '/painel/fermentacao',
@@ -50,7 +63,7 @@ describe('filterMainNavEntries', () => {
     ]);
 
     const manutencao = entries.find((e) => e.type === 'group' && e.id === 'manutencao');
-    expect(manutencao?.type === 'group' ? manutencao.children.map((c) => c.href) : []).toEqual([
+    expect(manutencao?.type === 'group' ? manutencao.children.flatMap(childHrefs) : []).toEqual([
       '/manutencao',
     ]);
   });
@@ -69,7 +82,7 @@ describe('filterMainNavEntries', () => {
     const hrefs = (snap: typeof soFerm) => {
       const entries = filterMainNavEntries(MAIN_NAV_ENTRIES, snap, manager);
       const paineis = entries.find((e) => e.type === 'group' && e.id === 'paineis');
-      return paineis?.type === 'group' ? paineis.children.map((c) => c.href) : [];
+      return paineis?.type === 'group' ? paineis.children.flatMap(childHrefs) : [];
     };
     expect(hrefs(soFerm)).toContain('/painel/fermentacao');
     expect(hrefs(soFerm)).not.toContain('/painel/forno');
@@ -91,7 +104,7 @@ describe('filterMainNavEntries', () => {
         manager,
       );
       const pessoas = entries.find((entry) => entry.type === 'group' && entry.id === 'pessoas');
-      return pessoas?.type === 'group' ? pessoas.children.map((child) => child.href) : [];
+      return pessoas?.type === 'group' ? pessoas.children.flatMap(childHrefs) : [];
     };
     expect(hrefs('ler')).not.toContain('/pessoas/folha');
     expect(hrefs('editar')).not.toContain('/pessoas/folha');

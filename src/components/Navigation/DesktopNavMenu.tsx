@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import type {
-  MainNavEntry,
-  MainNavGroup,
-  MainNavLink,
+import {
+  flattenMainNavLinks,
+  type MainNavEntry,
+  type MainNavGroup,
+  type MainNavLink,
 } from '@/config/main-nav-config';
 import {
   DESKTOP_NAV_TRIGGER_CLASS,
@@ -87,7 +88,7 @@ function DesktopNavDropdown({
             aria-labelledby={`${menuId}-trigger`}
             className={DROPDOWN_MENU_CLASS}
           >
-            {group.children.map((child) => {
+            {flattenMainNavLinks(group.children).map((child) => {
               const childActive = child.match(pathname);
               return (
                 <li key={child.href} role="none">

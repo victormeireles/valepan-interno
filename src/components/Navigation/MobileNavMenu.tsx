@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import type {
-  MainNavEntry,
-  MainNavGroup,
-  MainNavLink,
+import {
+  flattenMainNavLinks,
+  type MainNavEntry,
+  type MainNavGroup,
+  type MainNavLink,
 } from '@/config/main-nav-config';
 
 type MobileNavMenuProps = {
@@ -96,7 +97,7 @@ function MobileNavGroup({
 
       {showChildren ? (
         <ul className="mt-1 space-y-0.5">
-          {group.children.map((child) => (
+          {flattenMainNavLinks(group.children).map((child) => (
             <li key={child.href}>
               <MobileNavLink
                 item={child}

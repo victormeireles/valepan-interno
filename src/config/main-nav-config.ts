@@ -20,10 +20,19 @@ export type MainNavGroup = {
   label: string;
   icon: string;
   match: (pathname: string) => boolean;
-  children: MainNavLink[];
+  children: MainNavChild[];
 };
 
+export type MainNavChild = MainNavLink | MainNavGroup;
+
 export type MainNavEntry = MainNavLink | MainNavGroup;
+
+/** Links folha de uma lista de filhos, descendo pelos subgrupos. */
+export function flattenMainNavLinks(children: MainNavChild[]): MainNavLink[] {
+  return children.flatMap((child) =>
+    child.type === 'group' ? flattenMainNavLinks(child.children) : [child],
+  );
+}
 
 /** Mesmo conjunto de `MODULOS_MANUTENCAO_ENTRADA` (domínio); literal evita acoplar config ao domínio. */
 const MODULOS_MANUTENCAO_ENTRADA_NAV: InternoModuloId[] = [
@@ -37,6 +46,45 @@ const startsWith =
   (prefix: string) =>
   (pathname: string): boolean =>
     pathname.startsWith(prefix);
+
+/** Subgrupo de uma etapa com os links Produção (realizado) e Perdas. */
+function etapaNav(
+  id: string,
+  label: string,
+  icon: string,
+  moduloId: InternoModuloId,
+  realizadoHref: string,
+  perdasHref: string,
+): MainNavGroup {
+  return {
+    type: 'group',
+    id,
+    label,
+    icon,
+    match: (pathname) =>
+      pathname.startsWith(realizadoHref) || pathname.startsWith(perdasHref),
+    children: [
+      {
+        type: 'link',
+        href: realizadoHref,
+        label: 'Produção',
+        icon: 'precision_manufacturing',
+        moduloId,
+        nivelMinimo: 'editar',
+        match: startsWith(realizadoHref),
+      },
+      {
+        type: 'link',
+        href: perdasHref,
+        label: 'Perdas',
+        icon: 'report',
+        moduloId,
+        nivelMinimo: 'editar',
+        match: startsWith(perdasHref),
+      },
+    ],
+  };
+}
 
 export const MAIN_NAV_ENTRIES: MainNavEntry[] = [
   {
@@ -55,33 +103,34 @@ export const MAIN_NAV_ENTRIES: MainNavEntry[] = [
       pathname.startsWith('/realizado/fermentacao') ||
       pathname.startsWith('/realizado/forno') ||
       pathname.startsWith('/realizado/embalagem') ||
+      pathname.startsWith('/perdas/') ||
       pathname.startsWith('/realizado/saidas') ||
       pathname.startsWith('/etiquetas'),
     children: [
-      {
-        type: 'link',
-        href: '/realizado/fermentacao',
-        label: 'Fermentação',
-        icon: 'bakery_dining',
-        moduloId: 'interno_fermentacao',
-        match: startsWith('/realizado/fermentacao'),
-      },
-      {
-        type: 'link',
-        href: '/realizado/forno',
-        label: 'Forno',
-        icon: 'local_fire_department',
-        moduloId: 'interno_forno',
-        match: startsWith('/realizado/forno'),
-      },
-      {
-        type: 'link',
-        href: '/realizado/embalagem',
-        label: 'Embalagem',
-        icon: 'inventory_2',
-        moduloId: 'interno_embalagem',
-        match: startsWith('/realizado/embalagem'),
-      },
+      etapaNav(
+        'fermentacao',
+        'Fermentação',
+        'bakery_dining',
+        'interno_fermentacao',
+        '/realizado/fermentacao',
+        '/perdas/fermentacao',
+      ),
+      etapaNav(
+        'forno',
+        'Forno',
+        'local_fire_department',
+        'interno_forno',
+        '/realizado/forno',
+        '/perdas/forno',
+      ),
+      etapaNav(
+        'embalagem',
+        'Embalagem',
+        'inventory_2',
+        'interno_embalagem',
+        '/realizado/embalagem',
+        '/perdas/embalagem',
+      ),
       {
         type: 'link',
         href: '/realizado/saidas',

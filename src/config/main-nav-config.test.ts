@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAIN_NAV_ENTRIES,
+  type MainNavChild,
   type MainNavGroup,
+  type MainNavLink,
 } from '@/config/main-nav-config';
 
 function groupById(id: string): MainNavGroup {
@@ -14,8 +16,31 @@ function groupById(id: string): MainNavGroup {
   return entry;
 }
 
+function childHrefs(child: MainNavChild): string[] {
+  if (child.type === 'group') {
+    return child.children.flatMap((nested) => childHrefs(nested));
+  }
+  return [child.href];
+}
+
 function groupHrefs(id: string): string[] {
-  return groupById(id).children.map((child) => child.href);
+  return groupById(id).children.flatMap((child) => childHrefs(child));
+}
+
+function linkChildren(group: MainNavGroup): MainNavLink[] {
+  return group.children.filter(
+    (child): child is MainNavLink => child.type === 'link',
+  );
+}
+
+function nestedGroup(parent: MainNavGroup, id: string): MainNavGroup {
+  const found = parent.children.find(
+    (child) => child.type === 'group' && child.id === id,
+  );
+  if (!found || found.type !== 'group') {
+    throw new Error(`Subgrupo não encontrado: ${id}`);
+  }
+  return found;
 }
 
 describe('MAIN_NAV_ENTRIES', () => {
@@ -40,21 +65,21 @@ describe('MAIN_NAV_ENTRIES', () => {
     const manutencao = groupById('manutencao');
 
     expect(manutencao.label).toBe('Manutenção');
-    expect(manutencao.children.map((child) => child.href)).toEqual([
+    expect(linkChildren(manutencao).map((child) => child.href)).toEqual([
       '/manutencao',
       '/manutencao/maquinas',
       '/manutencao/pecas',
       '/manutencao/preventiva',
       '/manutencao/indicadores',
     ]);
-    expect(manutencao.children.map((child) => child.label)).toEqual([
+    expect(linkChildren(manutencao).map((child) => child.label)).toEqual([
       'Ordens de Serviço',
       'Máquinas',
       'Peças',
       'Preventiva',
       'Indicadores',
     ]);
-    expect(manutencao.children[0]).toMatchObject({
+    expect(linkChildren(manutencao)[0]).toMatchObject({
       moduloId: 'interno_manutencao',
       moduloIds: [
         'interno_manutencao',
@@ -64,39 +89,39 @@ describe('MAIN_NAV_ENTRIES', () => {
       ],
       icon: 'handyman',
     });
-    expect(manutencao.children[1]?.moduloId).toBe('interno_manutencao');
-    expect(manutencao.children[2]).toMatchObject({
+    expect(linkChildren(manutencao)[1]?.moduloId).toBe('interno_manutencao');
+    expect(linkChildren(manutencao)[2]).toMatchObject({
       href: '/manutencao/pecas',
       label: 'Peças',
       icon: 'construction',
       moduloId: 'interno_manutencao',
     });
-    expect(manutencao.children[3]).toMatchObject({
+    expect(linkChildren(manutencao)[3]).toMatchObject({
       href: '/manutencao/preventiva',
       label: 'Preventiva',
       icon: 'event_repeat',
       moduloId: 'interno_manutencao',
     });
-    expect(manutencao.children[4]).toMatchObject({
+    expect(linkChildren(manutencao)[4]).toMatchObject({
       href: '/manutencao/indicadores',
       label: 'Indicadores',
       icon: 'analytics',
       moduloId: 'interno_manutencao',
     });
-    expect(manutencao.children).toHaveLength(5);
+    expect(linkChildren(manutencao)).toHaveLength(5);
   });
 
   it('marca ordens de serviço em listagem, nova e detalhe', () => {
     const manutencao = groupById('manutencao');
-    const ordens = manutencao.children.find((child) => child.href === '/manutencao');
-    const maquinas = manutencao.children.find(
+    const ordens = linkChildren(manutencao).find((child) => child.href === '/manutencao');
+    const maquinas = linkChildren(manutencao).find(
       (child) => child.href === '/manutencao/maquinas',
     );
-    const pecas = manutencao.children.find((child) => child.href === '/manutencao/pecas');
-    const preventiva = manutencao.children.find(
+    const pecas = linkChildren(manutencao).find((child) => child.href === '/manutencao/pecas');
+    const preventiva = linkChildren(manutencao).find(
       (child) => child.href === '/manutencao/preventiva',
     );
-    const indicadores = manutencao.children.find(
+    const indicadores = linkChildren(manutencao).find(
       (child) => child.href === '/manutencao/indicadores',
     );
     expect(manutencao.match('/manutencao')).toBe(true);
@@ -136,17 +161,68 @@ describe('MAIN_NAV_ENTRIES', () => {
       '/pessoas/sugestoes',
       '/pessoas/painel',
     ]);
-    expect(groupById('pessoas').children[0]?.moduloId).toBe('interno_pessoas');
+    expect(linkChildren(groupById('pessoas'))[0]?.moduloId).toBe('interno_pessoas');
   });
 
-  it('coloca etiquetas em produção, depois de saídas', () => {
-    expect(groupHrefs('producao')).toEqual([
-      '/realizado/fermentacao',
-      '/realizado/forno',
-      '/realizado/embalagem',
+  it('abre fermentação, forno e embalagem em produção e perdas', () => {
+    const producao = groupById('producao');
+    expect(
+      producao.children.map((child) =>
+        child.type === 'group' ? child.id : child.href,
+      ),
+    ).toEqual([
+      'fermentacao',
+      'forno',
+      'embalagem',
       '/realizado/saidas',
       '/etiquetas',
     ]);
+
+    const etapas = [
+      ['fermentacao', 'Fermentação', 'bakery_dining', 'interno_fermentacao'],
+      ['forno', 'Forno', 'local_fire_department', 'interno_forno'],
+      ['embalagem', 'Embalagem', 'inventory_2', 'interno_embalagem'],
+    ] as const;
+
+    for (const [id, label, icon, moduloId] of etapas) {
+      const etapa = nestedGroup(producao, id);
+      expect(etapa).toMatchObject({ label, icon });
+      expect(etapa.children).toHaveLength(2);
+      expect(etapa.children[0]).toMatchObject({
+        type: 'link',
+        href: `/realizado/${id}`,
+        label: 'Produção',
+        icon: 'precision_manufacturing',
+        moduloId,
+        nivelMinimo: 'editar',
+      });
+      expect(etapa.children[1]).toMatchObject({
+        type: 'link',
+        href: `/perdas/${id}`,
+        label: 'Perdas',
+        icon: 'report',
+        moduloId,
+        nivelMinimo: 'editar',
+      });
+    }
+
+    expect(groupHrefs('producao')).toEqual([
+      '/realizado/fermentacao',
+      '/perdas/fermentacao',
+      '/realizado/forno',
+      '/perdas/forno',
+      '/realizado/embalagem',
+      '/perdas/embalagem',
+      '/realizado/saidas',
+      '/etiquetas',
+    ]);
+  });
+
+  it('marca o subgrupo da etapa em produção e perdas', () => {
+    const fermentacao = nestedGroup(groupById('producao'), 'fermentacao');
+    expect(fermentacao.match('/realizado/fermentacao')).toBe(true);
+    expect(fermentacao.match('/perdas/fermentacao')).toBe(true);
+    expect(fermentacao.match('/realizado/forno')).toBe(false);
   });
 
   it('separa planejamento, painéis e insumos', () => {
@@ -173,6 +249,9 @@ describe('MAIN_NAV_ENTRIES', () => {
 
   it('não marca painel de produção como item de Produção', () => {
     const producao = groupById('producao');
+    expect(producao.match('/realizado/fermentacao')).toBe(true);
+    expect(producao.match('/perdas/fermentacao')).toBe(true);
+    expect(producao.match('/realizado/saidas')).toBe(true);
     expect(producao.match('/realizado/painel-producao')).toBe(false);
     expect(producao.match('/realizado/fluxo-processo')).toBe(false);
     expect(producao.match('/etiquetas')).toBe(true);
