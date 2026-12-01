@@ -27,13 +27,6 @@ export type MainNavChild = MainNavLink | MainNavGroup;
 
 export type MainNavEntry = MainNavLink | MainNavGroup;
 
-/** Links folha de uma lista de filhos, descendo pelos subgrupos. */
-export function flattenMainNavLinks(children: MainNavChild[]): MainNavLink[] {
-  return children.flatMap((child) =>
-    child.type === 'group' ? flattenMainNavLinks(child.children) : [child],
-  );
-}
-
 export const navPathStartsWith =
   (prefix: string) =>
   (pathname: string): boolean =>

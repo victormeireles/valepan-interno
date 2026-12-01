@@ -42,3 +42,13 @@ export function dropdownItemState(active: boolean): string {
     ? `${DROPDOWN_ITEM_CLASS} bg-amber-50 text-amber-900`
     : DROPDOWN_ITEM_CLASS;
 }
+
+/** Link dentro de um subgrupo do dropdown: recuo maior, sem `px-3` concorrente. */
+export function dropdownNestedItemState(active: boolean): string {
+  return dropdownItemState(active).replace('px-3', 'pl-8 pr-3');
+}
+
+export const DROPDOWN_GROUP_LABEL_CLASS = [
+  'flex min-h-9 items-center gap-2.5 px-3 pb-1 pt-2',
+  'text-xs font-semibold uppercase tracking-wider text-stone-500',
+].join(' ');

@@ -10,7 +10,6 @@ import {
 } from './main-nav-operacao-groups';
 import type { MainNavEntry } from './main-nav-types';
 
-export { flattenMainNavLinks } from './main-nav-types';
 export type {
   MainNavChild,
   MainNavEntry,

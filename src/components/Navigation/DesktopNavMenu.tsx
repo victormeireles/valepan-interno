@@ -3,19 +3,17 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
-  flattenMainNavLinks,
   type MainNavEntry,
   type MainNavGroup,
   type MainNavLink,
 } from '@/config/main-nav-config';
+import DesktopNavDropdownItems from '@/components/Navigation/DesktopNavDropdownItems';
 import {
   DESKTOP_NAV_TRIGGER_CLASS,
   DROPDOWN_MENU_CLASS,
   DROPDOWN_PANEL_CLASS,
-  DROPDOWN_ITEM_ICON_CLASS,
   desktopNavLinkState,
   desktopNavTriggerState,
-  dropdownItemState,
 } from '@/components/Navigation/main-nav-styles';
 
 type DesktopNavMenuProps = {
@@ -88,24 +86,12 @@ function DesktopNavDropdown({
             aria-labelledby={`${menuId}-trigger`}
             className={DROPDOWN_MENU_CLASS}
           >
-            {flattenMainNavLinks(group.children).map((child) => {
-              const childActive = child.match(pathname);
-              return (
-                <li key={child.href} role="none">
-                  <Link
-                    href={child.href}
-                    role="menuitem"
-                    className={dropdownItemState(childActive)}
-                    onClick={onClose}
-                  >
-                    <span className={DROPDOWN_ITEM_ICON_CLASS} aria-hidden="true">
-                      {child.icon}
-                    </span>
-                    <span>{child.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
+            <DesktopNavDropdownItems
+              pathname={pathname}
+              onNavigate={onClose}
+            >
+              {group.children}
+            </DesktopNavDropdownItems>
           </ul>
         </div>
       ) : null}
