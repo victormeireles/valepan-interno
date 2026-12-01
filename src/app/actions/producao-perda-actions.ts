@@ -9,10 +9,7 @@ import { mensagemSucessoPerda } from '@/domain/producao-perda/producao-perda-men
 import type { ProducaoPerdaEtapa } from '@/domain/producao-perda/producao-perda-types';
 import { auth } from '@/lib/auth';
 import type { InternoModuloId } from '@/lib/auth/interno-modulos-catalog';
-import {
-  requireInternoModulo,
-  requireInternoQualquerModulo,
-} from '@/lib/auth/require-interno-modulo';
+import { requireInternoModulo } from '@/lib/auth/require-interno-modulo';
 import {
   producaoPerdaRepository,
   producaoPerdaService,
@@ -20,6 +17,7 @@ import {
 import type { ResultadoGravarPerda } from '@/lib/services/producao-perda-service';
 import { getTodayISOInBrazilTimezone } from '@/lib/utils/date-utils';
 
+const MENSAGEM_ETAPA_INVALIDA = 'Etapa inválida.';
 const MENSAGEM_ERRO_SALVAR = 'Erro ao salvar a perda.';
 const MENSAGEM_ERRO_REMOVER = 'Erro ao remover a perda.';
 
@@ -28,9 +26,6 @@ const MODULO_POR_ETAPA: Record<ProducaoPerdaEtapa, InternoModuloId> = {
   forno: 'interno_forno',
   embalagem: 'interno_embalagem',
 };
-
-// Embalagem não leva produto, então só fermentação e forno buscam produtos.
-const MODULOS_COM_PRODUTO: readonly InternoModuloId[] = ['interno_fermentacao', 'interno_forno'];
 
 export type ResultadoSalvarPerda =
   | (Extract<ResultadoGravarPerda, { ok: true }> & { mensagem: string })
@@ -42,12 +37,17 @@ export type ResultadoRemoverPerdaAction =
 
 export type TurnosDaPerda = { mensagem: string | null; turnos: ProducaoPerdaTurnoOpcao[] };
 
-function moduloDaEtapa(etapa: string): InternoModuloId | null {
-  return etapa in MODULO_POR_ETAPA ? MODULO_POR_ETAPA[etapa as ProducaoPerdaEtapa] : null;
+function moduloDaEtapa(etapa: unknown): InternoModuloId | null {
+  if (typeof etapa !== 'string' || !Object.hasOwn(MODULO_POR_ETAPA, etapa)) {
+    return null;
+  }
+  return MODULO_POR_ETAPA[etapa as ProducaoPerdaEtapa];
 }
 
 async function exigirEditarDaEtapa(etapa: ProducaoPerdaEtapa): Promise<void> {
-  await requireInternoModulo(MODULO_POR_ETAPA[etapa], 'editar');
+  const modulo = moduloDaEtapa(etapa);
+  if (!modulo) throw new Error(MENSAGEM_ETAPA_INVALIDA);
+  await requireInternoModulo(modulo, 'editar');
 }
 
 function textoDoCampo(formData: FormData, campo: string): string {
@@ -77,8 +77,12 @@ export async function carregarTurnosPerda(etapa: ProducaoPerdaEtapa): Promise<Tu
   return { mensagem: null, turnos: resultado.turnos };
 }
 
-export async function buscarProdutosPerda(termo: string): Promise<ProducaoPerdaProdutoOpcao[]> {
-  await requireInternoQualquerModulo(MODULOS_COM_PRODUTO, 'editar');
+export async function buscarProdutosPerda(
+  etapa: ProducaoPerdaEtapa,
+  termo: string,
+): Promise<ProducaoPerdaProdutoOpcao[]> {
+  await exigirEditarDaEtapa(etapa);
+  if (etapa === 'embalagem') return [];
   return producaoPerdaRepository.buscarProdutos(termo);
 }
 
