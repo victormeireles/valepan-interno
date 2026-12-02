@@ -9,6 +9,7 @@ import {
   ORIGEM_DELTA_TEXT_COLORS,
   ORIGEM_LABELS,
 } from '@/domain/estoque/movimento-display';
+import { rotuloLoteEstoque } from '@/domain/estoque/rotulo-lote-estoque';
 import { formatQuantidade } from '@/lib/utils/quantidade-formatter';
 
 export type StockMovementTimelineProps = {
@@ -60,6 +61,12 @@ export function StockMovementTimeline({
                 {ORIGEM_LABELS[mov.origem]}
               </span>
             </div>
+
+            {mov.dataFabricacao && mov.numeroLote ? (
+              <p className="mt-1 text-xs font-medium text-stone-600">
+                {rotuloLoteEstoque(mov.numeroLote, mov.dataFabricacao)}
+              </p>
+            ) : null}
 
             {deltaLines.length > 0 ? (
               <p
