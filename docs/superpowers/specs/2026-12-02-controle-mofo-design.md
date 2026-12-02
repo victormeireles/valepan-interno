@@ -1,7 +1,7 @@
 # Controle de mofo — desenho
 
 Data: 2026-12-02
-Status: aguardando revisão do stakeholder
+Status: aprovado
 
 ## Objetivo
 
