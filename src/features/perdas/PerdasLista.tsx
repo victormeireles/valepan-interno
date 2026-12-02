@@ -12,7 +12,7 @@ type PerdasListaProps = {
 };
 
 const CLASSE_BOTAO_ICONE =
-  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-stone-500 hover:bg-stone-50 hover:text-stone-900';
+  'inline-flex min-h-11 min-w-11 cursor-pointer touch-manipulation items-center justify-center rounded-xl text-stone-500 hover:bg-stone-50 hover:text-stone-900';
 
 function detalhesDaPerda(perda: ProducaoPerdaRegistro, etapa: ProducaoPerdaEtapa): string[] {
   const detalhes: string[] = [perda.turnoNome];
@@ -46,42 +46,46 @@ function LinhaPerda({
   'onEditar' | 'onRemover'
 >) {
   return (
-    <li className="flex min-h-[44px] items-center gap-3 border-b border-stone-100 py-1 pl-4 pr-2 last:border-b-0">
-      <span className="w-12 shrink-0 font-mono text-sm tabular-nums text-stone-500">
-        {formatarDiaMes(perda.data)}
-      </span>
-      {perda.fotoUrl && <MiniaturaPerda fotoId={perda.fotoId} fotoUrl={perda.fotoUrl} />}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-stone-700">
-          {detalhesDaPerda(perda, etapa).join(' • ')}
-        </p>
-        {perda.observacao && (
-          <p className="truncate text-sm text-stone-500">{perda.observacao}</p>
-        )}
+    <li className="border-b border-stone-100 px-3 py-3 last:border-b-0 sm:flex sm:min-h-11 sm:items-center sm:gap-3 sm:px-0 sm:py-1 sm:pl-4 sm:pr-2">
+      <div className="flex min-w-0 items-center gap-3 sm:contents">
+        <span className="w-12 shrink-0 font-mono text-sm tabular-nums text-stone-500">
+          {formatarDiaMes(perda.data)}
+        </span>
+        {perda.fotoUrl && <MiniaturaPerda fotoId={perda.fotoId} fotoUrl={perda.fotoUrl} />}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm text-stone-700">
+            {detalhesDaPerda(perda, etapa).join(' • ')}
+          </p>
+          {perda.observacao && (
+            <p className="truncate text-sm text-stone-500">{perda.observacao}</p>
+          )}
+        </div>
+        <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-stone-900">
+          {formatarQuantidade(etapa, perda.quantidade)}
+        </span>
       </div>
-      <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-stone-900">
-        {formatarQuantidade(etapa, perda.quantidade)}
-      </span>
-      <button
-        type="button"
-        onClick={() => onEditar(perda)}
-        aria-label="Editar perda"
-        className={CLASSE_BOTAO_ICONE}
-      >
-        <span className="material-icons text-xl" aria-hidden="true">
-          edit
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={() => onRemover(perda)}
-        aria-label="Remover perda"
-        className={CLASSE_BOTAO_ICONE}
-      >
-        <span className="material-icons text-xl" aria-hidden="true">
-          delete
-        </span>
-      </button>
+      <div className="mt-2 flex justify-end gap-2 sm:mt-0 sm:contents">
+        <button
+          type="button"
+          onClick={() => onEditar(perda)}
+          aria-label="Editar perda"
+          className={CLASSE_BOTAO_ICONE}
+        >
+          <span className="material-icons text-xl" aria-hidden="true">
+            edit
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onRemover(perda)}
+          aria-label="Remover perda"
+          className={CLASSE_BOTAO_ICONE}
+        >
+          <span className="material-icons text-xl" aria-hidden="true">
+            delete
+          </span>
+        </button>
+      </div>
     </li>
   );
 }

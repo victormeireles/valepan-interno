@@ -31,7 +31,7 @@ export type PerdaFormularioProps = {
 
 const MENSAGEM_ERRO_SALVAR = 'Erro ao salvar a perda.';
 const CLASSE_CAMPO =
-  'min-h-11 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2';
+  'min-h-11 w-full rounded-xl border border-stone-200 bg-white px-3 text-base text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 sm:text-sm';
 
 function opcoesDeTurno(turnos: { id: string; nome: string }[], perda: ProducaoPerdaRegistro | null) {
   const jaListado = !perda || turnos.some((turno) => turno.id === perda.turnoId);
@@ -78,12 +78,13 @@ export default function PerdaFormulario(props: PerdaFormularioProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-stone-900/40 p-4">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-stone-900/40 sm:items-center sm:p-4">
       <form
         onSubmit={aoEnviar}
         aria-label={editando ? 'Editar perda' : 'Nova perda'}
-        className="mx-auto w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-5 shadow-lg"
+        className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-stone-200 bg-white shadow-lg sm:max-w-lg sm:rounded-2xl"
       >
+        <div className="overflow-y-auto px-5 pb-2 pt-5">
         <h2 className="mb-4 text-lg font-bold tracking-tight text-stone-900">
           {editando ? 'Editar perda' : 'Nova perda'}
         </h2>
@@ -151,19 +152,20 @@ export default function PerdaFormulario(props: PerdaFormularioProps) {
             </PerdaCampo>
           </div>
         )}
-        <div className="mt-5 flex justify-end gap-3">
+        </div>
+        <div className="grid grid-cols-2 gap-3 border-t border-stone-100 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex sm:justify-end">
           <button
             type="button"
             onClick={props.onFechar}
             disabled={salvando}
-            className="min-h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50"
+            className="min-h-11 cursor-pointer touch-manipulation rounded-xl border border-stone-300 bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={!podeSalvar || salvando}
-            className="min-h-11 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 cursor-pointer touch-manipulation rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Salvar
           </button>

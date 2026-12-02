@@ -11,12 +11,12 @@ type PerdasFiltroProps = {
 };
 
 const CLASSE_CAMPO_DATA =
-  'min-h-11 rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2';
+  'min-h-11 w-full min-w-0 rounded-xl border border-stone-200 bg-white px-3 text-base text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 sm:text-sm';
 
 export default function PerdasFiltro({ inicio, fim, periodoInvalido, onAlterar }: PerdasFiltroProps) {
   return (
     <div className="mb-4">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <PerdaCampo rotulo="Início">
           <input
             type="date"

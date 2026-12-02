@@ -87,22 +87,22 @@ export default function PerdasTela(props: PerdasTelaProps) {
 
   return (
     <main className="min-h-screen bg-stone-50">
-      <div className="mx-auto w-full max-w-3xl px-4 py-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+      <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:py-6">
+        <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">
             {TITULO_POR_ETAPA[etapa]}
           </h1>
           <button
             type="button"
             onClick={() => setFormulario(null)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700"
+            className="inline-flex min-h-11 w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700 sm:w-auto"
           >
             <span className="material-icons text-xl" aria-hidden="true">
               add
             </span>
             Nova perda
           </button>
-        </div>
+        </header>
         {avisoSetor && (
           <p
             role="alert"
@@ -146,7 +146,7 @@ export default function PerdasTela(props: PerdasTelaProps) {
         />
       )}
       {aviso && (
-        <div className="fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-md">
+        <div className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[70] mx-auto max-w-md">
           <Toast tone={aviso.tom} onClose={() => setAviso(null)}>
             {aviso.texto}
           </Toast>
