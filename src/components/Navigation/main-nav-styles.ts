@@ -25,7 +25,7 @@ export const DROPDOWN_PANEL_CLASS = [
 ].join(' ');
 
 export const DROPDOWN_MENU_CLASS = [
-  'overflow-hidden rounded-xl border border-stone-200 bg-white py-1',
+  'rounded-xl border border-stone-200 bg-white py-1',
   'shadow-[0_12px_24px_-6px_rgb(28_25_23/0.18)]',
 ].join(' ');
 
@@ -43,12 +43,4 @@ export function dropdownItemState(active: boolean): string {
     : DROPDOWN_ITEM_CLASS;
 }
 
-/** Link dentro de um subgrupo do dropdown: recuo maior, sem `px-3` concorrente. */
-export function dropdownNestedItemState(active: boolean): string {
-  return dropdownItemState(active).replace('px-3', 'pl-8 pr-3');
-}
-
-export const DROPDOWN_GROUP_LABEL_CLASS = [
-  'flex min-h-9 items-center gap-2.5 px-3 pb-1 pt-2',
-  'text-xs font-semibold uppercase tracking-wider text-stone-500',
-].join(' ');
+export const DROPDOWN_FLYOUT_CLASS = 'absolute left-full top-0 z-50 pl-1';
