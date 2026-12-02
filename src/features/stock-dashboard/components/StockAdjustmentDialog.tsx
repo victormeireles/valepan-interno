@@ -1,20 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Quantidade } from '@/domain/types/inventario';
+import { useEffect, useState, type FormEvent } from 'react';
+import type { Quantidade } from '@/domain/types/inventario';
 import { formatQuantidade } from '@/lib/utils/quantidade-formatter';
+import {
+  erroLinhasContagem,
+  type LinhaContagem,
+} from '@/domain/estoque/estoque-saldo-lote-calculo';
+import { listStockLotesAction } from '@/app/actions/stock-actions';
+import { StockCountLines } from './StockCountLines';
 
 interface StockAdjustmentDialogProps {
   isOpen: boolean;
   produto: string;
   estoqueNome: string;
   quantidadeAtual: Quantidade;
+  tipoEstoqueId?: string;
+  produtoId?: string;
   loading?: boolean;
   onClose: () => void;
-  onConfirm: (quantidade: Quantidade) => Promise<void> | void;
+  onConfirm: (linhas: LinhaContagem[]) => Promise<void> | void;
 }
 
-const zeroQuantidade: Quantidade = {
+const quantidadeZerada: Quantidade = {
   caixas: 0,
   pacotes: 0,
   unidades: 0,
@@ -26,41 +34,64 @@ export function StockAdjustmentDialog({
   produto,
   estoqueNome,
   quantidadeAtual,
+  tipoEstoqueId,
+  produtoId,
   loading = false,
   onClose,
   onConfirm,
 }: StockAdjustmentDialogProps) {
-  const [quantidadeForm, setQuantidadeForm] = useState<Quantidade>(
-    quantidadeAtual ?? zeroQuantidade,
-  );
+  const [linhas, setLinhas] = useState<LinhaContagem[]>([]);
+  const [semLote, setSemLote] = useState<Quantidade>(quantidadeZerada);
+  const [loadingLotes, setLoadingLotes] = useState(false);
+  const [erroCarregamento, setErroCarregamento] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setQuantidadeForm(quantidadeAtual ?? zeroQuantidade);
-      setMessage(null);
+    if (!isOpen) return;
+
+    let active = true;
+    setLinhas([]);
+    setSemLote(quantidadeZerada);
+    setMessage(null);
+    setLoadingLotes(false);
+    setErroCarregamento(false);
+    if (!tipoEstoqueId || !produtoId) {
+      setErroCarregamento(true);
+      setMessage('Não foi possível identificar os lotes deste produto.');
+      return;
     }
-  }, [isOpen, quantidadeAtual]);
+
+    setLoadingLotes(true);
+    void listStockLotesAction({ tipoEstoqueId, produtoId })
+      .then((result) => {
+        if (!active) return;
+        setLinhas(result.lotes.map((lote) => ({
+          dataFabricacao: lote.dataFabricacao,
+          quantidade: { ...lote.quantidade },
+        })));
+        setSemLote(result.semLote);
+      })
+      .catch(() => {
+        if (active) {
+          setErroCarregamento(true);
+          setMessage('Não foi possível carregar os lotes.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingLotes(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, produtoId, tipoEstoqueId]);
 
   if (!isOpen) return null;
 
-  const handleChange = (
-    field: keyof Quantidade,
-    value: string,
-  ) => {
-    setQuantidadeForm((prev) => ({
-      ...prev,
-      [field]:
-        field === 'kg'
-          ? Number(value || 0)
-          : parseInt(value || '0', 10),
-    }));
-  };
-
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     try {
-      await onConfirm(quantidadeForm);
+      await onConfirm(linhas);
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -70,15 +101,18 @@ export function StockAdjustmentDialog({
     }
   };
 
+  const erroFormulario = erroLinhasContagem(linhas);
+  const mostrarSemLote = Object.values(semLote).some((valor) => valor !== 0);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/50 px-4 py-6"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl bg-white shadow-2xl"
+        className="max-h-full w-full max-w-2xl overflow-y-auto rounded-2xl border border-stone-200 bg-white shadow-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
@@ -89,70 +123,81 @@ export function StockAdjustmentDialog({
           )}
 
           <header className="space-y-2">
-            <p className="text-xs uppercase tracking-[0.2em] text-gray-400">
-              Ajustar estoque
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">
+              Contagem de estoque
             </p>
-            <h2 className="text-xl font-bold text-gray-900">
+            <h2 className="text-xl font-bold text-stone-900">
               {produto}
             </h2>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-stone-500">
               {estoqueNome} • Atual:{' '}
-              <span className="font-semibold text-gray-900">
+              <span className="font-semibold text-stone-900">
                 {formatQuantidade(quantidadeAtual)}
               </span>
             </p>
           </header>
 
           <section className="space-y-3">
-            <p className="text-sm font-medium text-gray-800">
-              Defina a nova quantidade
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              {(['caixas', 'pacotes', 'unidades', 'kg'] as Array<
-                keyof Quantidade
-              >).map((field) => (
-                <label
-                  key={field}
-                  className="text-sm text-gray-600 space-y-1"
-                >
-                  <span className="block capitalize">
-                    {field}
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    step={field === 'kg' ? 0.01 : 1}
-                    value={
-                      quantidadeForm[field] === 0
-                        ? ''
-                        : quantidadeForm[field]
-                    }
-                    onChange={(event) =>
-                      handleChange(field, event.target.value)
-                    }
-                    className="w-full rounded-2xl border border-gray-200 px-3 py-2 text-base text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
-                    placeholder="0"
-                  />
-                </label>
-              ))}
+            <div>
+              <h3 className="text-sm font-semibold text-stone-800">
+                Saldo contado por lote
+              </h3>
+              <p className="text-xs text-stone-500">
+                Informe a data de fabricação e a quantidade absoluta.
+              </p>
             </div>
+
+            {loadingLotes ? (
+              <div className="flex min-h-24 items-center justify-center text-sm text-stone-500">
+                Carregando lotes...
+              </div>
+            ) : (
+              <StockCountLines
+                linhas={linhas}
+                disabled={loading}
+                onChange={setLinhas}
+              />
+            )}
           </section>
+
+          {mostrarSemLote && (
+            <aside className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <p className="text-sm font-semibold text-amber-900">Sem lote</p>
+              <p className="font-mono text-sm tabular-nums text-amber-900">
+                {formatQuantidade(semLote)}
+              </p>
+              <p className="mt-1 text-xs text-amber-800">
+                Ao salvar, essa quantidade zera.
+              </p>
+            </aside>
+          )}
+
+          {erroFormulario && !loadingLotes && (
+            <p role="alert" className="text-sm font-medium text-red-700">
+              {erroFormulario}
+            </p>
+          )}
 
           <footer className="flex flex-col sm:flex-row gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+              className="min-h-11 w-full rounded-xl border border-stone-300 px-4 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-50"
               disabled={loading}
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="w-full rounded-2xl bg-green-600 px-4 py-3 text-sm font-semibold text-white hover:bg-green-500 transition-colors disabled:opacity-50"
-              disabled={loading}
+              className="min-h-11 w-full rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 disabled:opacity-50"
+              disabled={
+                loading ||
+                loadingLotes ||
+                erroCarregamento ||
+                Boolean(erroFormulario)
+              }
             >
-              {loading ? 'Salvando...' : 'Aplicar ajuste'}
+              {loading ? 'Salvando...' : 'Salvar contagem'}
             </button>
           </footer>
         </form>

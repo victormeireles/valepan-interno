@@ -13,6 +13,7 @@ import { SupabaseProductService } from '@/lib/services/products/supabase-product
 import { Quantidade } from '@/domain/types/inventario';
 import { sessionUsuarioIdResolver } from '@/lib/auth/session-usuario-id-resolver';
 import { estoqueLoteService } from '@/lib/services/estoque-lote-service';
+import { erroLinhasContagem } from '@/domain/estoque/estoque-saldo-lote-calculo';
 
 const quantidadeSchema = z.object({
   caixas: z.coerce.number().min(0),
@@ -24,7 +25,10 @@ const quantidadeSchema = z.object({
 const adjustStockSchema = z.object({
   estoqueNome: z.string().min(1),
   produto: z.string().min(1),
-  quantidade: quantidadeSchema,
+  linhas: z.array(z.object({
+    dataFabricacao: z.string(),
+    quantidade: quantidadeSchema,
+  })),
 });
 
 const registerOutflowSchema = z.object({
@@ -78,21 +82,18 @@ export async function listStockLotesAction(
 export async function adjustStockAction(input: AdjustStockInput) {
   await requireInternoModulo('interno_estoque', 'editar');
   const payload = adjustStockSchema.parse(input);
-  const estoqueAtual = await estoqueService.obterEstoqueCliente(
-    payload.estoqueNome,
-  );
   const produtoNormalizado = payload.produto.trim();
-  const registroAtual = estoqueAtual.find(
-    (record) => record.produto.trim() === produtoNormalizado,
-  );
-  const quantidadeAtual = registroAtual?.quantidade ?? criarQuantidadeZerada();
-
-  const delta = calcularDelta(quantidadeAtual, payload.quantidade);
+  const linhas = payload.linhas.map((linha) => ({
+    ...linha,
+    dataFabricacao: linha.dataFabricacao.trim(),
+  }));
+  const erro = erroLinhasContagem(linhas);
+  if (erro) throw new Error(erro);
   const criadoPor = await sessionUsuarioIdResolver.resolve();
-  const atualizado = await estoqueService.aplicarDelta({
+  const atualizado = await estoqueLoteService.registrarContagem({
     cliente: payload.estoqueNome,
     produto: produtoNormalizado,
-    delta,
+    linhas,
     criadoPor,
   });
 
@@ -138,23 +139,6 @@ export async function getClientsForStockLocationAction(
   });
   const clientes = await clientesService.findByStockTypeName(nomeValidado);
   return clientes;
-}
-
-function criarQuantidadeZerada(): Quantidade {
-  return { caixas: 0, pacotes: 0, unidades: 0, kg: 0 };
-}
-
-function calcularDelta(
-  atual: Quantidade,
-  novo: Quantidade,
-): Quantidade {
-  const deltaKg = parseFloat((novo.kg - (atual.kg || 0)).toFixed(3));
-  return {
-    caixas: novo.caixas - (atual.caixas || 0),
-    pacotes: novo.pacotes - (atual.pacotes || 0),
-    unidades: novo.unidades - (atual.unidades || 0),
-    kg: deltaKg,
-  };
 }
 
 export async function checkStockExistsAction(

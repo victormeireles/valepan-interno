@@ -17,6 +17,7 @@ import {
   registerOutflowAction,
 } from '@/app/actions/stock-actions';
 import type { StockCardSelection } from '../types';
+import type { LinhaContagem } from '@/domain/estoque/estoque-saldo-lote-calculo';
 
 interface Props {
   initialData: EstoqueRecord[];
@@ -217,7 +218,7 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
   }, []);
 
   const handleConfirmAdjust = useCallback(
-    async (novaQuantidade: Quantidade) => {
+    async (linhas: LinhaContagem[]) => {
       if (!adjustTarget) {
         throw new Error('Nenhum produto selecionado');
       }
@@ -226,7 +227,7 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
         const response = await adjustStockAction({
           estoqueNome: adjustTarget.estoqueNome,
           produto: adjustTarget.produto,
-          quantidade: novaQuantidade,
+          linhas,
         });
         upsertRecord(response.record);
         setAdjustTarget(null);
@@ -433,6 +434,8 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
         produto={adjustTarget?.produto ?? ''}
         estoqueNome={adjustTarget?.estoqueNome ?? ''}
         quantidadeAtual={adjustTarget?.quantidade ?? quantidadeZerada}
+        tipoEstoqueId={adjustTarget?.tipoEstoqueId}
+        produtoId={adjustTarget?.produtoId}
         loading={adjustLoading}
         onClose={() => setAdjustTarget(null)}
         onConfirm={handleConfirmAdjust}
