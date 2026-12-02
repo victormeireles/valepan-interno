@@ -43,6 +43,16 @@ function quantidadeZerada(quantidade: Quantidade): boolean {
   return Object.values(quantidade).every((valor) => valor === 0);
 }
 
+function resolverNumeroLote(dataFabricacao: string | null): number | null {
+  if (!dataFabricacao) return null;
+
+  const numeroLote = loteFromDataFabricacaoEtiqueta(dataFabricacao);
+  if (numeroLote === undefined) {
+    throw new Error('Data de fabricação inválida.');
+  }
+  return numeroLote;
+}
+
 function criarRegistro(
   cliente: string,
   produto: string,
@@ -75,12 +85,7 @@ export class EstoqueLoteService {
     }
 
     const dataFabricacao = input.dataFabricacao?.trim() || null;
-    const numeroLote = dataFabricacao
-      ? loteFromDataFabricacaoEtiqueta(dataFabricacao)
-      : null;
-    if (dataFabricacao && numeroLote === undefined) {
-      throw new Error('Data de fabricação inválida.');
-    }
+    const numeroLote = resolverNumeroLote(dataFabricacao);
 
     const resultado = await this.gateway.aplicar({
       ...ids,

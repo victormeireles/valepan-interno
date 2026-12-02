@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { AplicarMovimentosEstoqueLoteInput } from '@/data/estoque/EstoqueSaldoLoteRepository';
 import { EstoqueLoteService } from './estoque-lote-service';
 
 const q = (caixas: number) => ({ caixas, pacotes: 0, unidades: 0, kg: 0 });
@@ -7,7 +8,10 @@ function service(parcial: {
   saldo?: ReturnType<typeof q>;
   lotes?: { dataFabricacao: string; numeroLote: number; quantidade: ReturnType<typeof q> }[];
 }) {
-  const aplicar = vi.fn(async () => ({ saldo: q(0), movimentoIds: ['m1'] }));
+  const aplicar = vi.fn(async (_input: AplicarMovimentosEstoqueLoteInput) => ({
+    saldo: q(0),
+    movimentoIds: ['m1'],
+  }));
   const listar = vi.fn(async () => parcial.lotes ?? []);
   const svc = new EstoqueLoteService({
     aplicar,
