@@ -24,3 +24,15 @@ export function quantidadesIguais(
     quantidadeCarregada.kg === quantidadeAtual.kg
   );
 }
+
+export function detalheLotesDesatualizado(
+  quantidadeCarregada: Quantidade,
+  quantidadeAtual: Quantidade,
+  revisaoCarregada: number,
+  revisaoAtual: number,
+): boolean {
+  return (
+    revisaoCarregada !== revisaoAtual ||
+    !quantidadesIguais(quantidadeCarregada, quantidadeAtual)
+  );
+}

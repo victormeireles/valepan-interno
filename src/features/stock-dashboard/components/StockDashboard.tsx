@@ -58,6 +58,9 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
   const [manualAdjustmentsOpen, setManualAdjustmentsOpen] = useState(false);
   const [filterTerm, setFilterTerm] = useState('');
   const [selectedTipoId, setSelectedTipoId] = useState<string | null>(null);
+  const [lotesRevisions, setLotesRevisions] = useState<Record<string, number>>(
+    {},
+  );
 
   useEffect(() => {
     setCurrentData(initialData);
@@ -154,6 +157,14 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
     setFeedback(null);
   }, []);
 
+  const invalidarLotes = useCallback((selection: StockCardSelection) => {
+    const productKey = selection.produtoId ?? selection.produto;
+    setLotesRevisions((revisions) => ({
+      ...revisions,
+      [productKey]: (revisions[productKey] ?? 0) + 1,
+    }));
+  }, []);
+
   const upsertRecord = useCallback((record: EstoqueRecord) => {
     setCurrentData((prev) => {
       const idx = prev.findIndex(
@@ -230,6 +241,7 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
           produto: adjustTarget.produto,
           linhas,
         });
+        invalidarLotes(adjustTarget);
         upsertRecord(response.record);
         setAdjustTarget(null);
         showFeedback({
@@ -249,7 +261,7 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
         setAdjustLoading(false);
       }
     },
-    [adjustTarget, showFeedback, upsertRecord],
+    [adjustTarget, invalidarLotes, showFeedback, upsertRecord],
   );
 
   const handleOutflowSubmit = useCallback(
@@ -270,6 +282,7 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
           estoqueOrigem: outflowTarget.estoqueNome,
           skipNotification: deveAnexarFoto,
         });
+        invalidarLotes(outflowTarget);
         applyOutflow(outflowTarget, payload.quantidade);
         if (payload.foto) {
           setPhotoUploading(true);
@@ -302,7 +315,7 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
         }
       }
     },
-    [outflowTarget, applyOutflow, showFeedback],
+    [outflowTarget, applyOutflow, invalidarLotes, showFeedback],
   );
 
   if (isEmpty) {
@@ -423,6 +436,7 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
           selectedTipo && (
             <StockTipoPanel
               tipo={selectedTipo}
+              lotesRevisions={lotesRevisions}
               filterTerm={filterTerm.trim()}
               onAdjustStock={handleAdjustRequest}
               onRegisterOutflow={handleOutflowRequest}

@@ -7,6 +7,7 @@ import { StockFamilyCard } from './StockFamilyCard';
 
 interface StockTipoPanelProps {
   tipo: StockTipoNode;
+  lotesRevisions: Record<string, number>;
   filterTerm?: string;
   onAdjustStock: (data: StockCardSelection) => void;
   onRegisterOutflow: (data: StockCardSelection) => void;
@@ -15,6 +16,7 @@ interface StockTipoPanelProps {
 
 export const StockTipoPanel: React.FC<StockTipoPanelProps> = ({
   tipo,
+  lotesRevisions,
   filterTerm = '',
   onAdjustStock,
   onRegisterOutflow,
@@ -37,6 +39,7 @@ export const StockTipoPanel: React.FC<StockTipoPanelProps> = ({
           key={familia.familiaId ?? `sem-${familia.familiaNome}`}
           familia={familia}
           estoqueNome={tipo.tipoEstoqueNome}
+          lotesRevisions={lotesRevisions}
           filterTerm={filterTerm}
           onAdjustStock={onAdjustStock}
           onRegisterOutflow={onRegisterOutflow}

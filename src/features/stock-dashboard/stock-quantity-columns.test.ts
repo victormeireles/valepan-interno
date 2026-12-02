@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   colunasComSaldoExtra,
+  detalheLotesDesatualizado,
   quantidadesIguais,
 } from './stock-quantity-columns';
 
@@ -32,5 +33,12 @@ describe('quantidadesIguais', () => {
       { ...zero, caixas: 2 },
       { ...zero, caixas: 2 },
     )).toBe(true);
+  });
+});
+
+describe('detalheLotesDesatualizado', () => {
+  it('invalida o detalhe depois de salvar mesmo quando o total não muda', () => {
+    expect(detalheLotesDesatualizado(zero, zero, 0, 1)).toBe(true);
+    expect(detalheLotesDesatualizado(zero, zero, 1, 1)).toBe(false);
   });
 });
