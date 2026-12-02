@@ -35,6 +35,8 @@ function buildSaidaMovimento(overrides?: Partial<EstoqueMovimentoRecord>): Estoq
     delta: { caixas: -5, pacotes: 0, unidades: 0, kg: 0 },
     saldo: { caixas: 10, pacotes: 0, unidades: 0, kg: 0 },
     origem: 'saida',
+    dataFabricacao: null,
+    numeroLote: null,
     clienteDestino: 'Cliente Sem Mapa',
     ...overrides,
   };

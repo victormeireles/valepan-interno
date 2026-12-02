@@ -1788,12 +1788,14 @@ export type Database = {
           cliente: string | null
           created_at: string
           criado_por: string | null
+          data_fabricacao: string | null
           delta_caixas: number
           delta_kg: number
           delta_pacotes: number
           delta_unidades: number
           embalagem_lote_id: string | null
           id: string
+          numero_lote: number | null
           origem: Database["public"]["Enums"]["estoque_movimento_origem"]
           produto_id: string
           saldo_caixas: number
@@ -1806,12 +1808,14 @@ export type Database = {
           cliente?: string | null
           created_at?: string
           criado_por?: string | null
+          data_fabricacao?: string | null
           delta_caixas?: number
           delta_kg?: number
           delta_pacotes?: number
           delta_unidades?: number
           embalagem_lote_id?: string | null
           id?: string
+          numero_lote?: number | null
           origem: Database["public"]["Enums"]["estoque_movimento_origem"]
           produto_id: string
           saldo_caixas?: number
@@ -1824,12 +1828,14 @@ export type Database = {
           cliente?: string | null
           created_at?: string
           criado_por?: string | null
+          data_fabricacao?: string | null
           delta_caixas?: number
           delta_kg?: number
           delta_pacotes?: number
           delta_unidades?: number
           embalagem_lote_id?: string | null
           id?: string
+          numero_lote?: number | null
           origem?: Database["public"]["Enums"]["estoque_movimento_origem"]
           produto_id?: string
           saldo_caixas?: number
@@ -1869,6 +1875,67 @@ export type Database = {
           },
           {
             foreignKeyName: "estoque_movimentos_tipo_estoque_id_fkey"
+            columns: ["tipo_estoque_id"]
+            isOneToOne: false
+            referencedRelation: "tipos_estoque"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estoque_saldo_lotes: {
+        Row: {
+          caixas: number
+          data_fabricacao: string
+          id: string
+          kg: number
+          numero_lote: number
+          pacotes: number
+          produto_id: string
+          tipo_estoque_id: string
+          unidades: number
+          updated_at: string
+        }
+        Insert: {
+          caixas?: number
+          data_fabricacao: string
+          id?: string
+          kg?: number
+          numero_lote: number
+          pacotes?: number
+          produto_id: string
+          tipo_estoque_id: string
+          unidades?: number
+          updated_at?: string
+        }
+        Update: {
+          caixas?: number
+          data_fabricacao?: string
+          id?: string
+          kg?: number
+          numero_lote?: number
+          pacotes?: number
+          produto_id?: string
+          tipo_estoque_id?: string
+          unidades?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estoque_saldo_lotes_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estoque_saldo_lotes_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "vw_produtos_com_receitas"
+            referencedColumns: ["produto_id"]
+          },
+          {
+            foreignKeyName: "estoque_saldo_lotes_tipo_estoque_id_fkey"
             columns: ["tipo_estoque_id"]
             isOneToOne: false
             referencedRelation: "tipos_estoque"
@@ -5879,6 +5946,14 @@ export type Database = {
       }
     }
     Functions: {
+      aplicar_movimentos_estoque_lote: {
+        Args: {
+          p_tipo_estoque_id: string
+          p_produto_id: string
+          p_movimentos: Json
+        }
+        Returns: Json
+      }
       auth_tem_modulo: {
         Args: { p_modulo: string; p_nivel: string }
         Returns: boolean

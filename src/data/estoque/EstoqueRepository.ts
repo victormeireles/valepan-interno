@@ -386,6 +386,8 @@ export class EstoqueRepository {
         kg: Number(row.saldo_kg),
       },
       origem: row.origem as EstoqueMovimentoOrigem,
+      dataFabricacao: row.data_fabricacao ?? null,
+      numeroLote: row.numero_lote ?? null,
       clienteDestino: row.cliente ?? null,
       criadoPor: mapOperacaoAutor(row.criado_por, row.autor).criadoPor,
       criadoPorNome: mapOperacaoAutor(row.criado_por, row.autor).criadoPorNome,

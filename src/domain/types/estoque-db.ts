@@ -30,6 +30,8 @@ export interface EstoqueMovimentoRecord {
   delta: Quantidade;
   saldo: Quantidade;
   origem: EstoqueMovimentoOrigem;
+  dataFabricacao: string | null;
+  numeroLote: number | null;
   clienteDestino?: string | null;
   criadoPor?: string | null;
   criadoPorNome?: string | null;

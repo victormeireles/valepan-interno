@@ -17,6 +17,8 @@ const mov: EstoqueMovimentoRecord = {
   delta: { caixas: 2, pacotes: 0, unidades: 0, kg: 0 },
   saldo: { caixas: 12, pacotes: 0, unidades: 0, kg: 0 },
   origem: 'ajuste_manual',
+  dataFabricacao: null,
+  numeroLote: null,
 };
 
 describe('buildManualAdjustmentDisplay', () => {
