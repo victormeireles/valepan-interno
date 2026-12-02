@@ -42,6 +42,14 @@ describe('resolverLoteChave', () => {
       status: 'recusado',
       motivo: 'Data de fabricação inválida.',
     });
+    expect(resolverLoteChave({ dataFabricacao: '2026-06-08T10:00' })).toEqual({
+      status: 'recusado',
+      motivo: 'Data de fabricação inválida.',
+    });
+    expect(resolverLoteChave({ dataFabricacao: '2026-06-08xyz' })).toEqual({
+      status: 'recusado',
+      motivo: 'Data de fabricação inválida.',
+    });
     expect(resolverLoteChave({ numeroLote: 0, dataReferencia: '2026-06-08' })).toEqual({
       status: 'recusado',
       motivo: 'Número de lote inválido.',

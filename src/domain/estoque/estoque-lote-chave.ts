@@ -7,6 +7,8 @@ export type ResultadoLoteChave =
   | { status: 'valido'; lote: LoteResolvido }
   | { status: 'recusado'; motivo: string };
 
+const DATA_ISO_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 function ausente(valor: string | null | undefined): boolean {
   return valor == null || valor.trim() === '';
 }
@@ -23,6 +25,9 @@ export function resolverLoteChave(input: {
     return { status: 'recusado', motivo: 'Número de lote inválido.' };
   }
   if (data) {
+    if (!DATA_ISO_PATTERN.test(data)) {
+      return { status: 'recusado', motivo: 'Data de fabricação inválida.' };
+    }
     const calculado = loteFromDataFabricacaoEtiqueta(data);
     if (calculado == null) {
       return { status: 'recusado', motivo: 'Data de fabricação inválida.' };

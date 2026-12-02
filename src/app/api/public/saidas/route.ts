@@ -56,6 +56,19 @@ export async function POST(request: Request) {
       );
     }
 
+    if (
+      (payload.dataFabricacao != null &&
+        typeof payload.dataFabricacao !== 'string') ||
+      (payload.numeroLote != null &&
+        (typeof payload.numeroLote !== 'number' ||
+          !Number.isInteger(payload.numeroLote)))
+    ) {
+      return NextResponse.json(
+        { error: 'Data de fabricação ou número de lote inválido.' },
+        { status: 400 },
+      );
+    }
+
     const lote = resolverLoteChave({
       dataFabricacao: payload.dataFabricacao,
       numeroLote: payload.numeroLote,

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { colunasComSaldoExtra } from './stock-quantity-columns';
+import {
+  colunasComSaldoExtra,
+  quantidadesIguais,
+} from './stock-quantity-columns';
 
 const zero = { caixas: 0, pacotes: 0, unidades: 0, kg: 0 };
 
@@ -16,5 +19,18 @@ describe('colunasComSaldoExtra', () => {
       { cx: true, pct: true, un: true, kg: false },
       [zero],
     )).toEqual({ cx: true, pct: true, un: true, kg: false });
+  });
+});
+
+describe('quantidadesIguais', () => {
+  it('detecta quando o total carregado para os lotes ficou desatualizado', () => {
+    expect(quantidadesIguais(
+      { ...zero, caixas: 2 },
+      { ...zero, caixas: 1 },
+    )).toBe(false);
+    expect(quantidadesIguais(
+      { ...zero, caixas: 2 },
+      { ...zero, caixas: 2 },
+    )).toBe(true);
   });
 });

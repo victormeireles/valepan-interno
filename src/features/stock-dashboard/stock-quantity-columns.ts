@@ -12,3 +12,15 @@ export function colunasComSaldoExtra(
     kg: columns.kg || extras.some((quantidade) => quantidade.kg !== 0),
   };
 }
+
+export function quantidadesIguais(
+  quantidadeCarregada: Quantidade,
+  quantidadeAtual: Quantidade,
+): boolean {
+  return (
+    quantidadeCarregada.caixas === quantidadeAtual.caixas &&
+    quantidadeCarregada.pacotes === quantidadeAtual.pacotes &&
+    quantidadeCarregada.unidades === quantidadeAtual.unidades &&
+    quantidadeCarregada.kg === quantidadeAtual.kg
+  );
+}

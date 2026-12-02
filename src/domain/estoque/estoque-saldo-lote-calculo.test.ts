@@ -82,6 +82,12 @@ describe('planejarContagem', () => {
     ).toBe('Data de fabricação inválida.');
     expect(
       erroLinhasContagem([
+        { dataFabricacao: '2026-06-08', quantidade: q(1) },
+        { dataFabricacao: '2026-06-08T00:00', quantidade: q(1) },
+      ]),
+    ).toBe('Data de fabricação inválida.');
+    expect(
+      erroLinhasContagem([
         { dataFabricacao: '2026-06-08', quantidade: q(-1) },
       ]),
     ).toBe('Quantidade do lote não pode ser negativa.');

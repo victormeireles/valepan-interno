@@ -96,6 +96,27 @@ describe('POST /api/public/saidas estoque', () => {
     expect(registrarSaidaMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['dataFabricacao', 20260608],
+    ['numeroLote', '159'],
+  ])('recusa tipo inválido em %s sem gravar', async (campo, valor) => {
+    const { POST } = await import('./route');
+    const res = await POST(new Request('http://localhost/api/public/saidas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': 'test' },
+      body: JSON.stringify({
+        data: '2026-06-08',
+        cliente: 'Cliente A',
+        produto: 'Pao Brioche',
+        meta: { caixas: 1, pacotes: 0, unidades: 0, kg: 0 },
+        [campo]: valor,
+      }),
+    }));
+
+    expect(res.status).toBe(400);
+    expect(registrarSaidaMock).not.toHaveBeenCalled();
+  });
+
   it('envia a data calculada quando só o número vem', async () => {
     const { POST } = await import('./route');
     const res = await POST(new Request('http://localhost/api/public/saidas', {

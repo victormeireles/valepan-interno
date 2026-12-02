@@ -38,6 +38,7 @@ CREATE OR REPLACE FUNCTION public.aplicar_movimentos_estoque_lote(
   p_movimentos jsonb
 ) RETURNS jsonb
 LANGUAGE plpgsql
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   mov jsonb;

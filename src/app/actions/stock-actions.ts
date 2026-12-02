@@ -27,7 +27,10 @@ const adjustStockSchema = z.object({
   estoqueNome: z.string().min(1),
   produto: z.string().min(1),
   linhas: z.array(z.object({
-    dataFabricacao: z.string(),
+    dataFabricacao: z.string().regex(
+      /^\d{4}-\d{2}-\d{2}$/,
+      'Data de fabricação inválida.',
+    ),
     quantidade: quantidadeSchema,
   })),
 });

@@ -1,11 +1,15 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { StockFamilyGroup } from '../types';
 import type { StockCardSelection } from '../types';
+import type { Quantidade } from '@/domain/types/inventario';
 import { extractProductVariationLabel } from '@/domain/estoque/stock-grouping';
 import { listStockLotesAction } from '@/app/actions/stock-actions';
-import { colunasComSaldoExtra } from '../stock-quantity-columns';
+import {
+  colunasComSaldoExtra,
+  quantidadesIguais,
+} from '../stock-quantity-columns';
 import {
   ProductStockRow,
   resolveStockQuantityColumns,
@@ -17,6 +21,7 @@ type StockLotesResult = Awaited<ReturnType<typeof listStockLotesAction>>;
 
 type StockLotesState = {
   productKey: string;
+  quantidadeProduto: Quantidade;
   loading: boolean;
   result?: StockLotesResult;
   error?: boolean;
@@ -72,29 +77,46 @@ export const StockFamilyCard: React.FC<StockFamilyCardProps> = ({
 
   const carregarLotes = async (
     productKey: string,
+    quantidadeProduto: Quantidade,
     tipoEstoqueId?: string,
     produtoId?: string,
   ) => {
     const requestId = ++requestSequence.current;
-    setLotesState({ productKey, loading: true });
+    setLotesState({ productKey, quantidadeProduto, loading: true });
     if (!tipoEstoqueId || !produtoId) {
-      setLotesState({ productKey, loading: false, error: true });
+      setLotesState({
+        productKey,
+        quantidadeProduto,
+        loading: false,
+        error: true,
+      });
       return;
     }
     try {
       const result = await listStockLotesAction({ tipoEstoqueId, produtoId });
       if (requestId === requestSequence.current) {
-        setLotesState({ productKey, loading: false, result });
+        setLotesState({
+          productKey,
+          quantidadeProduto,
+          loading: false,
+          result,
+        });
       }
     } catch {
       if (requestId === requestSequence.current) {
-        setLotesState({ productKey, loading: false, error: true });
+        setLotesState({
+          productKey,
+          quantidadeProduto,
+          loading: false,
+          error: true,
+        });
       }
     }
   };
 
   const toggleProduct = (
     productKey: string,
+    quantidadeProduto: Quantidade,
     tipoEstoqueId?: string,
     produtoId?: string,
   ) => {
@@ -104,8 +126,32 @@ export const StockFamilyCard: React.FC<StockFamilyCardProps> = ({
       return;
     }
     setExpandedProductKey(productKey);
-    void carregarLotes(productKey, tipoEstoqueId, produtoId);
+    void carregarLotes(
+      productKey,
+      quantidadeProduto,
+      tipoEstoqueId,
+      produtoId,
+    );
   };
+
+  useEffect(() => {
+    if (!expandedProductKey || !lotesState) return;
+    const produtoExpandido = familia.produtos.find(
+      (produto) =>
+        (produto.produtoId ?? produto.produto) === expandedProductKey,
+    );
+    if (
+      produtoExpandido &&
+      !quantidadesIguais(
+        lotesState.quantidadeProduto,
+        produtoExpandido.quantidade,
+      )
+    ) {
+      requestSequence.current += 1;
+      setExpandedProductKey(null);
+      setLotesState(null);
+    }
+  }, [expandedProductKey, familia.produtos, lotesState]);
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm has-[[data-menu-open=true]]:relative has-[[data-menu-open=true]]:z-30">
@@ -198,6 +244,7 @@ export const StockFamilyCard: React.FC<StockFamilyCardProps> = ({
                     onToggleExpand={() =>
                       toggleProduct(
                         productKey,
+                        item.quantidade,
                         item.tipoEstoqueId,
                         item.produtoId,
                       )

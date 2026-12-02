@@ -18,6 +18,8 @@ export type MovimentoPlanejado = {
 
 type LoteAtual = LinhaContagem & { numeroLote: number };
 
+const DATA_ISO_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 function quantidadeNegativa(quantidade: Quantidade): Quantidade {
   const inverter = (valor: number) => (valor === 0 ? 0 : -valor);
   return {
@@ -68,8 +70,13 @@ export function erroLinhasContagem(
   }
   if (
     linhas.some(
-      (linha) =>
-        loteFromDataFabricacaoEtiqueta(linha.dataFabricacao) === undefined,
+      (linha) => {
+        const dataFabricacao = linha.dataFabricacao.trim();
+        return (
+          !DATA_ISO_PATTERN.test(dataFabricacao) ||
+          loteFromDataFabricacaoEtiqueta(dataFabricacao) === undefined
+        );
+      },
     )
   ) {
     return 'Data de fabricação inválida.';
@@ -89,14 +96,15 @@ function criarMovimentoLote(
   linha: LinhaContagem,
   loteAtual?: LoteAtual,
 ): MovimentoPlanejado {
+  const dataFabricacao = linha.dataFabricacao.trim();
   return {
     delta: loteAtual
       ? subtrairQuantidades(linha.quantidade, loteAtual.quantidade)
       : linha.quantidade,
-    dataFabricacao: linha.dataFabricacao,
+    dataFabricacao,
     numeroLote:
       loteAtual?.numeroLote ??
-      loteFromDataFabricacaoEtiqueta(linha.dataFabricacao)!,
+      loteFromDataFabricacaoEtiqueta(dataFabricacao)!,
   };
 }
 
@@ -112,10 +120,10 @@ export function planejarContagem(input: {
     input.lotesAtuais.map((lote) => [lote.dataFabricacao, lote]),
   );
   const datasContadas = new Set(
-    input.linhas.map((linha) => linha.dataFabricacao),
+    input.linhas.map((linha) => linha.dataFabricacao.trim()),
   );
   const movimentos = input.linhas.map((linha) =>
-    criarMovimentoLote(linha, atuaisPorData.get(linha.dataFabricacao)),
+    criarMovimentoLote(linha, atuaisPorData.get(linha.dataFabricacao.trim())),
   );
 
   for (const lote of input.lotesAtuais) {
