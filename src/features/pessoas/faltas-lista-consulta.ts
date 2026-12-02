@@ -1,14 +1,14 @@
 import type { FaltaListaItem } from '@/app/actions/pessoas-faltas-actions';
 import type { FaltaPessoaLinha } from '@/domain/pessoas/falta-agrupamento';
-import { FaltaDatasRotulo } from '@/domain/pessoas/falta-datas-rotulo';
 import {
   FaltaDocumentoFila,
   type FaltaDocumentoPeriodo,
   type SituacaoDocumento,
 } from '@/domain/pessoas/falta-documento-fila';
+import { FaltaPeriodoMarca, type PeriodoMarcado } from '@/domain/pessoas/falta-periodo-marca';
 
 const documentoFila = new FaltaDocumentoFila();
-const datasRotulo = new FaltaDatasRotulo();
+const periodoMarca = new FaltaPeriodoMarca();
 
 export type FiltroDocumento = 'enviar_hoje' | 'atrasado';
 
@@ -48,15 +48,15 @@ export function filtrarDocumento(
   return pessoas.filter((pessoa) => codigos.has(pessoa.codigo));
 }
 
-export function rotuloPorPessoa(itens: FaltaListaItem[]): Map<string, string[]> {
-  const datas = new Map<string, string[]>();
+export function rotuloPorPessoa(itens: FaltaListaItem[]): Map<string, PeriodoMarcado[]> {
+  const dias = new Map<string, FaltaListaItem[]>();
   for (const item of itens) {
     if (item.cancelada || !item.codigo) continue;
-    const atuais = datas.get(item.codigo) ?? [];
-    atuais.push(item.data);
-    datas.set(item.codigo, atuais);
+    const atuais = dias.get(item.codigo) ?? [];
+    atuais.push(item);
+    dias.set(item.codigo, atuais);
   }
-  return new Map([...datas].map(([codigo, dias]) => [codigo, datasRotulo.listar(dias)]));
+  return new Map([...dias].map(([codigo, faltas]) => [codigo, periodoMarca.listar(faltas)]));
 }
 
 export function seloPorPessoa(

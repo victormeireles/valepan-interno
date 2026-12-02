@@ -221,6 +221,7 @@ export function FaltasLista({ itens, anterior, pessoas, quadro, hoje, inicio, fi
                 compact
                 even={index % 2 === 1}
                 title={pessoa.nome}
+                subtitleWrap
                 subtitle={
                   <>
                     {pessoa.codigo}
