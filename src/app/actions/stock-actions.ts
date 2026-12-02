@@ -14,6 +14,7 @@ import { Quantidade } from '@/domain/types/inventario';
 import { sessionUsuarioIdResolver } from '@/lib/auth/session-usuario-id-resolver';
 import { estoqueLoteService } from '@/lib/services/estoque-lote-service';
 import { erroLinhasContagem } from '@/domain/estoque/estoque-saldo-lote-calculo';
+import { loteFromDataFabricacaoEtiqueta } from '@/domain/embalagem/lote-from-data-fabricacao';
 
 const quantidadeSchema = z.object({
   caixas: z.coerce.number().min(0),
@@ -33,6 +34,7 @@ const adjustStockSchema = z.object({
 
 const registerOutflowSchema = z.object({
   data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  dataFabricacao: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   clienteDestino: z.string().min(1),
   produto: z.string().min(1),
   quantidade: quantidadeSchema.refine(
@@ -105,9 +107,14 @@ export async function adjustStockAction(input: AdjustStockInput) {
 export async function registerOutflowAction(input: RegisterOutflowInput) {
   await requireInternoModulo('interno_estoque', 'editar');
   const payload = registerOutflowSchema.parse(input);
+  const numeroLote = loteFromDataFabricacaoEtiqueta(payload.dataFabricacao);
+  if (numeroLote === undefined) {
+    throw new Error('Data de fabricação inválida.');
+  }
 
   await saidaMovimentoService.registrarSaida({
     data: payload.data,
+    dataFabricacao: payload.dataFabricacao,
     cliente: payload.clienteDestino,
     produto: payload.produto,
     quantidade: payload.quantidade,

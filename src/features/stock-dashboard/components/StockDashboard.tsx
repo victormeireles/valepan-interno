@@ -29,6 +29,7 @@ type FeedbackState =
 
 type OutflowFormPayload = {
   data: string;
+  dataFabricacao: string;
   clienteDestino: string;
   observacao?: string;
   quantidade: Quantidade;
@@ -261,6 +262,7 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
       try {
         await registerOutflowAction({
           data: payload.data,
+          dataFabricacao: payload.dataFabricacao,
           clienteDestino: payload.clienteDestino,
           produto: outflowTarget.produto,
           quantidade: payload.quantidade,

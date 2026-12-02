@@ -5,6 +5,7 @@ import { Quantidade } from '@/domain/types/inventario';
 import { formatQuantidade } from '@/lib/utils/quantidade-formatter';
 import PhotoUploader from '@/components/PhotoUploader';
 import { getClientsForStockLocationAction } from '@/app/actions/stock-actions';
+import { loteFromDataFabricacaoEtiqueta } from '@/domain/embalagem/lote-from-data-fabricacao';
 
 interface StockOutflowDialogProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ interface StockOutflowDialogProps {
   onClose: () => void;
   onSubmit: (payload: {
     data: string;
+    dataFabricacao: string;
     clienteDestino: string;
     observacao?: string;
     quantidade: Quantidade;
@@ -24,6 +26,7 @@ interface StockOutflowDialogProps {
 
 type FormState = {
   data: string;
+  dataFabricacao: string;
   clienteDestino: string;
   observacao: string;
   quantidade: Quantidade;
@@ -55,6 +58,7 @@ export function StockOutflowDialog({
 }: StockOutflowDialogProps) {
   const [formState, setFormState] = useState<FormState>({
     data: getTodayISO(),
+    dataFabricacao: '',
     clienteDestino: '',
     observacao: '',
     quantidade: emptyQuantidade,
@@ -88,6 +92,7 @@ export function StockOutflowDialog({
     if (isOpen) {
       setFormState({
         data: getTodayISO(),
+        dataFabricacao: '',
         clienteDestino: '',
         observacao: '',
         quantidade: emptyQuantidade,
@@ -117,6 +122,11 @@ export function StockOutflowDialog({
       saida.kg > disponivel.kg
     );
   }, [formState.quantidade, quantidadeDisponivel]);
+
+  const numeroLote = useMemo(
+    () => loteFromDataFabricacaoEtiqueta(formState.dataFabricacao),
+    [formState.dataFabricacao],
+  );
 
   if (!isOpen) return null;
 
@@ -159,6 +169,7 @@ export function StockOutflowDialog({
     try {
       await onSubmit({
         data: formState.data,
+        dataFabricacao: formState.dataFabricacao,
         clienteDestino: formState.clienteDestino,
         observacao: formState.observacao || undefined,
         quantidade: formState.quantidade,
@@ -252,6 +263,7 @@ export function StockOutflowDialog({
                       try {
                         await onSubmit({
                           data: formState.data,
+                          dataFabricacao: formState.dataFabricacao,
                           clienteDestino: formState.clienteDestino,
                           observacao: formState.observacao || undefined,
                           quantidade: formState.quantidade,
@@ -320,6 +332,34 @@ export function StockOutflowDialog({
                     ? clientesMessage
                     : 'Lista filtrada por tipo de estoque'}
                 </p>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="text-sm font-medium text-gray-700 space-y-2">
+                <span>Data de fabricação</span>
+                <input
+                  type="date"
+                  value={formState.dataFabricacao}
+                  onChange={(event) =>
+                    setFormState((prev) => ({
+                      ...prev,
+                      dataFabricacao: event.target.value,
+                    }))
+                  }
+                  className="min-h-11 w-full rounded-2xl border border-gray-200 px-3 py-2 text-base text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  required
+                />
+              </label>
+
+              <label className="text-sm font-medium text-gray-700 space-y-2">
+                <span>Lote</span>
+                <input
+                  type="text"
+                  value={numeroLote ?? ''}
+                  className="min-h-11 w-full rounded-2xl border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-base tabular-nums text-gray-900"
+                  readOnly
+                />
               </label>
             </div>
 
@@ -418,7 +458,11 @@ export function StockOutflowDialog({
             <button
               type="submit"
               className="w-full rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-500 transition-colors disabled:opacity-50"
-              disabled={loading || showExceedConfirmation}
+              disabled={
+                loading ||
+                showExceedConfirmation ||
+                !formState.dataFabricacao
+              }
             >
               {loading ? 'Enviando...' : 'Registrar saída'}
             </button>
