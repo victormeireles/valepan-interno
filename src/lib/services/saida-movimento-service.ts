@@ -1,6 +1,7 @@
 import { estoqueRepository } from '@/data/estoque/EstoqueRepository';
 import { estoqueResolverService } from '@/lib/services/estoque-resolver-service';
 import { estoqueService } from '@/lib/services/estoque-service';
+import { estoqueLoteService } from '@/lib/services/estoque-lote-service';
 import {
   deltaFromQuantidade,
   movimentoToSaidaRecord,
@@ -36,17 +37,19 @@ export class SaidaMovimentoService {
     cliente: string;
     produto: string;
     quantidade: SaidaQuantidade;
+    dataFabricacao?: string | null;
   }): Promise<SaidaSheetRecord> {
     const tipoEstoque = await estoqueService.obterTipoEstoqueCliente(input.cliente);
     const clienteEstoque = tipoEstoque ?? input.cliente;
 
-    const { movimentoId } = await estoqueService.aplicarDelta({
+    const { movimentoId } = await estoqueLoteService.aplicarDelta({
       cliente: clienteEstoque,
       produto: input.produto,
       delta: deltaFromQuantidade(input.quantidade),
       allowNegative: true,
       origem: 'saida',
       clienteDestino: input.cliente,
+      dataFabricacao: input.dataFabricacao,
     });
 
     const movimento = await estoqueRepository.findMovimentoById(movimentoId);
@@ -77,13 +80,14 @@ export class SaidaMovimentoService {
     const clienteEstoque = tipoEstoqueOriginal || tipoEstoqueResolvido;
 
     if (clienteEstoque) {
-      await estoqueService.aplicarDelta({
+      await estoqueLoteService.aplicarDelta({
         cliente: clienteEstoque,
         produto: movimento.produtoNome,
         delta: quantidade,
         allowNegative: true,
         origem: 'saida',
         clienteDestino: movimento.clienteDestino ?? undefined,
+        dataFabricacao: movimento.dataFabricacao,
       });
     }
 
@@ -127,7 +131,7 @@ export class SaidaMovimentoService {
       );
 
       if (tipoEstoque) {
-        await estoqueService.aplicarDelta({
+        await estoqueLoteService.aplicarDelta({
           cliente: tipoEstoque,
           produto: movimento.produtoNome,
           delta: {
@@ -139,6 +143,7 @@ export class SaidaMovimentoService {
           allowNegative: true,
           origem: 'saida',
           clienteDestino: movimento.clienteDestino,
+          dataFabricacao: movimento.dataFabricacao,
         });
       }
     }

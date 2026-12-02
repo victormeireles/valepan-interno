@@ -4,6 +4,12 @@ import { NovaSaidaPayload } from '@/domain/types/saidas';
 import { whatsAppNotificationService } from '@/lib/services/whatsapp-notification-service';
 import { apiKeyAuthService } from '@/lib/services/api-key-auth-service';
 import { saidaMovimentoService } from '@/lib/services/saida-movimento-service';
+import { resolverLoteChave } from '@/domain/estoque/estoque-lote-chave';
+
+type NovaSaidaComLotePayload = NovaSaidaPayload & {
+  dataFabricacao?: string | null;
+  numeroLote?: number | null;
+};
 
 function isValidDateISO(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -27,7 +33,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const payload = (await request.json()) as NovaSaidaPayload;
+    const payload = (await request.json()) as NovaSaidaComLotePayload;
 
     if (!payload || !isValidDateISO(payload.data)) {
       return NextResponse.json(
@@ -50,11 +56,21 @@ export async function POST(request: Request) {
       );
     }
 
+    const lote = resolverLoteChave({
+      dataFabricacao: payload.dataFabricacao,
+      numeroLote: payload.numeroLote,
+      dataReferencia: payload.data,
+    });
+    if (lote.status === 'recusado') {
+      return NextResponse.json({ error: lote.motivo }, { status: 400 });
+    }
+
     const saida = await saidaMovimentoService.registrarSaida({
       data: payload.data,
       cliente: payload.cliente,
       produto: payload.produto,
       quantidade: payload.meta,
+      dataFabricacao: lote.status === 'valido' ? lote.lote.dataFabricacao : null,
     });
 
     if (!payload.skipNotification) {

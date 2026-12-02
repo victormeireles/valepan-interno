@@ -73,7 +73,45 @@ describe('POST /api/public/saidas estoque', () => {
         cliente: 'Cliente A',
         produto: 'Pao Brioche',
         quantidade: { caixas: 2, pacotes: 0, unidades: 0, kg: 0 },
+        dataFabricacao: null,
       }),
+    );
+  });
+
+  it('recusa data e número que não batem', async () => {
+    const { POST } = await import('./route');
+    const res = await POST(new Request('http://localhost/api/public/saidas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': 'test' },
+      body: JSON.stringify({
+        data: '2026-06-08',
+        cliente: 'Cliente A',
+        produto: 'Pao Brioche',
+        meta: { caixas: 1, pacotes: 0, unidades: 0, kg: 0 },
+        dataFabricacao: '2026-06-08',
+        numeroLote: 160,
+      }),
+    }));
+    expect(res.status).toBe(400);
+    expect(registrarSaidaMock).not.toHaveBeenCalled();
+  });
+
+  it('envia a data calculada quando só o número vem', async () => {
+    const { POST } = await import('./route');
+    const res = await POST(new Request('http://localhost/api/public/saidas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': 'test' },
+      body: JSON.stringify({
+        data: '2027-01-10',
+        cliente: 'Cliente A',
+        produto: 'Pao Brioche',
+        meta: { caixas: 1, pacotes: 0, unidades: 0, kg: 0 },
+        numeroLote: 360,
+      }),
+    }));
+    expect(res.status).toBe(201);
+    expect(registrarSaidaMock).toHaveBeenCalledWith(
+      expect.objectContaining({ dataFabricacao: '2026-12-26' }),
     );
   });
 });

@@ -76,6 +76,15 @@ Authorization: Bearer <sua-api-key>
 | `skipNotification` | boolean | Se `true`, não envia notificação WhatsApp | `false` |
 | `fotoUrl` | string | URL da foto da saída (opcional). Se fornecida, será salva na planilha e incluída na notificação WhatsApp | `undefined` |
 | `fotoId` | string | ID identificador da foto (opcional). Usado para referência interna | `undefined` |
+| `dataFabricacao` | string (`YYYY-MM-DD`) | Data de fabricação usada para identificar o lote | `undefined` |
+| `numeroLote` | inteiro | Número do lote, entre 1 e 366 | `undefined` |
+
+### Identificação do lote
+
+- Com `dataFabricacao` e `numeroLote`, a API valida a combinação e retorna `400` quando os valores não batem.
+- Somente com `dataFabricacao`, a API calcula e grava o número do lote correspondente.
+- Somente com `numeroLote`, a API calcula e grava a data de fabricação usando `data` como referência.
+- Sem os dois campos, a saída é gravada sem lote.
 
 ### Objeto `meta` (Quantidades)
 

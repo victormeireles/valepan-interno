@@ -13,6 +13,7 @@ const mockSumQuantidadeByPedidoId = vi.fn();
 const mockAssertEtapaNaoFinalizada = vi.fn();
 const mockAplicarAposSalvarLote = vi.fn();
 const mockAssertNumeroCadastrado = vi.fn();
+const mockRegistrarSaida = vi.fn();
 
 vi.mock('@/data/embalagem/EmbalagemLoteRepository', () => ({
   embalagemLoteRepository: {
@@ -53,6 +54,11 @@ vi.mock('@/lib/services/tipos-estoque-service', () => ({
 vi.mock('@/lib/services/estoque-service', () => ({
   estoqueService: {
     obterTipoEstoqueCliente: vi.fn(async () => null),
+  },
+}));
+
+vi.mock('@/lib/services/estoque-lote-service', () => ({
+  estoqueLoteService: {
     aplicarDelta: (...args: unknown[]) => mockAplicarDelta(...args),
   },
 }));
@@ -63,7 +69,7 @@ vi.mock('@/lib/services/estoque-resolver-service', () => ({
 
 vi.mock('@/lib/services/saida-movimento-service', () => ({
   saidaMovimentoService: {
-    registrarSaida: vi.fn(),
+    registrarSaida: (...args: unknown[]) => mockRegistrarSaida(...args),
   },
 }));
 
@@ -94,6 +100,8 @@ describe('EmbalagemLoteService', () => {
       pedidoEmbalagemId: 'pedido-1',
       tipoEstoqueId: 'tipo-1',
       produtoId: 'produto-1',
+      dataPedido: '2026-06-08',
+      dataFabricacao: '2026-06-08',
       quantidade: { caixas: 2, pacotes: 0, unidades: 0, kg: 0 },
       fotos: {},
       obsEmbalagem: null,
@@ -180,5 +188,30 @@ describe('EmbalagemLoteService', () => {
     ).rejects.toBeInstanceOf(TurnoNaoCadastradoError);
 
     expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it('atualiza o estoque do lote da data de fabricação gravada', async () => {
+    const { embalagemLoteService } = await import('./embalagem-lote-service');
+
+    await embalagemLoteService.atualizarLote('lote-1', {
+      quantidade: { caixas: 3, pacotes: 0, unidades: 0, kg: 0 },
+    });
+
+    expect(mockAplicarDelta).toHaveBeenCalledWith(expect.objectContaining({
+      dataFabricacao: '2026-06-08',
+      delta: { caixas: 1, pacotes: 0, unidades: 0, kg: 0 },
+      origem: 'embalagem',
+      embalagemLoteId: 'lote-1',
+    }));
+  });
+
+  it('exclui o lote pela mesma data de fabricação', async () => {
+    const { embalagemLoteService } = await import('./embalagem-lote-service');
+
+    await embalagemLoteService.excluirLote('lote-1');
+
+    expect(mockRegistrarSaida).toHaveBeenCalledWith(expect.objectContaining({
+      dataFabricacao: '2026-06-08',
+    }));
   });
 });

@@ -16,6 +16,11 @@ vi.mock('@/data/estoque/EstoqueRepository', () => ({
 vi.mock('@/lib/services/estoque-service', () => ({
   estoqueService: {
     obterTipoEstoqueCliente: (...args: unknown[]) => mockObterTipoEstoqueCliente(...args),
+  },
+}));
+
+vi.mock('@/lib/services/estoque-lote-service', () => ({
+  estoqueLoteService: {
     aplicarDelta: (...args: unknown[]) => mockAplicarDelta(...args),
   },
 }));
@@ -66,6 +71,7 @@ describe('SaidaMovimentoService.estornarSaida', () => {
       allowNegative: true,
       origem: 'saida',
       clienteDestino: 'Cliente Sem Mapa',
+      dataFabricacao: null,
     });
     expect(mockDeleteMovimento).toHaveBeenCalledWith('mov-1');
   });
@@ -84,5 +90,22 @@ describe('SaidaMovimentoService.estornarSaida', () => {
         cliente: 'Estoque Original',
       }),
     );
+  });
+
+  it('estorno devolve no lote gravado no movimento', async () => {
+    mockFindMovimentoById.mockResolvedValue(buildSaidaMovimento({
+      dataFabricacao: '2026-06-08',
+      numeroLote: 159,
+    }));
+    const { saidaMovimentoService } = await import('./saida-movimento-service');
+
+    await saidaMovimentoService.estornarSaida('mov-1');
+
+    expect(mockAplicarDelta).toHaveBeenCalledWith(expect.objectContaining({
+      dataFabricacao: '2026-06-08',
+      delta: { caixas: 5, pacotes: 0, unidades: 0, kg: 0 },
+      allowNegative: true,
+      origem: 'saida',
+    }));
   });
 });

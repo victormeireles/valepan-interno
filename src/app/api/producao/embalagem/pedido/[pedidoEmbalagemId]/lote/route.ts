@@ -10,6 +10,7 @@ import {
   embalagemLoteService,
   EstoqueResolverError,
 } from '@/lib/services/embalagem-lote-service';
+import { estoqueLoteService } from '@/lib/services/estoque-lote-service';
 import { estoqueService } from '@/lib/services/estoque-service';
 import { SupabaseProductService } from '@/lib/services/products/supabase-product-service';
 import { tiposEstoqueService } from '@/lib/services/tipos-estoque-service';
@@ -102,12 +103,13 @@ export async function POST(
       loteId = loteRecord.id;
 
       const clienteEstoque = (await estoqueService.obterTipoEstoqueCliente(tipo.nome)) ?? tipo.nome;
-      await estoqueService.aplicarDelta({
+      await estoqueLoteService.aplicarDelta({
         cliente: clienteEstoque,
         produto: produto.nome,
         delta: { caixas: c, pacotes: p, unidades: u, kg: k },
         origem: 'embalagem',
         embalagemLoteId: loteId,
+        dataFabricacao: loteRecord.dataFabricacao,
       });
 
       try {
