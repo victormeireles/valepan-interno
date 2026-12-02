@@ -1,14 +1,28 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type { StockFamilyGroup } from '../types';
 import type { StockCardSelection } from '../types';
 import { extractProductVariationLabel } from '@/domain/estoque/stock-grouping';
+import { listStockLotesAction } from '@/app/actions/stock-actions';
+import { colunasComSaldoExtra } from '../stock-quantity-columns';
 import {
   ProductStockRow,
   resolveStockQuantityColumns,
   getStockRowGridStyle,
 } from './ProductStockRow';
+import { StockLoteBreakdown } from './StockLoteBreakdown';
+
+type StockLotesResult = Awaited<ReturnType<typeof listStockLotesAction>>;
+
+type StockLotesState = {
+  productKey: string;
+  loading: boolean;
+  result?: StockLotesResult;
+  error?: boolean;
+};
+
+const quantidadeZerada = { caixas: 0, pacotes: 0, unidades: 0, kg: 0 };
 
 interface StockFamilyCardProps {
   familia: StockFamilyGroup;
@@ -27,21 +41,71 @@ export const StockFamilyCard: React.FC<StockFamilyCardProps> = ({
   onRegisterOutflow,
   onViewHistory,
 }) => {
+  const [expandedProductKey, setExpandedProductKey] = useState<string | null>(
+    null,
+  );
+  const [lotesState, setLotesState] = useState<StockLotesState | null>(null);
+  const requestSequence = useRef(0);
   const searchTerm = filterTerm.trim().toLowerCase();
   const produtoMatches = (nome: string) =>
     !searchTerm ||
     nome.toLowerCase().includes(searchTerm) ||
     familia.familiaNome.toLowerCase().includes(searchTerm);
 
-  const columns = useMemo(
+  const baseColumns = useMemo(
     () => resolveStockQuantityColumns(familia.produtos),
     [familia.produtos],
   );
+
+  const columns = useMemo(() => {
+    const saldoExtra =
+      lotesState?.productKey === expandedProductKey && lotesState.result
+        ? [lotesState.result.semLote]
+        : [];
+    return colunasComSaldoExtra(baseColumns, saldoExtra);
+  }, [baseColumns, expandedProductKey, lotesState]);
 
   const gridStyle = useMemo(
     () => getStockRowGridStyle(columns),
     [columns],
   );
+
+  const carregarLotes = async (
+    productKey: string,
+    tipoEstoqueId?: string,
+    produtoId?: string,
+  ) => {
+    const requestId = ++requestSequence.current;
+    setLotesState({ productKey, loading: true });
+    if (!tipoEstoqueId || !produtoId) {
+      setLotesState({ productKey, loading: false, error: true });
+      return;
+    }
+    try {
+      const result = await listStockLotesAction({ tipoEstoqueId, produtoId });
+      if (requestId === requestSequence.current) {
+        setLotesState({ productKey, loading: false, result });
+      }
+    } catch {
+      if (requestId === requestSequence.current) {
+        setLotesState({ productKey, loading: false, error: true });
+      }
+    }
+  };
+
+  const toggleProduct = (
+    productKey: string,
+    tipoEstoqueId?: string,
+    produtoId?: string,
+  ) => {
+    if (expandedProductKey === productKey) {
+      requestSequence.current += 1;
+      setExpandedProductKey(null);
+      return;
+    }
+    setExpandedProductKey(productKey);
+    void carregarLotes(productKey, tipoEstoqueId, produtoId);
+  };
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm has-[[data-menu-open=true]]:relative has-[[data-menu-open=true]]:z-30">
@@ -106,6 +170,7 @@ export const StockFamilyCard: React.FC<StockFamilyCardProps> = ({
                 Kg
               </span>
             )}
+            <span className="sr-only">Lotes</span>
             <span className="sr-only">Ações</span>
           </div>
 
@@ -115,6 +180,10 @@ export const StockFamilyCard: React.FC<StockFamilyCardProps> = ({
                 item.produto,
                 familia.familiaNome,
               );
+              const productKey = item.produtoId ?? item.produto;
+              const expanded = expandedProductKey === productKey;
+              const currentLotesState =
+                lotesState?.productKey === productKey ? lotesState : null;
 
               return (
                 <li key={item.produto}>
@@ -125,6 +194,14 @@ export const StockFamilyCard: React.FC<StockFamilyCardProps> = ({
                     columns={columns}
                     gridStyle={gridStyle}
                     highlighted={produtoMatches(item.produto)}
+                    expanded={expanded}
+                    onToggleExpand={() =>
+                      toggleProduct(
+                        productKey,
+                        item.tipoEstoqueId,
+                        item.produtoId,
+                      )
+                    }
                     onAdjust={() =>
                       onAdjustStock({
                         estoqueNome,
@@ -153,6 +230,18 @@ export const StockFamilyCard: React.FC<StockFamilyCardProps> = ({
                       })
                     }
                   />
+                  {expanded && (
+                    <StockLoteBreakdown
+                      lotes={currentLotesState?.result?.lotes ?? []}
+                      semLote={
+                        currentLotesState?.result?.semLote ?? quantidadeZerada
+                      }
+                      columns={columns}
+                      gridStyle={gridStyle}
+                      loading={currentLotesState?.loading ?? false}
+                      error={currentLotesState?.error ?? false}
+                    />
+                  )}
                 </li>
               );
             })}

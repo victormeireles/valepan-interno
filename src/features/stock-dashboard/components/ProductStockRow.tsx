@@ -19,6 +19,8 @@ interface ProductStockRowProps {
   columns: StockQuantityColumns;
   gridStyle: CSSProperties;
   highlighted?: boolean;
+  expanded: boolean;
+  onToggleExpand: () => void;
   onAdjust: () => void;
   onOutflow: () => void;
   onHistory: () => void;
@@ -31,6 +33,8 @@ export const ProductStockRow: React.FC<ProductStockRowProps> = ({
   columns,
   gridStyle,
   highlighted = false,
+  expanded,
+  onToggleExpand,
   onAdjust,
   onOutflow,
   onHistory,
@@ -63,6 +67,22 @@ export const ProductStockRow: React.FC<ProductStockRowProps> = ({
       {columns.kg && (
         <QuantityCell value={quantidade.kg} ariaLabel="Quilogramas" decimals={2} />
       )}
+
+      <button
+        type="button"
+        className="grid min-h-11 min-w-11 place-items-center rounded-xl text-stone-500 transition-colors hover:bg-amber-50 hover:text-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
+        aria-expanded={expanded}
+        aria-label={
+          expanded
+            ? `Ocultar lotes de ${produto}`
+            : `Ver lotes de ${produto}`
+        }
+        onClick={onToggleExpand}
+      >
+        <span className="material-icons text-xl" aria-hidden="true">
+          {expanded ? 'expand_less' : 'expand_more'}
+        </span>
+      </button>
 
       <div className="shrink-0 justify-self-end">
         <OverflowMenu ariaLabel={`Ações para ${produto}`} menuWidth={176}>
@@ -109,7 +129,8 @@ export function getStockRowGridStyle(
   if (columns.pct) parts.push('minmax(2.5rem, 3rem)');
   if (columns.un) parts.push('minmax(2.5rem, 3rem)');
   if (columns.kg) parts.push('minmax(2.5rem, 3rem)');
-  parts.push('2.25rem');
+  parts.push('2.75rem');
+  parts.push('2.75rem');
   return { gridTemplateColumns: parts.join(' ') };
 }
 

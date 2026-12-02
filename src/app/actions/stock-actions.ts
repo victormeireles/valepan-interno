@@ -12,6 +12,7 @@ import { tiposEstoqueService } from '@/lib/services/tipos-estoque-service';
 import { SupabaseProductService } from '@/lib/services/products/supabase-product-service';
 import { Quantidade } from '@/domain/types/inventario';
 import { sessionUsuarioIdResolver } from '@/lib/auth/session-usuario-id-resolver';
+import { estoqueLoteService } from '@/lib/services/estoque-lote-service';
 
 const quantidadeSchema = z.object({
   caixas: z.coerce.number().min(0),
@@ -47,6 +48,11 @@ const stockLocationSchema = z.object({
   estoqueNome: z.string().min(1),
 });
 
+const stockLotesSchema = z.object({
+  tipoEstoqueId: z.string().trim().min(1).uuid(),
+  produtoId: z.string().trim().min(1).uuid(),
+});
+
 const createStockSchema = z.object({
   estoqueNome: z.string().min(1),
   produto: z.string().min(1),
@@ -57,6 +63,17 @@ const createStockSchema = z.object({
 export type AdjustStockInput = z.infer<typeof adjustStockSchema>;
 export type RegisterOutflowInput = z.infer<typeof registerOutflowSchema>;
 export type CreateStockInput = z.infer<typeof createStockSchema>;
+
+export async function listStockLotesAction(
+  input: z.infer<typeof stockLotesSchema>,
+) {
+  await requireInternoModulo('interno_estoque', 'ler');
+  const payload = stockLotesSchema.parse(input);
+  return estoqueLoteService.listarLotes(
+    payload.tipoEstoqueId,
+    payload.produtoId,
+  );
+}
 
 export async function adjustStockAction(input: AdjustStockInput) {
   await requireInternoModulo('interno_estoque', 'editar');
