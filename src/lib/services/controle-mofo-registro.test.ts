@@ -27,7 +27,20 @@ class Memoria implements ControleMofoRepositorio {
   async limparClima() { this.clima.push({ limpo: true }); }
   async lerCortes() { return { moderadaMm: 5, forteMm: 25, calorC: 33 }; }
   async salvarCortes() {}
-  async listarClimaPreenchido() { return []; }
+  async listarClimaPreenchido() {
+    return this.clima
+      .filter((linha) =>
+        typeof linha.data === 'string'
+        && typeof linha.tempMin === 'number'
+        && typeof linha.tempMax === 'number'
+        && typeof linha.chuvaMm === 'number')
+      .map((linha) => ({
+        data: linha.data as string,
+        tempMin: linha.tempMin as number,
+        tempMax: linha.tempMax as number,
+        chuvaMm: linha.chuvaMm as number,
+      }));
+  }
 }
 
 const agora = new Date('2026-12-02T15:00:00Z');
@@ -83,5 +96,25 @@ describe('ControleMofoRegistro', () => {
       data: '2026-12-01', tempMin: 21, tempMax: 28, chuvaMm: 13.8, usuarioId: 'u',
     });
     expect(repo.clima[0]).toMatchObject({ chuvaRotulo: 'moderada', calorForte: false });
+  });
+
+  it('alterar cortes recalcula o rótulo preservando a temperatura mínima', async () => {
+    const repo = new Memoria();
+    const registro = new ControleMofoRegistro(repo, { upload: async () => 'foto.jpg' });
+    await registro.corrigirClima({
+      data: '2026-12-01', tempMin: 21, tempMax: 28, chuvaMm: 13.8, usuarioId: 'u',
+    });
+
+    await registro.alterarCortes(
+      { moderadaMm: 20, forteMm: 25, calorC: 33 },
+      'admin',
+    );
+
+    expect(repo.clima[1]).toMatchObject({
+      data: '2026-12-01',
+      tempMin: 21,
+      chuvaRotulo: 'sem_chuva',
+      calorForte: false,
+    });
   });
 });

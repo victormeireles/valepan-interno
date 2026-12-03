@@ -62,7 +62,7 @@ export interface ControleMofoRepositorio {
   lerCortes(): Promise<CortesClima>;
   salvarCortes(cortes: CortesClima): Promise<void>;
   listarClimaPreenchido(): Promise<
-    Array<{ data: string; tempMax: number; chuvaMm: number }>
+    Array<{ data: string; tempMin: number; tempMax: number; chuvaMm: number }>
   >;
 }
 
@@ -174,7 +174,7 @@ export class ControleMofoRegistro {
     const linhas = await this.repositorio.listarClimaPreenchido();
     await Promise.all(
       linhas.map((linha) =>
-        this.salvarClima({ ...linha, tempMin: 0, usuarioId }, cortes),
+        this.salvarClima({ ...linha, usuarioId }, cortes),
       ),
     );
   }
