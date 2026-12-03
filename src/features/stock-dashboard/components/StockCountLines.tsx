@@ -6,6 +6,7 @@ import type { Quantidade } from '@/domain/types/inventario';
 
 interface StockCountLinesProps {
   linhas: LinhaContagem[];
+  quantidadeSugerida?: Quantidade;
   disabled?: boolean;
   onChange: (linhas: LinhaContagem[]) => void;
 }
@@ -28,8 +29,20 @@ const quantidadeZerada = (): Quantidade => ({
   kg: 0,
 });
 
+function quantidadeDaNovaLinha(
+  linhas: LinhaContagem[],
+  sugerida?: Quantidade,
+): Quantidade {
+  if (linhas.length > 0 || !sugerida) return quantidadeZerada();
+  const valores = Object.values(sugerida);
+  if (valores.some((valor) => valor < 0)) return quantidadeZerada();
+  if (valores.every((valor) => valor === 0)) return quantidadeZerada();
+  return { ...sugerida };
+}
+
 export function StockCountLines({
   linhas,
+  quantidadeSugerida,
   disabled = false,
   onChange,
 }: StockCountLinesProps) {
@@ -125,7 +138,10 @@ export function StockCountLines({
         disabled={disabled}
         onClick={() => onChange([
           ...linhas,
-          { dataFabricacao: '', quantidade: quantidadeZerada() },
+          {
+            dataFabricacao: '',
+            quantidade: quantidadeDaNovaLinha(linhas, quantidadeSugerida),
+          },
         ])}
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-50"
       >

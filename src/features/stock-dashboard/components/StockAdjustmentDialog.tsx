@@ -154,6 +154,7 @@ export function StockAdjustmentDialog({
             ) : (
               <StockCountLines
                 linhas={linhas}
+                quantidadeSugerida={semLote}
                 disabled={loading}
                 onChange={setLinhas}
               />
@@ -167,7 +168,7 @@ export function StockAdjustmentDialog({
                 {formatQuantidade(semLote)}
               </p>
               <p className="mt-1 text-xs text-amber-800">
-                Ao salvar, essa quantidade zera.
+                Ao adicionar o lote, essa quantidade vem preenchida para edição. Ao salvar, o que continuar sem data zera.
               </p>
             </aside>
           )}
