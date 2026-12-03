@@ -106,7 +106,14 @@ describe('HUB_SECTIONS', () => {
     expect(HUB_PLANEJAMENTO_ITEMS.map((item) => item.href)).toEqual([
       '/ordens-producao',
       '/reclamacoes',
+      '/controle-mofo',
     ]);
+    expect(HUB_PLANEJAMENTO_ITEMS[2]).toMatchObject({
+      href: '/controle-mofo',
+      title: 'Mofo',
+      icon: 'science',
+      moduloId: 'interno_controle_mofo',
+    });
     expect(HUB_PAINEIS_ITEMS.map((item) => item.href)).toEqual([
       '/realizado/painel-producao',
       '/realizado/fluxo-processo',
