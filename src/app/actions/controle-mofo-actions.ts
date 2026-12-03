@@ -1,0 +1,193 @@
+'use server';
+
+import { randomUUID } from 'crypto';
+import { revalidatePath } from 'next/cache';
+import type { CortesClima } from '@/domain/controle-mofo/controle-mofo-clima-rotulo';
+import { controleMofoRepository } from '@/data/controle-mofo/ControleMofoRepository';
+import { requireInternoModulo } from '@/lib/auth/require-interno-modulo';
+import { sessionUsuarioIdResolver } from '@/lib/auth/session-usuario-id-resolver';
+import { ControleMofoFotoStorage } from '@/lib/services/controle-mofo-foto-storage';
+import { ControleMofoRegistro } from '@/lib/services/controle-mofo-registro';
+
+const PAGINA = '/controle-mofo';
+const MOTIVOS = ['nao_localizado', 'parou_de_acompanhar'] as const;
+
+export type MotivoEncerramentoMofo = (typeof MOTIVOS)[number];
+
+export type ControleMofoActionResult<T> =
+  | { success: true; data: T }
+  | { success: false; error: string };
+
+type ClimaCorrecao = {
+  data: string;
+  tempMin: number;
+  tempMax: number;
+  chuvaMm: number;
+};
+
+function mapError(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message.trim()) return error.message;
+  return fallback;
+}
+
+function texto(formData: FormData, campo: string): string {
+  const valor = formData.get(campo);
+  return typeof valor === 'string' ? valor.trim() : '';
+}
+
+function textoOpcional(formData: FormData, campo: string): string | null {
+  return texto(formData, campo) || null;
+}
+
+async function lerFoto(formData: FormData): Promise<Uint8Array | null> {
+  const foto = formData.get('foto');
+  if (!(foto instanceof Blob) || foto.size === 0) return null;
+  return new Uint8Array(await foto.arrayBuffer());
+}
+
+async function exigirUsuario(): Promise<string> {
+  const usuarioId = await sessionUsuarioIdResolver.resolve();
+  if (!usuarioId) throw new Error('Sessão inválida.');
+  return usuarioId;
+}
+
+function motivoDe(valor: string): MotivoEncerramentoMofo {
+  if (MOTIVOS.includes(valor as MotivoEncerramentoMofo)) {
+    return valor as MotivoEncerramentoMofo;
+  }
+  throw new Error('Motivo inválido.');
+}
+
+function abrirRegistro(): ControleMofoRegistro {
+  return new ControleMofoRegistro(controleMofoRepository, {
+    upload: async () => {
+      throw new Error('Esta ação não envia foto.');
+    },
+  });
+}
+
+function abrirRegistroComFoto(pacoteId: string): ControleMofoRegistro {
+  const storage = new ControleMofoFotoStorage();
+  return new ControleMofoRegistro(controleMofoRepository, {
+    upload: (foto) => storage.upload(pacoteId, foto),
+  });
+}
+
+function ok<T>(data: T): ControleMofoActionResult<T> {
+  revalidatePath(PAGINA);
+  return { success: true, data };
+}
+
+export async function lancarPacoteMofo(
+  formData: FormData,
+): Promise<ControleMofoActionResult<{ id: string }>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  try {
+    const id = await abrirRegistroComFoto(randomUUID()).lancar({
+      produtoId: texto(formData, 'produtoId'),
+      dataProducao: texto(formData, 'dataProducao'),
+      observacao: textoOpcional(formData, 'observacao'),
+      foto: await lerFoto(formData),
+      usuarioId: await exigirUsuario(),
+      agora: new Date(),
+    });
+    return ok({ id });
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao lançar o pacote.') };
+  }
+}
+
+export async function conferirPacoteMofo(
+  pacoteId: string,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  try {
+    await abrirRegistro().conforme({
+      pacoteId,
+      usuarioId: await exigirUsuario(),
+      agora: new Date(),
+    });
+    return ok(null);
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao conferir o pacote.') };
+  }
+}
+
+export async function mofarPacote(
+  formData: FormData,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  try {
+    const pacoteId = texto(formData, 'pacoteId');
+    await abrirRegistroComFoto(pacoteId).mofar({
+      pacoteId,
+      dataMofo: texto(formData, 'dataMofo'),
+      observacao: textoOpcional(formData, 'observacao'),
+      foto: await lerFoto(formData),
+      usuarioId: await exigirUsuario(),
+      agora: new Date(),
+    });
+    return ok(null);
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao registrar o mofo.') };
+  }
+}
+
+export async function encerrarPacoteMofo(
+  pacoteId: string,
+  motivo: string,
+  observacao: string | null,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  try {
+    await abrirRegistro().encerrar({
+      pacoteId,
+      motivo: motivoDe(motivo),
+      observacao,
+      usuarioId: await exigirUsuario(),
+      agora: new Date(),
+    });
+    return ok(null);
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao encerrar o pacote.') };
+  }
+}
+
+export async function corrigirClimaMofo(
+  entrada: ClimaCorrecao,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  try {
+    await abrirRegistro().corrigirClima({
+      ...entrada,
+      usuarioId: await exigirUsuario(),
+    });
+    return ok(null);
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao salvar o clima.') };
+  }
+}
+
+export async function limparClimaMofo(
+  data: string,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  try {
+    await abrirRegistro().limparClima(data);
+    return ok(null);
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao limpar o clima.') };
+  }
+}
+
+export async function alterarCortesMofo(
+  cortes: CortesClima,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'administrar');
+  try {
+    await abrirRegistro().alterarCortes(cortes, await exigirUsuario());
+    return ok(null);
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao alterar os cortes.') };
+  }
+}
