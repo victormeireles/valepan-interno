@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { controlInputClassName } from '@/components/ui/input-class-name';
@@ -32,8 +31,8 @@ export const StockDashboardToolbar: React.FC<StockDashboardToolbarProps> = ({
   const hasFilter = filterTerm.trim().length > 0;
 
   return (
-    <header className="mb-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header className="mb-5">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             className="material-icons text-[1.625rem] text-accent"
@@ -46,8 +45,19 @@ export const StockDashboardToolbar: React.FC<StockDashboardToolbarProps> = ({
           </h1>
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:justify-end">
-          <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+        {updatedAtLabel ? (
+          <p className="flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums text-stone-500">
+            <span className="material-icons text-base" aria-hidden="true">
+              schedule
+            </span>
+            <span className="sr-only">Atualizado às </span>
+            {updatedAtLabel}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="mt-3 flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
             <label htmlFor="stock-filter" className="sr-only">
               Buscar família ou produto
             </label>
@@ -66,8 +76,8 @@ export const StockDashboardToolbar: React.FC<StockDashboardToolbarProps> = ({
               autoComplete="off"
               className={controlInputClassName({
                 hasIcon: true,
-                size: 'compact',
                 fullWidth: true,
+                className: hasFilter ? 'pr-12' : '',
               })}
             />
             {hasFilter ? (
@@ -83,24 +93,28 @@ export const StockDashboardToolbar: React.FC<StockDashboardToolbarProps> = ({
             ) : null}
           </div>
 
-          {updatedAtLabel ? (
-            <Badge tone="outline" icon="schedule">
-              Atualizado {updatedAtLabel}
-            </Badge>
-          ) : null}
-
-          <Button
-            type="button"
-            variant="secondary"
-            icon="history"
-            className="shrink-0"
-            onClick={onManualAdjustments}
-            aria-label="Ver ajustes manuais"
-          >
-            Ajustes manuais
-          </Button>
+          <div className="sm:hidden">
+            <IconButton
+              type="button"
+              icon="history"
+              label="Ajustes manuais"
+              variant="surface"
+              size="lg"
+              onClick={onManualAdjustments}
+            />
+          </div>
+          <div className="hidden sm:block">
+            <Button
+              type="button"
+              variant="secondary"
+              icon="history"
+              className="shrink-0"
+              onClick={onManualAdjustments}
+            >
+              Ajustes manuais
+            </Button>
+          </div>
         </div>
-      </div>
 
       {tipos.length > 0 ? (
         <div className="mt-4 flex flex-col gap-2">

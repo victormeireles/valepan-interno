@@ -8,6 +8,7 @@ import { StockDashboardToolbar } from './StockDashboardToolbar';
 import { StatTile } from '@/components/ui/StatTile';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Toast } from '@/components/ui/Toast';
 import { StockAdjustmentDialog } from './StockAdjustmentDialog';
 import { StockOutflowDialog } from './StockOutflowDialog';
 import { StockHistoryDialog } from './StockHistoryDialog';
@@ -18,6 +19,7 @@ import {
 } from '@/app/actions/stock-actions';
 import type { StockCardSelection } from '../types';
 import type { LinhaContagem } from '@/domain/estoque/estoque-saldo-lote-calculo';
+import { atualizarQuantidadeDoRegistro } from '@/domain/estoque/stock-grouping';
 
 interface Props {
   initialData: EstoqueRecord[];
@@ -157,6 +159,12 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
     setFeedback(null);
   }, []);
 
+  useEffect(() => {
+    if (!feedback) return undefined;
+    const timer = window.setTimeout(closeFeedback, 4000);
+    return () => window.clearTimeout(timer);
+  }, [feedback, closeFeedback]);
+
   const invalidarLotes = useCallback((selection: StockCardSelection) => {
     const productKey = selection.produtoId ?? selection.produto;
     setLotesRevisions((revisions) => ({
@@ -176,7 +184,11 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
         return [...prev, record];
       }
       const clone = [...prev];
-      clone[idx] = record;
+      clone[idx] = atualizarQuantidadeDoRegistro(
+        prev[idx],
+        record.quantidade,
+        record.atualizadoEm,
+      );
       return clone;
     });
   }, []);
@@ -246,7 +258,7 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
         setAdjustTarget(null);
         showFeedback({
           type: 'success',
-          message: 'Estoque atualizado com sucesso!',
+          message: 'Estoque atualizado.',
         });
       } catch (error) {
         showFeedback({
@@ -367,31 +379,19 @@ export const StockDashboard: React.FC<Props> = ({ initialData }) => {
         filterResultHint={filterResultHint}
       />
 
-      <div className="space-y-4 sm:space-y-5">
-        {feedback && (
-          <div
-            role="alert"
-            aria-live="polite"
-            className={`flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 ${
-              feedback.type === 'success'
-                ? 'border-green-200 bg-green-50 text-green-900'
-                : 'border-red-200 bg-red-50 text-red-800'
-            }`}
+      {feedback ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 pb-[env(safe-area-inset-bottom)]">
+          <Toast
+            tone={feedback.type === 'success' ? 'success' : 'error'}
+            onClose={closeFeedback}
+            className="pointer-events-auto w-max max-w-sm shadow-md"
           >
-            <p className="text-sm font-medium">{feedback.message}</p>
-            <button
-              type="button"
-              onClick={closeFeedback}
-              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 py-1 text-xs font-semibold uppercase tracking-wide hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-              aria-label="Fechar aviso"
-            >
-              <span className="material-icons text-base" aria-hidden="true">
-                close
-              </span>
-            </button>
-          </div>
-        )}
+            {feedback.message}
+          </Toast>
+        </div>
+      ) : null}
 
+      <div className="space-y-4 sm:space-y-5">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatTile
             label="Total em caixas"

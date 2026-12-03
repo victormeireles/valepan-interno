@@ -274,6 +274,18 @@ export function filterStockTree(
   return sortStockTree(pruneEmptyStockTree(filtered));
 }
 
+export function atualizarQuantidadeDoRegistro(
+  atual: EstoqueRecord,
+  quantidade: Quantidade,
+  atualizadoEm: string,
+): EstoqueRecord {
+  return {
+    ...atual,
+    quantidade,
+    atualizadoEm,
+  };
+}
+
 export function countProductsInTree(tree: StockTipoNode[]): number {
   return tree.reduce(
     (acc, tipo) =>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EstoqueRecord } from '@/domain/types/inventario';
 import {
   SEM_FAMILIA_LABEL,
+  atualizarQuantidadeDoRegistro,
   buildStockTree,
   countProductsInTree,
   extractProductVariationLabel,
@@ -274,6 +275,30 @@ describe('extractProductVariationLabel', () => {
     expect(
       extractProductVariationLabel('HB Especial 50g', 'Sem família'),
     ).toBe('HB Especial 50g');
+  });
+});
+
+describe('atualizarQuantidadeDoRegistro', () => {
+  it('mantém o produto na família ao atualizar só a quantidade', () => {
+    const atual = record({
+      cliente: 'Damião',
+      produto: 'HB Tradicional Pincelado 60g',
+      tipoEstoqueId: 'tipo-damiao',
+      produtoId: 'pincelado',
+      produtoFamiliaId: 'fam-pincelado',
+      produtoFamiliaNome: 'Tradicional Pincelado',
+      quantidade: { caixas: 0, pacotes: 0, unidades: 0, kg: 0 },
+    });
+    const atualizado = atualizarQuantidadeDoRegistro(
+      atual,
+      { caixas: 1, pacotes: 0, unidades: 0, kg: 0 },
+      '2026-12-02T23:49:16Z',
+    );
+    const tree = buildStockTree([atualizado]);
+
+    expect(tree[0].tipoEstoqueId).toBe('tipo-damiao');
+    expect(tree[0].familias[0].familiaNome).toBe('Tradicional Pincelado');
+    expect(tree[0].familias[0].produtos[0].quantidade.caixas).toBe(1);
   });
 });
 
