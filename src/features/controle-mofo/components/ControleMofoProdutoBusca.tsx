@@ -27,7 +27,6 @@ export function ControleMofoProdutoBusca({ produtos, produtoId, onChange }: Prop
       </label>
       <input
         id="produto-mofo"
-        autoFocus
         role="combobox"
         aria-expanded={focado}
         aria-controls="lista-produtos-mofo"
