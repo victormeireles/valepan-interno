@@ -22,6 +22,15 @@ describe('ControleMofoDurabilidade', () => {
     expect(regra.validarMofo('2026-11-30', '2026-11-13', '2026-12-02')).toBeNull();
   });
 
+  it('recusa datas inexistentes e aceita dia bissexto válido', () => {
+    expect(regra.validarProducao('2026-02-30', '2026-12-02')).toBe('Data inválida');
+    expect(regra.validarMofo('2026-02-30', '2026-02-01', '2026-12-02')).toBe('Data inválida');
+    expect(regra.validarProducao('2026-02-29', '2026-12-02')).toBe('Data inválida');
+    expect(regra.validarProducao('2026-04-31', '2026-12-02')).toBe('Data inválida');
+    expect(regra.validarProducao('2024-02-29', '2024-12-31')).toBeNull();
+    expect(regra.validarMofo('2024-02-29', '2024-02-01', '2024-12-31')).toBeNull();
+  });
+
   it('recusa foto acima de 4 MB', () => {
     expect(regra.validarFoto(4 * 1024 * 1024)).toBeNull();
     expect(regra.validarFoto(4 * 1024 * 1024 + 1)).toBe(

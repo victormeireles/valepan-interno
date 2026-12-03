@@ -39,6 +39,15 @@ export class ControleMofoDurabilidade {
   }
 
   private iso(valor: string): boolean {
-    return /^\d{4}-\d{2}-\d{2}$/.test(valor) && !Number.isNaN(Date.parse(`${valor}T12:00:00Z`));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+
+    const [ano, mes, dia] = valor.split('-').map(Number);
+    const data = new Date(`${valor}T12:00:00Z`);
+    return (
+      !Number.isNaN(data.getTime()) &&
+      data.getUTCFullYear() === ano &&
+      data.getUTCMonth() + 1 === mes &&
+      data.getUTCDate() === dia
+    );
   }
 }
