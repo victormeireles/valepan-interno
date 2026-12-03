@@ -158,6 +158,48 @@ describe('DELETE /api/public/saidas/delete estoque', () => {
 
     const res = await DELETE(req);
     expect(res.status).toBe(200);
+    expect(findMatchingMock).toHaveBeenCalledWith(
+      expect.objectContaining({ dataFabricacao: null }),
+    );
     expect(estornarSaidaMock).toHaveBeenCalledWith('mov-1');
+  });
+
+  it('busca o cancelamento no lote da data recebida', async () => {
+    const { DELETE } = await import('./delete/route');
+    const res = await DELETE(new Request('http://localhost/api/public/saidas/delete', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': 'test' },
+      body: JSON.stringify({
+        data: '2026-06-02',
+        cliente: 'Cliente A',
+        produto: 'Pao Brioche',
+        quantidade: { caixas: 2, pacotes: 0, unidades: 0, kg: 0 },
+        dataFabricacao: '2026-06-08',
+      }),
+    }));
+
+    expect(res.status).toBe(200);
+    expect(findMatchingMock).toHaveBeenCalledWith(
+      expect.objectContaining({ dataFabricacao: '2026-06-08' }),
+    );
+  });
+
+  it('recusa data de fabricação inválida no cancelamento', async () => {
+    const { DELETE } = await import('./delete/route');
+    const res = await DELETE(new Request('http://localhost/api/public/saidas/delete', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': 'test' },
+      body: JSON.stringify({
+        data: '2026-06-02',
+        cliente: 'Cliente A',
+        produto: 'Pao Brioche',
+        quantidade: { caixas: 2, pacotes: 0, unidades: 0, kg: 0 },
+        dataFabricacao: '08/06/2026',
+      }),
+    }));
+
+    expect(res.status).toBe(400);
+    expect(findMatchingMock).not.toHaveBeenCalled();
+    expect(estornarSaidaMock).not.toHaveBeenCalled();
   });
 });

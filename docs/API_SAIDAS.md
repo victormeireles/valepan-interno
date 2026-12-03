@@ -86,6 +86,17 @@ Authorization: Bearer <sua-api-key>
 - Somente com `numeroLote`, a API calcula e grava a data de fabricação usando `data` como referência.
 - Sem os dois campos, a saída é gravada sem lote.
 
+## Cancelamento
+
+`DELETE /api/public/saidas/delete`
+
+O corpo continua `data`, `cliente`, `produto` e `quantidade`. `dataFabricacao` é opcional.
+
+- Com `dataFabricacao` em `YYYY-MM-DD`, o estorno procura a saída daquele lote e devolve o estoque nele.
+- Sem o campo, ou com ele vazio, o estorno procura a saída sem data de fabricação.
+- Data inválida responde `400` com `"Data de fabricação inválida."` e não estorna.
+- Duas saídas iguais no mesmo lote continuam respondendo `409`.
+
 ### Objeto `meta` (Quantidades)
 
 O objeto `meta` deve conter pelo menos uma quantidade maior que zero:

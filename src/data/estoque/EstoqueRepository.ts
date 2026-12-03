@@ -11,6 +11,7 @@ import type {
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import type { Database } from '@/types/database';
 import { mapOperacaoAutor, type AutorJoin } from '@/domain/auditoria/operacao-autor';
+import { mesmaDataFabricacaoSaida } from '@/domain/estoque/saida-lote-busca';
 
 type SaldoRow = Database['public']['Tables']['estoque_saldos']['Row'];
 type MovimentoRow = Database['public']['Tables']['estoque_movimentos']['Row'];
@@ -242,6 +243,7 @@ export class EstoqueRepository {
     cliente: string;
     produto: string;
     quantidade: { caixas: number; pacotes: number; unidades: number; kg: number };
+    dataFabricacao: string | null;
   }): Promise<EstoqueMovimentoRecord[]> {
     const saidas = await this.listSaidasByDate(input.data);
     const clienteNorm = input.cliente.trim().toLowerCase();
@@ -261,6 +263,7 @@ export class EstoqueRepository {
       return (
         clienteMatch &&
         produtoMatch &&
+        mesmaDataFabricacaoSaida(movimento.dataFabricacao, input.dataFabricacao) &&
         quantidade.caixas === (input.quantidade.caixas || 0) &&
         quantidade.pacotes === (input.quantidade.pacotes || 0) &&
         quantidade.unidades === (input.quantidade.unidades || 0) &&

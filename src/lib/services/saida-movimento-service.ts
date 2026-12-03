@@ -27,6 +27,7 @@ export class SaidaMovimentoService {
     cliente: string;
     produto: string;
     quantidade: SaidaQuantidade;
+    dataFabricacao: string | null;
   }): Promise<SaidaSheetRecord[]> {
     const movimentos = await estoqueRepository.findSaidasMatching(input);
     return movimentos.map(movimentoToSaidaRecord);

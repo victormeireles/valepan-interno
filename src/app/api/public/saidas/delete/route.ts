@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { apiKeyAuthService } from '@/lib/services/api-key-auth-service';
 import { SaidaQuantidade } from '@/domain/types/saidas';
+import { loteFromDataFabricacaoEtiqueta } from '@/domain/embalagem/lote-from-data-fabricacao';
 import { saidaMovimentoService } from '@/lib/services/saida-movimento-service';
 
 function isValidDateISO(value: string): boolean {
@@ -22,6 +23,21 @@ interface DeleteSaidaPayload {
   cliente: string;
   produto: string;
   quantidade: SaidaQuantidade;
+  dataFabricacao?: string | null;
+}
+
+function dataFabricacaoDoCancelamento(
+  valor: unknown,
+): { status: 'ok'; dataFabricacao: string | null } | { status: 'invalida' } {
+  if (valor == null || (typeof valor === 'string' && valor.trim() === '')) {
+    return { status: 'ok', dataFabricacao: null };
+  }
+  if (typeof valor !== 'string') return { status: 'invalida' };
+  const data = valor.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || loteFromDataFabricacaoEtiqueta(data) == null) {
+    return { status: 'invalida' };
+  }
+  return { status: 'ok', dataFabricacao: data };
 }
 
 export async function DELETE(request: Request) {
@@ -56,11 +72,20 @@ export async function DELETE(request: Request) {
       );
     }
 
+    const lote = dataFabricacaoDoCancelamento(payload.dataFabricacao);
+    if (lote.status === 'invalida') {
+      return NextResponse.json(
+        { error: 'Data de fabricação inválida.' },
+        { status: 400 },
+      );
+    }
+
     const matches = await saidaMovimentoService.findMatching({
       data: payload.data,
       cliente: payload.cliente,
       produto: payload.produto,
       quantidade: payload.quantidade,
+      dataFabricacao: lote.dataFabricacao,
     });
 
     if (matches.length === 0) {
