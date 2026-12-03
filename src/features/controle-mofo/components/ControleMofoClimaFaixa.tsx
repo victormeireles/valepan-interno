@@ -14,7 +14,7 @@ type Props = {
 export function ControleMofoClimaFaixa({ tela, onAviso }: Props) {
   const [aberto, setAberto] = useState(false);
   const painelId = useId();
-  const dias = controleMofoApresentacao.diasSemClima(tela.janela, tela.climaPorData);
+  const diasSemClima = controleMofoApresentacao.diasSemClima(tela.janela, tela.climaPorData);
 
   return (
     <section className="flex flex-col gap-3" aria-label="Clima">
@@ -30,7 +30,7 @@ export function ControleMofoClimaFaixa({ tela, onAviso }: Props) {
             {controleMofoApresentacao.textoBusca(tela.ultimaBuscaEm)}
           </span>
           <span className="font-mono text-sm tabular-nums text-stone-600">
-            {controleMofoApresentacao.textoDiasSemClima(dias.length)}
+            {controleMofoApresentacao.textoDiasSemClima(diasSemClima.length)}
           </span>
         </span>
         <span className="material-icons text-stone-500" aria-hidden="true">
@@ -40,7 +40,7 @@ export function ControleMofoClimaFaixa({ tela, onAviso }: Props) {
       {aberto ? (
         <ListaDias
           id={painelId}
-          dias={dias}
+          dias={tela.janela}
           tela={tela}
           onAviso={onAviso}
         />
@@ -57,7 +57,7 @@ function ListaDias({
   onAviso,
 }: {
   id: string;
-  dias: string[];
+  dias: readonly string[];
   tela: ControleMofoTelaDados;
   onAviso: AvisoMofo;
 }) {
@@ -70,7 +70,7 @@ function ListaDias({
   }
   return (
     <div id={id} className="flex flex-col gap-3">
-      <p className="text-sm text-stone-600">Dias encerrados dos últimos 30, sem mínima, máxima e mm.</p>
+      <p className="text-sm text-stone-600">Dias encerrados dos últimos 30, com clima registrado ou pendente.</p>
       {dias.map((data) => (
         <ControleMofoClimaDiaEditor
           key={data}
