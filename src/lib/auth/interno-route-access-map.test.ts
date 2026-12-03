@@ -148,6 +148,11 @@ describe('InternoRouteAccessMap', () => {
       modulo: 'interno_reclamacoes',
       minimo: 'ler',
     });
+    expect(map.resolve('/controle-mofo')).toEqual({
+      kind: 'modulo',
+      modulo: 'interno_controle_mofo',
+      minimo: 'ler',
+    });
     expect(map.resolve('/api/reclamacoes/foto')).toEqual({
       kind: 'modulo',
       modulo: 'interno_reclamacoes',

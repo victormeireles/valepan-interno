@@ -83,6 +83,13 @@ export const HUB_PLANEJAMENTO_ITEMS: HubNavItem[] = [
     icon: 'report_problem',
     moduloId: 'interno_reclamacoes',
   },
+  {
+    href: '/controle-mofo',
+    title: 'Mofo',
+    description: 'Fila de pacotes e clima de Resende',
+    icon: 'science',
+    moduloId: 'interno_controle_mofo',
+  },
 ];
 
 export const HUB_PAINEIS_ITEMS: HubNavItem[] = [

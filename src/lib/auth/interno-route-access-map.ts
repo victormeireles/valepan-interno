@@ -175,6 +175,11 @@ const ROUTE_RULES: RouteRule[] = [
   },
   {
     match: 'prefix',
+    prefix: '/controle-mofo',
+    requirement: modulo('interno_controle_mofo', 'ler'),
+  },
+  {
+    match: 'prefix',
     prefix: '/pessoas/cargos',
     requirement: modulo('interno_pessoas', 'administrar'),
   },

@@ -102,7 +102,9 @@ export const PLANEJAMENTO_NAV_GROUP: MainNavGroup = {
   label: 'Planejamento',
   icon: 'assignment',
   match: (pathname) =>
-    pathname.startsWith('/ordens-producao') || pathname.startsWith('/reclamacoes'),
+    pathname.startsWith('/ordens-producao') ||
+    pathname.startsWith('/reclamacoes') ||
+    pathname.startsWith('/controle-mofo'),
   children: [
     {
       type: 'link',
@@ -119,6 +121,14 @@ export const PLANEJAMENTO_NAV_GROUP: MainNavGroup = {
       icon: 'report_problem',
       moduloId: 'interno_reclamacoes',
       match: navPathStartsWith('/reclamacoes'),
+    },
+    {
+      type: 'link',
+      href: '/controle-mofo',
+      label: 'Mofo',
+      icon: 'science',
+      moduloId: 'interno_controle_mofo',
+      match: navPathStartsWith('/controle-mofo'),
     },
   ],
 };
