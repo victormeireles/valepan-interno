@@ -48,25 +48,26 @@ export function StockMovementTimeline({
             key={mov.id}
             className={`rounded-r-xl border border-gray-100 border-l-4 bg-white py-2.5 pl-3 pr-3 shadow-sm ${borderColor}`}
           >
-            <div className="flex items-start justify-between gap-2">
-              <time
-                className="text-sm font-semibold tabular-nums text-gray-900 shrink-0"
-                dateTime={mov.createdAt}
-              >
-                {formatMovementTime(mov.createdAt, showDateOnTime)}
-              </time>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-baseline gap-2">
+                <time
+                  className="shrink-0 text-sm font-semibold tabular-nums text-gray-900"
+                  dateTime={mov.createdAt}
+                >
+                  {formatMovementTime(mov.createdAt, showDateOnTime)}
+                </time>
+                {mov.dataFabricacao && mov.numeroLote ? (
+                  <span className="truncate text-xs font-medium tabular-nums text-stone-600">
+                    {rotuloLoteEstoque(mov.numeroLote, mov.dataFabricacao)}
+                  </span>
+                ) : null}
+              </div>
               <span
                 className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold leading-tight ${ORIGEM_COLORS[mov.origem]}`}
               >
                 {ORIGEM_LABELS[mov.origem]}
               </span>
             </div>
-
-            {mov.dataFabricacao && mov.numeroLote ? (
-              <p className="mt-1 text-xs font-medium text-stone-600">
-                {rotuloLoteEstoque(mov.numeroLote, mov.dataFabricacao)}
-              </p>
-            ) : null}
 
             {deltaLines.length > 0 ? (
               <p
