@@ -9,6 +9,7 @@ export const MODULOS_INTERNO = [
   'interno_insumos',
   'interno_estoque',
   'interno_reclamacoes',
+  'interno_controle_mofo',
   'interno_pessoas',
   'interno_config',
   'interno_manutencao',
