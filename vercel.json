@@ -9,6 +9,14 @@
     {
       "path": "/api/cron/processar-recebimentos-omie",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/controle-mofo-clima",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/controle-mofo-clima",
+      "schedule": "0 14 * * *"
     }
   ],
   "functions": {
@@ -17,6 +25,9 @@
       "memory": 1024
     },
     "src/app/api/cron/processar-recebimentos-omie/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/cron/controle-mofo-clima/route.ts": {
       "maxDuration": 60
     }
   }
