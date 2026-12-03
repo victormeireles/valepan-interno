@@ -20,10 +20,12 @@ describe('ControleMofoClimaEmail', () => {
   });
 
   it('não propaga falha de envio', async () => {
+    const send = vi.fn().mockRejectedValue(new Error('rede'));
     const email = new ControleMofoClimaEmail({
       from: 'victor@valepan.com',
-      send: vi.fn().mockRejectedValue(new Error('rede')),
+      send,
     });
     await expect(email.enviar(['https://www.tempo10.com/x'])).resolves.toBeUndefined();
+    expect(send).toHaveBeenCalledOnce();
   });
 });

@@ -159,10 +159,10 @@ export class ControleMofoClimaJob {
   ): Promise<ResultadoClimaJob> {
     const cortes = await this.repositorio.lerCortes();
     const montado = this.plano.montar(hoje, this.dias(preenchidos), leituras, cortes);
+    if (leituras.some((leitura) => !leitura.falhou)) await this.busca.marcar(agora);
     for (const item of montado.gravar) await this.gravar(item);
     const avisou = montado.falhasUrl.length > 0;
     if (avisou) await this.email.enviar(montado.falhasUrl);
-    if (leituras.some((leitura) => !leitura.falhou)) await this.busca.marcar(agora);
     return { gravados: montado.gravar.length, email: avisou };
   }
 
