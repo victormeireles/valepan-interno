@@ -66,10 +66,32 @@ function abrirRegistro(): ControleMofoRegistro {
   });
 }
 
-function abrirRegistroComFoto(pacoteId: string): ControleMofoRegistro {
-  const storage = new ControleMofoFotoStorage();
+class ControleMofoFotoUploadTracker {
+  private readonly storage = new ControleMofoFotoStorage();
+  private uploadedPath: string | null = null;
+
+  async upload(pacoteId: string, foto: Uint8Array): Promise<string> {
+    const path = await this.storage.upload(pacoteId, foto);
+    this.uploadedPath = path;
+    return path;
+  }
+
+  async removeUploadedPhoto(): Promise<void> {
+    if (!this.uploadedPath) return;
+    try {
+      await this.storage.remove([this.uploadedPath]);
+    } catch {
+      // A falha da limpeza não pode ocultar o erro original do registro.
+    }
+  }
+}
+
+function abrirRegistroComFoto(
+  pacoteId: string,
+  uploadTracker: ControleMofoFotoUploadTracker,
+): ControleMofoRegistro {
   return new ControleMofoRegistro(controleMofoRepository, {
-    upload: (foto) => storage.upload(pacoteId, foto),
+    upload: (foto) => uploadTracker.upload(pacoteId, foto),
   });
 }
 
@@ -82,8 +104,10 @@ export async function lancarPacoteMofo(
   formData: FormData,
 ): Promise<ControleMofoActionResult<{ id: string }>> {
   await requireInternoModulo('interno_controle_mofo', 'editar');
+  const uploadTracker = new ControleMofoFotoUploadTracker();
+  let registroConcluido = false;
   try {
-    const id = await abrirRegistroComFoto(randomUUID()).lancar({
+    const id = await abrirRegistroComFoto(randomUUID(), uploadTracker).lancar({
       produtoId: texto(formData, 'produtoId'),
       dataProducao: texto(formData, 'dataProducao'),
       observacao: textoOpcional(formData, 'observacao'),
@@ -91,8 +115,10 @@ export async function lancarPacoteMofo(
       usuarioId: await exigirUsuario(),
       agora: new Date(),
     });
+    registroConcluido = true;
     return ok({ id });
   } catch (error) {
+    if (!registroConcluido) await uploadTracker.removeUploadedPhoto();
     return { success: false, error: mapError(error, 'Erro ao lançar o pacote.') };
   }
 }
@@ -117,9 +143,11 @@ export async function mofarPacote(
   formData: FormData,
 ): Promise<ControleMofoActionResult<null>> {
   await requireInternoModulo('interno_controle_mofo', 'editar');
+  const uploadTracker = new ControleMofoFotoUploadTracker();
+  let registroConcluido = false;
   try {
     const pacoteId = texto(formData, 'pacoteId');
-    await abrirRegistroComFoto(pacoteId).mofar({
+    await abrirRegistroComFoto(pacoteId, uploadTracker).mofar({
       pacoteId,
       dataMofo: texto(formData, 'dataMofo'),
       observacao: textoOpcional(formData, 'observacao'),
@@ -127,8 +155,10 @@ export async function mofarPacote(
       usuarioId: await exigirUsuario(),
       agora: new Date(),
     });
+    registroConcluido = true;
     return ok(null);
   } catch (error) {
+    if (!registroConcluido) await uploadTracker.removeUploadedPhoto();
     return { success: false, error: mapError(error, 'Erro ao registrar o mofo.') };
   }
 }
