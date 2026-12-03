@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { ControleMofoRegistro, type ControleMofoRepositorio } from './controle-mofo-registro';
+
+class Memoria implements ControleMofoRepositorio {
+  pacotes: Array<Record<string, unknown>> = [];
+  olhadas: Array<Record<string, unknown>> = [];
+  clima: Array<Record<string, unknown>> = [];
+  async inserirPacote(entrada: { produtoId: string; dataProducao: string; observacao: string | null; fotoPath: string | null; criadoPor: string }) {
+    const id = `p${this.pacotes.length + 1}`;
+    this.pacotes.push({ id, ...entrada, situacao: 'em_observacao', dataMofo: null });
+    return { id };
+  }
+  async inserirOlhada(entrada: { pacoteId: string; usuarioId: string; olhadoEm: string; tipo: string }) {
+    this.olhadas.push(entrada);
+  }
+  async lerPacote(id: string) {
+    const pacote = this.pacotes.find((item) => item.id === id);
+    return pacote ? { id, situacao: pacote.situacao as 'em_observacao', dataProducao: String(pacote.dataProducao) } : null;
+  }
+  async marcarMofo(entrada: { id: string; dataMofo: string; observacao: string | null; fotoPath: string | null }) {
+    Object.assign(this.pacotes.find((item) => item.id === entrada.id)!, { ...entrada, situacao: 'mofou' });
+  }
+  async marcarEncerrado(entrada: { id: string; motivo: string; observacao: string | null }) {
+    Object.assign(this.pacotes.find((item) => item.id === entrada.id)!, { ...entrada, situacao: 'encerrado', dataMofo: null });
+  }
+  async salvarClima(entrada: Record<string, unknown>) { this.clima.push(entrada); }
+  async limparClima() { this.clima.push({ limpo: true }); }
+  async lerCortes() { return { moderadaMm: 5, forteMm: 25, calorC: 33 }; }
+  async salvarCortes() {}
+  async listarClimaPreenchido() { return []; }
+}
+
+const agora = new Date('2026-12-02T15:00:00Z');
+
+describe('ControleMofoRegistro', () => {
+  it('lançar grava o pacote e a olhada de lançamento', async () => {
+    const repo = new Memoria();
+    const id = await new ControleMofoRegistro(repo, { upload: async () => 'foto.jpg' }).lancar({
+      produtoId: 'prod', dataProducao: '2026-12-02', observacao: null, foto: null, usuarioId: 'u', agora,
+    });
+    expect(id).toBe('p1');
+    expect(repo.olhadas[0]).toMatchObject({ tipo: 'lancamento' });
+  });
+
+  it('produção futura não insere', async () => {
+    const repo = new Memoria();
+    await expect(new ControleMofoRegistro(repo, { upload: async () => 'x' }).lancar({
+      produtoId: 'prod', dataProducao: '2026-12-03', observacao: null, foto: null, usuarioId: 'u', agora,
+    })).rejects.toThrow('Data inválida');
+    expect(repo.pacotes).toHaveLength(0);
+  });
+
+  it('mofo sem foto grava a data e foto grande não muda o pacote', async () => {
+    const repo = new Memoria();
+    const registro = new ControleMofoRegistro(repo, { upload: async () => 'foto.jpg' });
+    const id = await registro.lancar({
+      produtoId: 'prod', dataProducao: '2026-11-13', observacao: null, foto: null, usuarioId: 'u', agora,
+    });
+    const outro = await registro.lancar({
+      produtoId: 'prod', dataProducao: '2026-11-13', observacao: null, foto: null, usuarioId: 'u', agora,
+    });
+    await registro.mofar({ pacoteId: id, dataMofo: '2026-11-30', observacao: null, foto: null, usuarioId: 'u', agora });
+    expect(repo.pacotes[0]).toMatchObject({ dataMofo: '2026-11-30', situacao: 'mofou' });
+    await expect(registro.mofar({
+      pacoteId: outro, dataMofo: '2026-11-30', observacao: null, foto: new Uint8Array(4194305), usuarioId: 'u', agora,
+    })).rejects.toThrow('Foto muito grande. Máximo de 4 MB.');
+    expect(repo.pacotes[1]).toMatchObject({ situacao: 'em_observacao', dataMofo: null });
+  });
+
+  it('encerrar não cria data de mofo', async () => {
+    const repo = new Memoria();
+    const registro = new ControleMofoRegistro(repo, { upload: async () => 'foto.jpg' });
+    const id = await registro.lancar({
+      produtoId: 'prod', dataProducao: '2026-12-02', observacao: null, foto: null, usuarioId: 'u', agora,
+    });
+    await registro.encerrar({ pacoteId: id, motivo: 'nao_localizado', observacao: null, usuarioId: 'u', agora });
+    expect(repo.pacotes[0]).toMatchObject({ situacao: 'encerrado', dataMofo: null, motivo: 'nao_localizado' });
+  });
+
+  it('correção de 13,8 mm a 28 °C fica moderada e sem calor forte', async () => {
+    const repo = new Memoria();
+    await new ControleMofoRegistro(repo, { upload: async () => 'foto.jpg' }).corrigirClima({
+      data: '2026-12-01', tempMin: 21, tempMax: 28, chuvaMm: 13.8, usuarioId: 'u',
+    });
+    expect(repo.clima[0]).toMatchObject({ chuvaRotulo: 'moderada', calorForte: false });
+  });
+});
