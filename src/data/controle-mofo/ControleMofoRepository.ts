@@ -3,6 +3,7 @@ import type { ChuvaRotulo, CortesClima } from '@/domain/controle-mofo/controle-m
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import type { ControleMofoRepositorio } from '@/lib/services/controle-mofo-registro';
 import type { Database } from '@/types/database';
+import { ControleMofoConsulta } from './controle-mofo-consulta';
 
 const PACOTES = 'controle_mofo_pacotes';
 const OLHADAS = 'controle_mofo_olhadas';
@@ -317,6 +318,30 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
       return;
     }
     falhou(error, 'Erro ao gravar clima do job');
+  }
+
+  private consulta(): ControleMofoConsulta {
+    return new ControleMofoConsulta(this.db);
+  }
+
+  listarPacotesLeitura() {
+    return this.consulta().listarPacotes();
+  }
+
+  listarOlhadasLeitura(pacoteIds: string[]) {
+    return this.consulta().listarOlhadas(pacoteIds);
+  }
+
+  listarNomesUsuarios(ids: string[]) {
+    return this.consulta().listarNomes(ids);
+  }
+
+  listarClimaPorDatas(datas: string[]) {
+    return this.consulta().listarClima(datas);
+  }
+
+  lerUltimaBuscaEm() {
+    return this.consulta().lerUltimaBusca();
   }
 }
 
