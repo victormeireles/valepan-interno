@@ -26,7 +26,14 @@ export type ClimaMofoJob = {
   calorForte: boolean;
 };
 
-type PacoteRow = { id: string; situacao: string; data_producao: string };
+type PacoteRow = {
+  id: string;
+  situacao: string;
+  data_producao: string;
+  data_mofo: string | null;
+  foto_lancamento_path: string | null;
+  foto_mofo_path: string | null;
+};
 type ClimaRow = {
   data: string;
   temp_min: number | string | null;
@@ -142,10 +149,13 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
     id: string;
     situacao: SituacaoPacote;
     dataProducao: string;
+    dataMofo: string | null;
+    fotoLancamentoPath: string | null;
+    fotoMofoPath: string | null;
   } | null> {
     const { data, error } = await this.db
       .from(PACOTES)
-      .select('id, situacao, data_producao')
+      .select('id, situacao, data_producao, data_mofo, foto_lancamento_path, foto_mofo_path')
       .eq('id', id)
       .maybeSingle();
     falhou(error, 'Erro ao ler pacote');
@@ -155,7 +165,37 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
       id: row.id,
       situacao: situacaoDe(row.situacao),
       dataProducao: diaCivil(row.data_producao),
+      dataMofo: row.data_mofo ? diaCivil(row.data_mofo) : null,
+      fotoLancamentoPath: row.foto_lancamento_path,
+      fotoMofoPath: row.foto_mofo_path,
     };
+  }
+
+  async atualizarLancamento(entrada: {
+    id: string;
+    produtoId: string;
+    dataProducao: string;
+    observacao: string | null;
+    fotoPath: string | null;
+  }): Promise<void> {
+    const { data, error } = await this.db
+      .from(PACOTES)
+      .update({
+        produto_id: entrada.produtoId,
+        data_producao: entrada.dataProducao,
+        observacao_lancamento: entrada.observacao,
+        ...(entrada.fotoPath ? { foto_lancamento_path: entrada.fotoPath } : {}),
+      })
+      .eq('id', entrada.id)
+      .select('id');
+    falhou(error, 'Erro ao editar pacote');
+    exigiuLinha(data, 'Erro ao editar pacote: pacote não encontrado.');
+  }
+
+  async excluirPacote(id: string): Promise<void> {
+    const { data, error } = await this.db.from(PACOTES).delete().eq('id', id).select('id');
+    falhou(error, 'Erro ao excluir pacote');
+    exigiuLinha(data, 'Erro ao excluir pacote: pacote não encontrado.');
   }
 
   async marcarMofo(entrada: {

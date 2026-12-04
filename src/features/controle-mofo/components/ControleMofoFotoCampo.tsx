@@ -9,6 +9,7 @@ const durabilidade = new ControleMofoDurabilidade();
 type Props = {
   inputId: string;
   onChange: (file: File | null) => void;
+  dica?: string;
 };
 
 export function fotoMofoInvalida(file: File): string | null {
@@ -23,7 +24,11 @@ function fotoJpeg(file: File): boolean {
   return file.type === 'image/jpeg' || file.type === 'image/jpg';
 }
 
-export function ControleMofoFotoCampo({ inputId, onChange }: Props) {
+export function ControleMofoFotoCampo({
+  inputId,
+  onChange,
+  dica = 'Opcional. JPG de até 4 MB.',
+}: Props) {
   const [nome, setNome] = useState<string | null>(null);
   const dicaId = `${inputId}-dica`;
 
@@ -50,7 +55,7 @@ export function ControleMofoFotoCampo({ inputId, onChange }: Props) {
         className="sr-only"
       />
       <p id={dicaId} className="text-xs text-stone-500">
-        {nome ?? 'Opcional. JPG de até 4 MB.'}
+        {nome ?? dica}
       </p>
     </div>
   );

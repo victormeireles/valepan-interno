@@ -2,7 +2,12 @@
 
 import { useState, type ReactNode } from 'react';
 import { ANEL_FOCO, controleMofoApresentacao } from '@/features/controle-mofo/controle-mofo-apresentacao';
-import type { AvisoMofo, ControleMofoTelaDados, PacoteTela } from '@/features/controle-mofo/controle-mofo-tipos';
+import type {
+  AvisoMofo,
+  ControleMofoTelaDados,
+  PacoteMofoAcoes,
+  PacoteTela,
+} from '@/features/controle-mofo/controle-mofo-tipos';
 import { ControleMofoDialogo } from './ControleMofoDialogo';
 import { ControleMofoEncerrarForm } from './ControleMofoEncerrarForm';
 import { ControleMofoMofoForm } from './ControleMofoMofoForm';
@@ -11,9 +16,9 @@ import { ControleMofoPacoteCard } from './ControleMofoPacoteCard';
 type Props = {
   tela: ControleMofoTelaDados;
   onAviso: AvisoMofo;
-};
+} & PacoteMofoAcoes;
 
-export function ControleMofoFila({ tela, onAviso }: Props) {
+export function ControleMofoFila({ tela, onAviso, onEditar, onExcluir }: Props) {
   const [mofoId, setMofoId] = useState<string | null>(null);
   const [encerrarId, setEncerrarId] = useState<string | null>(null);
   const porId = new Map(tela.pacotes.map((pacote) => [pacote.id, pacote]));
@@ -32,6 +37,8 @@ export function ControleMofoFila({ tela, onAviso }: Props) {
       podeEditar={tela.podeEditar}
       onMofo={() => setMofoId(pacote.id)}
       onEncerrar={() => setEncerrarId(pacote.id)}
+      onEditar={() => onEditar(pacote)}
+      onExcluir={() => onExcluir(pacote)}
       onAviso={onAviso}
     />
   );

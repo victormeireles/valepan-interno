@@ -7,7 +7,14 @@ class Memoria implements ControleMofoRepositorio {
   clima: Array<Record<string, unknown>> = [];
   async inserirPacote(entrada: { produtoId: string; dataProducao: string; observacao: string | null; fotoPath: string | null; criadoPor: string }) {
     const id = `p${this.pacotes.length + 1}`;
-    this.pacotes.push({ id, ...entrada, situacao: 'em_observacao', dataMofo: null });
+    this.pacotes.push({
+      id,
+      ...entrada,
+      situacao: 'em_observacao',
+      dataMofo: null,
+      fotoLancamentoPath: entrada.fotoPath,
+      fotoMofoPath: null,
+    });
     return { id };
   }
   async inserirOlhada(entrada: { pacoteId: string; usuarioId: string; olhadoEm: string; tipo: string }) {
@@ -15,10 +22,42 @@ class Memoria implements ControleMofoRepositorio {
   }
   async lerPacote(id: string) {
     const pacote = this.pacotes.find((item) => item.id === id);
-    return pacote ? { id, situacao: pacote.situacao as 'em_observacao', dataProducao: String(pacote.dataProducao) } : null;
+    if (!pacote) return null;
+    return {
+      id,
+      situacao: pacote.situacao as 'em_observacao' | 'mofou' | 'encerrado',
+      dataProducao: String(pacote.dataProducao),
+      dataMofo: (pacote.dataMofo as string | null) ?? null,
+      fotoLancamentoPath: (pacote.fotoLancamentoPath as string | null) ?? null,
+      fotoMofoPath: (pacote.fotoMofoPath as string | null) ?? null,
+    };
+  }
+  async atualizarLancamento(entrada: {
+    id: string;
+    produtoId: string;
+    dataProducao: string;
+    observacao: string | null;
+    fotoPath: string | null;
+  }) {
+    const pacote = this.pacotes.find((item) => item.id === entrada.id);
+    if (!pacote) return;
+    Object.assign(pacote, {
+      produtoId: entrada.produtoId,
+      dataProducao: entrada.dataProducao,
+      observacao: entrada.observacao,
+      ...(entrada.fotoPath ? { fotoLancamentoPath: entrada.fotoPath, fotoPath: entrada.fotoPath } : {}),
+    });
+  }
+  async excluirPacote(id: string) {
+    this.pacotes = this.pacotes.filter((item) => item.id !== id);
+    this.olhadas = this.olhadas.filter((item) => item.pacoteId !== id);
   }
   async marcarMofo(entrada: { id: string; dataMofo: string; observacao: string | null; fotoPath: string | null }) {
-    Object.assign(this.pacotes.find((item) => item.id === entrada.id)!, { ...entrada, situacao: 'mofou' });
+    Object.assign(this.pacotes.find((item) => item.id === entrada.id)!, {
+      ...entrada,
+      situacao: 'mofou',
+      fotoMofoPath: entrada.fotoPath,
+    });
   }
   async marcarEncerrado(entrada: { id: string; motivo: string; observacao: string | null }) {
     Object.assign(this.pacotes.find((item) => item.id === entrada.id)!, { ...entrada, situacao: 'encerrado', dataMofo: null });
@@ -116,5 +155,114 @@ describe('ControleMofoRegistro', () => {
       chuvaRotulo: 'sem_chuva',
       calorForte: false,
     });
+  });
+
+  it('editar troca produto e data sem gravar olhada', async () => {
+    const repo = new Memoria();
+    const registro = new ControleMofoRegistro(repo, { upload: async () => 'nova.jpg' });
+    const id = await registro.lancar({
+      produtoId: 'prod', dataProducao: '2026-12-01', observacao: 'antes', foto: null, usuarioId: 'u', agora,
+    });
+    const resultado = await registro.editar({
+      pacoteId: id,
+      produtoId: 'outro',
+      dataProducao: '2026-11-30',
+      observacao: 'depois',
+      foto: null,
+      agora,
+    });
+    expect(resultado).toEqual({ fotoAntiga: null });
+    expect(repo.pacotes[0]).toMatchObject({
+      produtoId: 'outro',
+      dataProducao: '2026-11-30',
+      observacao: 'depois',
+    });
+    expect(repo.olhadas).toHaveLength(1);
+  });
+
+  it('editar com foto nova devolve o caminho antigo', async () => {
+    const repo = new Memoria();
+    const fotos = ['foto.jpg', 'nova.jpg'];
+    const registro = new ControleMofoRegistro(repo, { upload: async () => fotos.shift() ?? 'extra.jpg' });
+    const id = await registro.lancar({
+      produtoId: 'prod',
+      dataProducao: '2026-12-01',
+      observacao: null,
+      foto: new Uint8Array([1]),
+      usuarioId: 'u',
+      agora,
+    });
+    const resultado = await registro.editar({
+      pacoteId: id,
+      produtoId: 'prod',
+      dataProducao: '2026-12-01',
+      observacao: null,
+      foto: new Uint8Array([2]),
+      agora,
+    });
+    expect(resultado).toEqual({ fotoAntiga: 'foto.jpg' });
+    expect(repo.pacotes[0]).toMatchObject({ fotoLancamentoPath: 'nova.jpg' });
+  });
+
+  it('editar data depois do mofo não grava', async () => {
+    const repo = new Memoria();
+    const registro = new ControleMofoRegistro(repo, { upload: async () => 'foto.jpg' });
+    const id = await registro.lancar({
+      produtoId: 'prod', dataProducao: '2026-11-13', observacao: null, foto: null, usuarioId: 'u', agora,
+    });
+    await registro.mofar({ pacoteId: id, dataMofo: '2026-11-20', observacao: null, foto: null, usuarioId: 'u', agora });
+    await expect(registro.editar({
+      pacoteId: id,
+      produtoId: 'prod',
+      dataProducao: '2026-11-21',
+      observacao: null,
+      foto: null,
+      agora,
+    })).rejects.toThrow('Data inválida');
+    expect(repo.pacotes[0]).toMatchObject({ dataProducao: '2026-11-13' });
+  });
+
+  it('editar pacote inexistente falha', async () => {
+    const repo = new Memoria();
+    await expect(new ControleMofoRegistro(repo, { upload: async () => 'x' }).editar({
+      pacoteId: 'sumiu',
+      produtoId: 'prod',
+      dataProducao: '2026-12-01',
+      observacao: null,
+      foto: null,
+      agora,
+    })).rejects.toThrow('Pacote não encontrado.');
+  });
+
+  it('excluir remove o pacote, as olhadas e devolve as fotos', async () => {
+    const repo = new Memoria();
+    const fotos = ['lanc.jpg', 'mofo.jpg'];
+    const registro = new ControleMofoRegistro(repo, { upload: async () => fotos.shift() ?? 'extra.jpg' });
+    const id = await registro.lancar({
+      produtoId: 'prod',
+      dataProducao: '2026-11-13',
+      observacao: null,
+      foto: new Uint8Array([1]),
+      usuarioId: 'u',
+      agora,
+    });
+    await registro.mofar({
+      pacoteId: id,
+      dataMofo: '2026-11-30',
+      observacao: null,
+      foto: new Uint8Array([2]),
+      usuarioId: 'u',
+      agora,
+    });
+    const resultado = await registro.excluir(id);
+    expect(resultado).toEqual({ fotos: ['lanc.jpg', 'mofo.jpg'] });
+    expect(repo.pacotes).toHaveLength(0);
+    expect(repo.olhadas).toHaveLength(0);
+  });
+
+  it('excluir pacote inexistente falha', async () => {
+    const repo = new Memoria();
+    await expect(new ControleMofoRegistro(repo, { upload: async () => 'x' }).excluir('sumiu'))
+      .rejects.toThrow('Pacote não encontrado.');
   });
 });

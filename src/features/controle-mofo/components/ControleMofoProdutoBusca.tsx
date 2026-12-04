@@ -10,9 +10,15 @@ type Props = {
   produtos: ProdutoMofoOpcao[];
   produtoId: string;
   onChange: (produtoId: string) => void;
+  campoId?: string;
 };
 
-export function ControleMofoProdutoBusca({ produtos, produtoId, onChange }: Props) {
+export function ControleMofoProdutoBusca({
+  produtos,
+  produtoId,
+  onChange,
+  campoId = 'produto-mofo',
+}: Props) {
   const [focado, setFocado] = useState(false);
   const [termo, setTermo] = useState('');
   const selecionado = produtos.find((produto) => produto.id === produtoId) ?? null;
@@ -22,14 +28,14 @@ export function ControleMofoProdutoBusca({ produtos, produtoId, onChange }: Prop
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor="produto-mofo" className="text-sm font-medium text-stone-700">
+      <label htmlFor={campoId} className="text-sm font-medium text-stone-700">
         Produto <span className="text-danger">*</span>
       </label>
       <input
-        id="produto-mofo"
+        id={campoId}
         role="combobox"
         aria-expanded={focado}
-        aria-controls="lista-produtos-mofo"
+        aria-controls={`${campoId}-lista`}
         aria-autocomplete="list"
         autoComplete="off"
         placeholder="Buscar produto"
@@ -47,7 +53,7 @@ export function ControleMofoProdutoBusca({ produtos, produtoId, onChange }: Prop
       />
       {focado ? (
         <ul
-          id="lista-produtos-mofo"
+          id={`${campoId}-lista`}
           role="listbox"
           className="max-h-60 overflow-auto rounded-xl border border-stone-200 bg-white shadow-control"
         >
