@@ -79,6 +79,27 @@ export class ControleMofoApresentacao {
     return quantidade === 1 ? '1 dia sem clima' : `${quantidade} dias sem clima`;
   }
 
+  textoDia(iso: string): string {
+    return new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(new Date(`${iso}T12:00:00Z`));
+  }
+
+  resumoFila(atrasados: number, hoje: number, conferidos: number): string {
+    return [
+      this.contar(atrasados, 'atrasado', 'atrasados'),
+      this.contar(hoje, 'para hoje', 'para hoje'),
+      this.contar(conferidos, 'conferido', 'conferidos'),
+    ].join(' · ');
+  }
+
+  private contar(quantidade: number, um: string, varios: string): string {
+    return `${quantidade} ${quantidade === 1 ? um : varios}`;
+  }
+
   instante(iso: string): string {
     const data = new Date(iso);
     if (Number.isNaN(data.getTime())) return iso;
@@ -111,11 +132,17 @@ export class ControleMofoApresentacao {
   }
 
   private passaFiltro(pacote: PacoteFiltravel, filtro: FiltroHistoricoMofo): boolean {
-    if (filtro.situacao && pacote.situacao !== filtro.situacao) return false;
+    if (!this.situacaoCombina(pacote.situacao, filtro.situacao)) return false;
     if (filtro.produtoId && pacote.produtoId !== filtro.produtoId) return false;
     if (filtro.de && pacote.dataProducao < filtro.de) return false;
     if (filtro.ate && pacote.dataProducao > filtro.ate) return false;
     return true;
+  }
+
+  private situacaoCombina(situacao: SituacaoPacote, filtro: FiltroHistoricoMofo['situacao']): boolean {
+    if (!filtro) return true;
+    if (filtro === 'fechados') return situacao !== 'em_observacao';
+    return situacao === filtro;
   }
 }
 

@@ -14,7 +14,7 @@ import type { ClimaDiaTela, ControleMofoTelaDados, OlhadaTela, PacoteTela } from
 import { ControleMofoFotoStorage } from '@/lib/services/controle-mofo-foto-storage';
 import { SupabaseProductService } from '@/lib/services/products/supabase-product-service';
 
-type PermissaoTela = { podeEditar: boolean; podeAdministrar: boolean };
+type PermissaoTela = { podeEditar: boolean };
 
 const LOTE_FOTO = 50;
 
@@ -30,31 +30,25 @@ export class ControleMofoTelaLoader {
   async carregar(permissao: PermissaoTela): Promise<ControleMofoTelaDados> {
     const agora = new Date();
     const hoje = this.calendario.dia(agora);
-    const base = await this.lerBase(hoje);
+    const base = await this.lerBase();
     const pacotes = this.juntar(base.pacotes, base.olhadas, base.nomes);
     return {
       hoje,
       ...permissao,
       pacotes,
       fila: this.classificar(pacotes, agora),
-      janela: this.calendario.janelaEncerrada(hoje),
       climaPorData: this.mapaClima(base.clima),
-      ultimaBuscaEm: base.ultimaBuscaEm,
-      cortes: base.cortes,
       produtos: base.produtos,
       fotos: await this.assinar(pacotes),
     };
   }
 
-  private async lerBase(hoje: string) {
-    const janela = this.calendario.janelaEncerrada(hoje);
-    const [pacotes, cortes, ultimaBuscaEm, catalogo] = await Promise.all([
+  private async lerBase() {
+    const [pacotes, catalogo] = await Promise.all([
       this.repositorio.listarPacotesLeitura(),
-      this.repositorio.lerCortes(),
-      this.repositorio.lerUltimaBuscaEm(),
       this.produtos.listProducts(),
     ]);
-    const datas = [...janela, ...pacotes.map((pacote) => pacote.dataProducao)];
+    const datas = [...new Set(pacotes.map((pacote) => pacote.dataProducao))];
     const [olhadas, clima] = await Promise.all([
       this.repositorio.listarOlhadasLeitura(pacotes.map((pacote) => pacote.id)),
       this.repositorio.listarClimaPorDatas(datas),
@@ -62,8 +56,6 @@ export class ControleMofoTelaLoader {
     const nomes = await this.repositorio.listarNomesUsuarios(olhadas.map((olhada) => olhada.usuarioId));
     return {
       pacotes,
-      cortes,
-      ultimaBuscaEm,
       olhadas,
       clima,
       nomes,

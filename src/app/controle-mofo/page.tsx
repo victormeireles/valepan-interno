@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import ControleMofoPageClient from '@/features/controle-mofo/components/ControleMofoPageClient';
 import { ControleMofoTelaLoader } from '@/features/controle-mofo/montar-controle-mofo-tela';
 import { InternoAccessManager } from '@/lib/auth/interno-access-manager';
@@ -12,8 +13,11 @@ export default async function ControleMofoPage() {
   const acesso = new InternoAccessManager();
   const tela = await new ControleMofoTelaLoader().carregar({
     podeEditar: acesso.temModulo(snap, 'interno_controle_mofo', 'editar'),
-    podeAdministrar: acesso.temModulo(snap, 'interno_controle_mofo', 'administrar'),
   });
 
-  return <ControleMofoPageClient tela={tela} />;
+  return (
+    <Suspense fallback={<p className="p-8 text-sm text-stone-500">Carregando…</p>}>
+      <ControleMofoPageClient tela={tela} />
+    </Suspense>
+  );
 }

@@ -10,6 +10,7 @@ import { ControleMofoFotoStorage } from '@/lib/services/controle-mofo-foto-stora
 import { ControleMofoRegistro } from '@/lib/services/controle-mofo-registro';
 
 const PAGINA = '/controle-mofo';
+const PAGINA_CLIMA = '/config/operacao';
 const MOTIVOS = ['nao_localizado', 'parou_de_acompanhar'] as const;
 
 export type MotivoEncerramentoMofo = (typeof MOTIVOS)[number];
@@ -95,8 +96,9 @@ function abrirRegistroComFoto(
   });
 }
 
-function ok<T>(data: T): ControleMofoActionResult<T> {
+function ok<T>(data: T, clima = false): ControleMofoActionResult<T> {
   revalidatePath(PAGINA);
+  if (clima) revalidatePath(PAGINA_CLIMA);
   return { success: true, data };
 }
 
@@ -186,13 +188,13 @@ export async function encerrarPacoteMofo(
 export async function corrigirClimaMofo(
   entrada: ClimaCorrecao,
 ): Promise<ControleMofoActionResult<null>> {
-  await requireInternoModulo('interno_controle_mofo', 'editar');
+  await requireInternoModulo('interno_config', 'administrar');
   try {
     await abrirRegistro().corrigirClima({
       ...entrada,
       usuarioId: await exigirUsuario(),
     });
-    return ok(null);
+    return ok(null, true);
   } catch (error) {
     return { success: false, error: mapError(error, 'Erro ao salvar o clima.') };
   }
@@ -201,10 +203,10 @@ export async function corrigirClimaMofo(
 export async function limparClimaMofo(
   data: string,
 ): Promise<ControleMofoActionResult<null>> {
-  await requireInternoModulo('interno_controle_mofo', 'editar');
+  await requireInternoModulo('interno_config', 'administrar');
   try {
     await abrirRegistro().limparClima(data);
-    return ok(null);
+    return ok(null, true);
   } catch (error) {
     return { success: false, error: mapError(error, 'Erro ao limpar o clima.') };
   }
@@ -213,10 +215,10 @@ export async function limparClimaMofo(
 export async function alterarCortesMofo(
   cortes: CortesClima,
 ): Promise<ControleMofoActionResult<null>> {
-  await requireInternoModulo('interno_controle_mofo', 'administrar');
+  await requireInternoModulo('interno_config', 'administrar');
   try {
     await abrirRegistro().alterarCortes(cortes, await exigirUsuario());
-    return ok(null);
+    return ok(null, true);
   } catch (error) {
     return { success: false, error: mapError(error, 'Erro ao alterar os cortes.') };
   }

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { DateField } from '@/components/ui/DateField';
+import { ControleMofoDataCampo } from './ControleMofoDataCampo';
 import { IconButton } from '@/components/ui/IconButton';
 import { Select } from '@/components/ui/Select';
 import { formatISODateBr } from '@/lib/utils/date-utils';
@@ -44,15 +44,17 @@ export function ControleMofoHistorico({ tela }: { tela: ControleMofoTelaDados })
       <header className="flex min-h-11 items-center border-b border-stone-100 px-4 py-3">
         <h2 className="font-semibold text-stone-900">Histórico</h2>
       </header>
-      <FiltrosHistorico
-        filtro={filtro}
-        produtos={produtos}
-        filtroAtivo={filtroAtivo}
-        onChange={setFiltro}
-      />
+      {tela.pacotes.length > 0 ? (
+        <FiltroHistoricoPainel
+          filtro={filtro}
+          produtos={produtos}
+          filtroAtivo={filtroAtivo}
+          onChange={setFiltro}
+        />
+      ) : null}
       {linhas.length === 0 ? (
         <p className="px-4 py-8 text-sm text-stone-500">
-          {filtroAtivo ? 'Nenhum pacote nesse filtro.' : 'Nenhum pacote no histórico.'}
+          {textoHistoricoVazio(tela.pacotes.length > 0, filtroAtivo)}
         </p>
       ) : (
         <>
@@ -97,6 +99,46 @@ function resumoDe(pacote: PacoteTela, hoje: string, climaPorData: Record<string,
   };
 }
 
+function textoHistoricoVazio(temPacote: boolean, filtroAtivo: boolean): string {
+  if (!temPacote) return 'Nenhum pacote no histórico.';
+  if (filtroAtivo) return 'Nenhum pacote nesse filtro.';
+  return 'Nenhum pacote mofado ou encerrado.';
+}
+
+function FiltroHistoricoPainel({
+  filtro,
+  produtos,
+  filtroAtivo,
+  onChange,
+}: {
+  filtro: FiltroHistoricoMofo;
+  produtos: ProdutoMofoOpcao[];
+  filtroAtivo: boolean;
+  onChange: (filtro: FiltroHistoricoMofo) => void;
+}) {
+  const [aberto, setAberto] = useState(filtroAtivo);
+  return (
+    <div className="border-b border-stone-100 p-4">
+      <Button
+        type="button"
+        variant="secondary"
+        size="lg"
+        className={ANEL_FOCO}
+        icon="filter_list"
+        aria-expanded={aberto}
+        onClick={() => setAberto((valor) => !valor)}
+      >
+        {aberto ? 'Ocultar filtros' : 'Filtrar'}
+      </Button>
+      {aberto ? (
+        <div className="mt-3">
+          <FiltrosHistorico filtro={filtro} produtos={produtos} filtroAtivo={filtroAtivo} onChange={onChange} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function FiltrosHistorico({
   filtro,
   produtos,
@@ -109,16 +151,17 @@ function FiltrosHistorico({
   onChange: (filtro: FiltroHistoricoMofo) => void;
 }) {
   return (
-    <div className="grid gap-3 border-b border-stone-100 p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Select
         label="Situação"
         value={filtro.situacao}
         onChange={(event) => onChange({ ...filtro, situacao: event.target.value as FiltroHistoricoMofo['situacao'] })}
         options={[
+          { value: 'fechados', label: 'Mofou e encerrado' },
           { value: '', label: 'Todas' },
-          { value: 'em_observacao', label: 'Em observação' },
           { value: 'mofou', label: 'Mofou' },
           { value: 'encerrado', label: 'Encerrado' },
+          { value: 'em_observacao', label: 'Em observação' },
         ]}
       />
       <Select
@@ -129,11 +172,11 @@ function FiltrosHistorico({
       />
       <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700">
         Produção de
-        <DateField value={filtro.de} widthClass="w-full" onChange={(event) => onChange({ ...filtro, de: event.target.value })} />
+        <ControleMofoDataCampo value={filtro.de} onChange={(de) => onChange({ ...filtro, de })} />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700">
         Produção até
-        <DateField value={filtro.ate} widthClass="w-full" onChange={(event) => onChange({ ...filtro, ate: event.target.value })} />
+        <ControleMofoDataCampo value={filtro.ate} onChange={(ate) => onChange({ ...filtro, ate })} />
       </label>
       {filtroAtivo ? (
         <div className="sm:col-span-2 lg:col-span-4">

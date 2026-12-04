@@ -21,6 +21,7 @@ export function DateField({
         className: `${widthClass} ${className}`.trim(),
       })}
       {...rest}
+      lang="pt-BR"
     />
   );
 }

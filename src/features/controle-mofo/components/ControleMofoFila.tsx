@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
+import { ANEL_FOCO, controleMofoApresentacao } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { AvisoMofo, ControleMofoTelaDados, PacoteTela } from '@/features/controle-mofo/controle-mofo-tipos';
 import { ControleMofoDialogo } from './ControleMofoDialogo';
 import { ControleMofoEncerrarForm } from './ControleMofoEncerrarForm';
@@ -38,21 +38,82 @@ export function ControleMofoFila({ tela, onAviso }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <SecaoAberta titulo="Atrasados" pacotes={atrasados} destaque card={card} />
-      <SecaoAberta titulo="Para hoje" pacotes={hoje} card={card} />
-      <SecaoConferidos pacotes={conferidos} card={card} />
+      {filaVazia(atrasados, hoje, conferidos) ? (
+        <ResumoVazio atrasados={atrasados.length} hoje={hoje.length} conferidos={conferidos.length} />
+      ) : (
+        <>
+          <GrupoAtrasados pacotes={atrasados} card={card} />
+          <GrupoHoje pacotes={hoje} card={card} />
+          <SecaoConferidos pacotes={conferidos} card={card} />
+        </>
+      )}
+      <DialogosFila
+        mofo={mofo}
+        encerrar={encerrar}
+        hoje={tela.hoje}
+        onAviso={onAviso}
+        onFecharMofo={() => setMofoId(null)}
+        onFecharEncerrar={() => setEncerrarId(null)}
+      />
+    </div>
+  );
+}
+
+function DialogosFila({
+  mofo,
+  encerrar,
+  hoje,
+  onAviso,
+  onFecharMofo,
+  onFecharEncerrar,
+}: {
+  mofo: PacoteTela | null;
+  encerrar: PacoteTela | null;
+  hoje: string;
+  onAviso: AvisoMofo;
+  onFecharMofo: () => void;
+  onFecharEncerrar: () => void;
+}) {
+  return (
+    <>
       {mofo ? (
-        <ControleMofoDialogo titulo="Mofou" onFechar={() => setMofoId(null)}>
-          <ControleMofoMofoForm pacote={mofo} hoje={tela.hoje} onAviso={onAviso} onFechar={() => setMofoId(null)} />
+        <ControleMofoDialogo titulo="Mofou" onFechar={onFecharMofo}>
+          <ControleMofoMofoForm pacote={mofo} hoje={hoje} onAviso={onAviso} onFechar={onFecharMofo} />
         </ControleMofoDialogo>
       ) : null}
       {encerrar ? (
-        <ControleMofoDialogo titulo="Encerrar" onFechar={() => setEncerrarId(null)}>
-          <ControleMofoEncerrarForm pacote={encerrar} onAviso={onAviso} onFechar={() => setEncerrarId(null)} />
+        <ControleMofoDialogo titulo="Encerrar" onFechar={onFecharEncerrar}>
+          <ControleMofoEncerrarForm pacote={encerrar} onAviso={onAviso} onFechar={onFecharEncerrar} />
         </ControleMofoDialogo>
       ) : null}
-    </div>
+    </>
   );
+}
+
+function filaVazia(atrasados: PacoteTela[], hoje: PacoteTela[], conferidos: PacoteTela[]): boolean {
+  return atrasados.length + hoje.length + conferidos.length === 0;
+}
+
+function ResumoVazio({ atrasados, hoje, conferidos }: { atrasados: number; hoje: number; conferidos: number }) {
+  return (
+    <p className="rounded-xl border border-stone-200 bg-white px-4 py-4 font-mono text-sm tabular-nums text-stone-700 shadow-control">
+      {controleMofoApresentacao.resumoFila(atrasados, hoje, conferidos)}
+    </p>
+  );
+}
+
+function GrupoAtrasados({ pacotes, card }: { pacotes: PacoteTela[]; card: (pacote: PacoteTela) => ReactNode }) {
+  if (pacotes.length === 0) return <LinhaVazia texto="Nenhum atraso." />;
+  return <SecaoAberta titulo="Atrasados" pacotes={pacotes} destaque card={card} />;
+}
+
+function GrupoHoje({ pacotes, card }: { pacotes: PacoteTela[]; card: (pacote: PacoteTela) => ReactNode }) {
+  if (pacotes.length === 0) return <LinhaVazia texto="Nada para olhar hoje." />;
+  return <SecaoAberta titulo="Para hoje" pacotes={pacotes} card={card} />;
+}
+
+function LinhaVazia({ texto }: { texto: string }) {
+  return <p className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600 shadow-control">{texto}</p>;
 }
 
 function pacotesDaFila(ids: string[], porId: Map<string, PacoteTela>): PacoteTela[] {
@@ -74,7 +135,7 @@ function SecaoAberta({
   card: (pacote: PacoteTela) => ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-stone-200 bg-white shadow-control">
+    <section className={`rounded-xl border border-stone-200 bg-white shadow-control ${destaque ? 'border-l-4 border-l-amber-600' : ''}`}>
       <header className="flex min-h-11 items-center justify-between gap-3 border-b border-stone-100 px-4 py-3">
         <h2 className="font-semibold text-stone-900">{titulo}</h2>
         <span className={`font-mono text-sm tabular-nums ${destaque && pacotes.length > 0 ? 'text-amber-800' : 'text-stone-600'}`}>

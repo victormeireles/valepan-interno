@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { lancarPacoteMofo } from '@/app/actions/controle-mofo-actions';
 import { Button } from '@/components/ui/Button';
-import { DateField } from '@/components/ui/DateField';
+import { ControleMofoDataCampo } from './ControleMofoDataCampo';
 import { ControleMofoDurabilidade } from '@/domain/controle-mofo/controle-mofo-durabilidade';
 import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { AvisoMofo, ProdutoMofoOpcao } from '@/features/controle-mofo/controle-mofo-tipos';
@@ -71,13 +71,7 @@ export function ControleMofoNovoPacoteForm({ hoje, produtos, onAviso }: Props) {
       <ControleMofoProdutoBusca key={chave} produtos={produtos} produtoId={produtoId} onChange={setProdutoId} />
       <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700">
         Data de produção
-        <DateField
-          value={dataProducao}
-          max={hoje}
-          widthClass="w-full"
-          required
-          onChange={(event) => setDataProducao(event.target.value)}
-        />
+        <ControleMofoDataCampo value={dataProducao} onChange={setDataProducao} />
       </label>
       <ControleMofoFotoCampo key={`foto-${chave}`} inputId={`foto-novo-${chave}`} onChange={setFoto} />
       <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700" htmlFor={`obs-novo-${chave}`}>

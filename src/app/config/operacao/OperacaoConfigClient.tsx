@@ -7,6 +7,8 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { DEFAULT_CONFIG_OPERACAO } from '@/domain/config-operacao/config-operacao-mapper';
 import type { ConfigOperacaoSnapshot } from '@/domain/config-operacao/config-operacao-types';
+import type { ControleMofoClimaPainel } from '@/features/controle-mofo/controle-mofo-tipos';
+import OperacaoClimaSection from './OperacaoClimaSection';
 import OperacaoTurnosSection from './OperacaoTurnosSection';
 import {
   operacaoTurnoDraftManager,
@@ -14,9 +16,9 @@ import {
 } from './operacao-turno-draft';
 
 const HEADER_DESCRIPTION =
-  'Turnos por etapa e tempos médios usados no painel e no fluxo.';
+  'Turnos, tempos médios e o clima do controle de mofo.';
 
-export default function OperacaoConfigClient() {
+export default function OperacaoConfigClient({ clima }: { clima: ControleMofoClimaPainel }) {
   const [draft, setDraft] = useState<OperacaoFormDraft>(
     operacaoTurnoDraftManager.fromSnapshot(DEFAULT_CONFIG_OPERACAO),
   );
@@ -162,6 +164,7 @@ export default function OperacaoConfigClient() {
           </Button>
         </div>
       </Card>
+      <OperacaoClimaSection painel={clima} />
     </div>
   );
 }

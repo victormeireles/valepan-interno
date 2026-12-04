@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { mofarPacote } from '@/app/actions/controle-mofo-actions';
 import { Button } from '@/components/ui/Button';
-import { DateField } from '@/components/ui/DateField';
+import { ControleMofoDataCampo } from './ControleMofoDataCampo';
 import { formatISODateBr } from '@/lib/utils/date-utils';
 import { ControleMofoDurabilidade } from '@/domain/controle-mofo/controle-mofo-durabilidade';
 import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
@@ -62,14 +62,7 @@ export function ControleMofoMofoForm({ pacote, hoje, onAviso, onFechar }: Props)
       </p>
       <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700">
         Data do mofo
-        <DateField
-          value={dataMofo}
-          min={pacote.dataProducao}
-          max={hoje}
-          widthClass="w-full"
-          required
-          onChange={(event) => setDataMofo(event.target.value)}
-        />
+        <ControleMofoDataCampo value={dataMofo} onChange={setDataMofo} />
       </label>
       <ControleMofoFotoCampo inputId={`foto-mofo-${pacote.id}`} onChange={setFoto} />
       <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700" htmlFor={`obs-mofo-${pacote.id}`}>

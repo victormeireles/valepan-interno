@@ -2,12 +2,12 @@
 
 import { useId, useState } from 'react';
 import { ANEL_FOCO, controleMofoApresentacao } from '@/features/controle-mofo/controle-mofo-apresentacao';
-import type { AvisoMofo, ControleMofoTelaDados } from '@/features/controle-mofo/controle-mofo-tipos';
+import type { AvisoMofo, ControleMofoClimaPainel } from '@/features/controle-mofo/controle-mofo-tipos';
 import { ControleMofoClimaDiaEditor } from './ControleMofoClimaDiaEditor';
 import { ControleMofoCortesForm } from './ControleMofoCortesForm';
 
 type Props = {
-  tela: ControleMofoTelaDados;
+  tela: ControleMofoClimaPainel;
   onAviso: AvisoMofo;
 };
 
@@ -45,7 +45,7 @@ export function ControleMofoClimaFaixa({ tela, onAviso }: Props) {
           onAviso={onAviso}
         />
       ) : null}
-      {tela.podeAdministrar ? <ControleMofoCortesForm cortes={tela.cortes} onAviso={onAviso} /> : null}
+      <ControleMofoCortesForm cortes={tela.cortes} onAviso={onAviso} />
     </section>
   );
 }
@@ -58,7 +58,7 @@ function ListaDias({
 }: {
   id: string;
   dias: readonly string[];
-  tela: ControleMofoTelaDados;
+  tela: ControleMofoClimaPainel;
   onAviso: AvisoMofo;
 }) {
   if (dias.length === 0) {
@@ -76,7 +76,7 @@ function ListaDias({
           key={data}
           data={data}
           dia={tela.climaPorData[data]}
-          podeEditar={tela.podeEditar}
+          podeEditar
           onAviso={onAviso}
         />
       ))}

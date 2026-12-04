@@ -39,6 +39,27 @@ describe('ControleMofoApresentacao', () => {
     expect(tela.textoDiasSemClima(4)).toBe('4 dias sem clima');
   });
 
+  it('escreve o dia da fila e o resumo vazio', () => {
+    expect(tela.textoDia('2026-12-03')).toBe('quinta-feira, 3 de dezembro');
+    expect(tela.resumoFila(0, 0, 0)).toBe('0 atrasados · 0 para hoje · 0 conferidos');
+    expect(tela.resumoFila(1, 1, 1)).toBe('1 atrasado · 1 para hoje · 1 conferido');
+  });
+
+  it('abre o histórico em mofou e encerrado', () => {
+    const pacotes = [
+      { id: 'a', situacao: 'mofou' as const, produtoId: 'p1', dataProducao: '2026-12-01' },
+      { id: 'b', situacao: 'em_observacao' as const, produtoId: 'p1', dataProducao: '2026-12-01' },
+      { id: 'c', situacao: 'encerrado' as const, produtoId: 'p1', dataProducao: '2026-12-01' },
+    ];
+    const filtrados = tela.filtrarHistorico(pacotes, {
+      situacao: 'fechados',
+      produtoId: '',
+      de: '',
+      ate: '',
+    });
+    expect(filtrados.map((pacote) => pacote.id)).toEqual(['a', 'c']);
+  });
+
   it('filtra situação, produto e intervalo de produção', () => {
     const pacotes = [
       { id: 'a', situacao: 'mofou' as const, produtoId: 'p1', dataProducao: '2026-12-01' },

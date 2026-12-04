@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { ControleMofoDurabilidade } from '@/domain/controle-mofo/controle-mofo-durabilidade';
 import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
 
@@ -23,19 +24,34 @@ function fotoJpeg(file: File): boolean {
 }
 
 export function ControleMofoFotoCampo({ inputId, onChange }: Props) {
+  const [nome, setNome] = useState<string | null>(null);
+  const dicaId = `${inputId}-dica`;
+
+  const escolher = (arquivo: File | null) => {
+    setNome(arquivo?.name ?? null);
+    onChange(arquivo);
+  };
+
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-sm font-medium text-stone-700">
-        Foto
+    <div className="flex flex-col items-start gap-1.5">
+      <span className="text-sm font-medium text-stone-700">Foto</span>
+      <label
+        htmlFor={inputId}
+        className={`${ANEL_FOCO} inline-flex min-h-11 cursor-pointer items-center rounded-[9px] bg-amber-600 px-4 text-sm font-medium text-white hover:bg-amber-700`}
+      >
+        Escolher foto
       </label>
       <input
         id={inputId}
         type="file"
         accept="image/jpeg,.jpg,.jpeg"
-        onChange={(event) => onChange(event.target.files?.[0] ?? null)}
-        className={`${ANEL_FOCO} block min-h-11 w-full text-sm text-stone-700 file:mr-3 file:min-h-11 file:rounded-[9px] file:border-0 file:bg-amber-600 file:px-3 file:text-sm file:font-medium file:text-white`}
+        aria-describedby={dicaId}
+        onChange={(event) => escolher(event.target.files?.[0] ?? null)}
+        className="sr-only"
       />
-      <p className="text-xs text-stone-500">Opcional. JPG de até 4 MB.</p>
+      <p id={dicaId} className="text-xs text-stone-500">
+        {nome ?? 'Opcional. JPG de até 4 MB.'}
+      </p>
     </div>
   );
 }
