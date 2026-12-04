@@ -5,6 +5,7 @@ import { ANEL_FOCO, controleMofoApresentacao } from '@/features/controle-mofo/co
 import type { AvisoMofo, ControleMofoTelaDados, PacoteTela } from '@/features/controle-mofo/controle-mofo-tipos';
 import { ControleMofoDialogo } from './ControleMofoDialogo';
 import { ControleMofoEncerrarForm } from './ControleMofoEncerrarForm';
+import { ControleMofoExcluirDialogo } from './ControleMofoExcluirForm';
 import { ControleMofoMofoForm } from './ControleMofoMofoForm';
 import { ControleMofoPacoteCard } from './ControleMofoPacoteCard';
 
@@ -16,12 +17,14 @@ type Props = {
 export function ControleMofoFila({ tela, onAviso }: Props) {
   const [mofoId, setMofoId] = useState<string | null>(null);
   const [encerrarId, setEncerrarId] = useState<string | null>(null);
+  const [excluirId, setExcluirId] = useState<string | null>(null);
   const porId = new Map(tela.pacotes.map((pacote) => [pacote.id, pacote]));
   const atrasados = pacotesDaFila(tela.fila.atrasados, porId);
   const hoje = pacotesDaFila(tela.fila.hoje, porId);
   const conferidos = pacotesDaFila(tela.fila.conferidosHoje, porId);
   const mofo = mofoId ? porId.get(mofoId) ?? null : null;
   const encerrar = encerrarId ? porId.get(encerrarId) ?? null : null;
+  const excluir = excluirId ? porId.get(excluirId) ?? null : null;
 
   const card = (pacote: PacoteTela) => (
     <ControleMofoPacoteCard
@@ -32,6 +35,7 @@ export function ControleMofoFila({ tela, onAviso }: Props) {
       podeEditar={tela.podeEditar}
       onMofo={() => setMofoId(pacote.id)}
       onEncerrar={() => setEncerrarId(pacote.id)}
+      onExcluir={() => setExcluirId(pacote.id)}
       onAviso={onAviso}
     />
   );
@@ -50,10 +54,12 @@ export function ControleMofoFila({ tela, onAviso }: Props) {
       <DialogosFila
         mofo={mofo}
         encerrar={encerrar}
+        excluir={excluir}
         hoje={tela.hoje}
         onAviso={onAviso}
         onFecharMofo={() => setMofoId(null)}
         onFecharEncerrar={() => setEncerrarId(null)}
+        onFecharExcluir={() => setExcluirId(null)}
       />
     </div>
   );
@@ -62,17 +68,21 @@ export function ControleMofoFila({ tela, onAviso }: Props) {
 function DialogosFila({
   mofo,
   encerrar,
+  excluir,
   hoje,
   onAviso,
   onFecharMofo,
   onFecharEncerrar,
+  onFecharExcluir,
 }: {
   mofo: PacoteTela | null;
   encerrar: PacoteTela | null;
+  excluir: PacoteTela | null;
   hoje: string;
   onAviso: AvisoMofo;
   onFecharMofo: () => void;
   onFecharEncerrar: () => void;
+  onFecharExcluir: () => void;
 }) {
   return (
     <>
@@ -86,6 +96,7 @@ function DialogosFila({
           <ControleMofoEncerrarForm pacote={encerrar} onAviso={onAviso} onFechar={onFecharEncerrar} />
         </ControleMofoDialogo>
       ) : null}
+      <ControleMofoExcluirDialogo pacote={excluir} onAviso={onAviso} onFechar={onFecharExcluir} />
     </>
   );
 }

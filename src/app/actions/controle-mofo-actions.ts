@@ -59,12 +59,25 @@ function motivoDe(valor: string): MotivoEncerramentoMofo {
   throw new Error('Motivo inválido.');
 }
 
-function abrirRegistro(): ControleMofoRegistro {
-  return new ControleMofoRegistro(controleMofoRepository, {
+function storageSemUpload(remove?: (paths: string[]) => Promise<void>) {
+  return {
     upload: async () => {
       throw new Error('Esta ação não envia foto.');
     },
-  });
+    remove,
+  };
+}
+
+function abrirRegistro(): ControleMofoRegistro {
+  return new ControleMofoRegistro(controleMofoRepository, storageSemUpload());
+}
+
+function abrirRegistroExclusao(): ControleMofoRegistro {
+  const storage = new ControleMofoFotoStorage();
+  return new ControleMofoRegistro(
+    controleMofoRepository,
+    storageSemUpload((paths) => storage.remove(paths)),
+  );
 }
 
 class ControleMofoFotoUploadTracker {
@@ -182,6 +195,18 @@ export async function encerrarPacoteMofo(
     return ok(null);
   } catch (error) {
     return { success: false, error: mapError(error, 'Erro ao encerrar o pacote.') };
+  }
+}
+
+export async function excluirPacoteMofo(
+  pacoteId: string,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  try {
+    await abrirRegistroExclusao().excluir(pacoteId);
+    return ok(null);
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao excluir o pacote.') };
   }
 }
 

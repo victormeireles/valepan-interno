@@ -41,6 +41,28 @@ class Memoria implements ControleMofoRepositorio {
         chuvaMm: linha.chuvaMm as number,
       }));
   }
+  async excluirPacote(id: string) {
+    const pacote = this.pacotes.find((item) => item.id === id);
+    if (!pacote) throw new Error('Pacote não encontrado.');
+    const fotos = [pacote.fotoPath, pacote.fotoMofoPath].filter(
+      (path): path is string => typeof path === 'string' && path.length > 0,
+    );
+    this.pacotes = this.pacotes.filter((item) => item.id !== id);
+    this.olhadas = this.olhadas.filter((item) => item.pacoteId !== id);
+    return fotos;
+  }
+}
+
+class Fotos {
+  removidos: string[] = [];
+  falhar = false;
+  async upload() {
+    return 'foto.jpg';
+  }
+  async remove(paths: string[]) {
+    if (this.falhar) throw new Error('storage');
+    this.removidos.push(...paths);
+  }
 }
 
 const agora = new Date('2026-12-02T15:00:00Z');
@@ -116,5 +138,72 @@ describe('ControleMofoRegistro', () => {
       chuvaRotulo: 'sem_chuva',
       calorForte: false,
     });
+  });
+
+  it('excluir apaga o pacote, as olhadas e as fotos', async () => {
+    const repo = new Memoria();
+    const fotos = new Fotos();
+    const registro = new ControleMofoRegistro(repo, fotos);
+    const id = await registro.lancar({
+      produtoId: 'prod',
+      dataProducao: '2026-12-02',
+      observacao: null,
+      foto: new Uint8Array([1]),
+      usuarioId: 'u',
+      agora,
+    });
+    await registro.excluir(id);
+    expect(repo.pacotes).toHaveLength(0);
+    expect(repo.olhadas).toHaveLength(0);
+    expect(fotos.removidos).toEqual(['foto.jpg']);
+  });
+
+  it('excluir de pacote inexistente não mexe nas fotos', async () => {
+    const repo = new Memoria();
+    const fotos = new Fotos();
+    await expect(new ControleMofoRegistro(repo, fotos).excluir('sumiu')).rejects.toThrow(
+      'Pacote não encontrado.',
+    );
+    expect(fotos.removidos).toEqual([]);
+  });
+
+  it('excluir também apaga pacote que já mofou', async () => {
+    const repo = new Memoria();
+    const registro = new ControleMofoRegistro(repo, new Fotos());
+    const id = await registro.lancar({
+      produtoId: 'prod',
+      dataProducao: '2026-11-13',
+      observacao: null,
+      foto: null,
+      usuarioId: 'u',
+      agora,
+    });
+    await registro.mofar({
+      pacoteId: id,
+      dataMofo: '2026-11-30',
+      observacao: null,
+      foto: null,
+      usuarioId: 'u',
+      agora,
+    });
+    await registro.excluir(id);
+    expect(repo.pacotes).toHaveLength(0);
+  });
+
+  it('falha ao apagar foto não desfaz a exclusão do pacote', async () => {
+    const repo = new Memoria();
+    const fotos = new Fotos();
+    const registro = new ControleMofoRegistro(repo, fotos);
+    const id = await registro.lancar({
+      produtoId: 'prod',
+      dataProducao: '2026-12-02',
+      observacao: null,
+      foto: new Uint8Array([1]),
+      usuarioId: 'u',
+      agora,
+    });
+    fotos.falhar = true;
+    await registro.excluir(id);
+    expect(repo.pacotes).toHaveLength(0);
   });
 });

@@ -258,6 +258,24 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
     exigiuLinha(data, 'Erro ao salvar os cortes: configuração ausente.');
   }
 
+  async excluirPacote(id: string): Promise<string[]> {
+    const { data, error } = await this.db
+      .from(PACOTES)
+      .delete()
+      .eq('id', id)
+      .select('foto_lancamento_path, foto_mofo_path');
+    falhou(error, 'Erro ao excluir pacote');
+    const rows = linhas<{
+      foto_lancamento_path: string | null;
+      foto_mofo_path: string | null;
+    }>(data);
+    const [row] = rows;
+    if (!row) throw new Error('Pacote não encontrado.');
+    return [row.foto_lancamento_path, row.foto_mofo_path].filter(
+      (path): path is string => Boolean(path),
+    );
+  }
+
   async listarClimaPreenchido(): Promise<
     Array<{ data: string; tempMin: number; tempMax: number; chuvaMm: number }>
   > {
