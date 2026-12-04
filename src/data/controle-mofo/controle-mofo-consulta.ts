@@ -161,7 +161,7 @@ export class ControleMofoConsulta {
   }
 
   async listarNomes(ids: string[]): Promise<UsuarioNomeLeitura[]> {
-    // usuario_id aponta para auth.users. O nome fica em public.usuarios.
+    // usuario_id aponta para public.usuarios.
     return emLotes(ids, (parte) => this.nomesDoLote(parte));
   }
 
