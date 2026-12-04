@@ -16,7 +16,7 @@ async function requireFotoAuth(): Promise<NextResponse | null> {
     return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
   }
 
-  const snap = sessionToAuthzSnapshot(session);
+  const snap = await sessionToAuthzSnapshot(session);
   if (!accessManager.podeAcessarApp(snap)) {
     return NextResponse.json({ error: 'Sem acesso' }, { status: 403 });
   }

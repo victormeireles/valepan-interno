@@ -40,5 +40,6 @@ export class JwtAuthzEnricher {
   applySnapshot(token: JWT, snap: UsuarioAuthzSnapshot | null): void {
     token.isSystemOwner = snap?.isSystemOwner ?? false;
     token.modulosEfetivos = snap?.modulosEfetivos ?? {};
+    token.authzEm = Date.now();
   }
 }

@@ -14,7 +14,7 @@ export default async function Home() {
   const [stats, session] = await Promise.all([getHubStats(), auth()]);
   const manager = new InternoAccessManager();
   const snap = session?.user?.id
-    ? sessionToAuthzSnapshot(session)
+    ? await sessionToAuthzSnapshot(session)
     : {
         isSystemOwner: false,
         identidades: [] as string[],

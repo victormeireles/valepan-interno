@@ -1,14 +1,16 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getTokenMock, isEnabledMock, logOnceMock } = vi.hoisted(() => ({
+const { getTokenMock, encodeMock, isEnabledMock, logOnceMock } = vi.hoisted(() => ({
   getTokenMock: vi.fn(),
+  encodeMock: vi.fn(async () => 'encoded-session'),
   isEnabledMock: vi.fn(() => false),
   logOnceMock: vi.fn(),
 }));
 
 vi.mock('next-auth/jwt', () => ({
   getToken: getTokenMock,
+  encode: encodeMock,
 }));
 
 vi.mock('@/lib/auth/dev-bypass', () => ({
@@ -42,6 +44,7 @@ describe('middleware auth cookie', () => {
       sub: 'user-1',
       isSystemOwner: true,
       modulosEfetivos: {},
+      authzEm: Date.now(),
     });
     process.env.SUPABASE_URL = 'https://supabase.test';
     process.env.SERVICE_ROLE = 'service-role';
@@ -124,6 +127,78 @@ describe('middleware auth cookie', () => {
       error: 'EmailRequired',
       redirectTo: '/completar-email?returnTo=%2Fordens-producao',
     });
+  });
+
+  it('reler módulos vencidos libera a rota no mesmo acesso', async () => {
+    getTokenMock.mockResolvedValue({
+      sub: 'user-1',
+      isSystemOwner: false,
+      modulosEfetivos: { interno_ordens: 'ler' },
+      authzEm: 0,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('usuario_papeis')) {
+          return Response.json([
+            {
+              ativo: true,
+              is_system_owner: false,
+              usuario_papeis: [{ papel: 'interno' }],
+              usuario_perfis: [
+                {
+                  perfil: {
+                    ativo: true,
+                    perfil_modulos: [
+                      { modulo: 'interno_controle_mofo', nivel: 'administrar' },
+                    ],
+                  },
+                },
+              ],
+            },
+          ]);
+        }
+        return enrolledUserResponse();
+      }),
+    );
+
+    const response = await middleware(new NextRequest('http://localhost/controle-mofo'));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
+    expect(encodeMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        salt: 'authjs.session-token',
+        token: expect.objectContaining({
+          modulosEfetivos: { interno_controle_mofo: 'administrar' },
+        }),
+      }),
+    );
+    expect(response.headers.get('set-cookie')).toContain('authjs.session-token');
+  });
+
+  it('mantém a lista antiga se a releitura falhar', async () => {
+    getTokenMock.mockResolvedValue({
+      sub: 'user-1',
+      isSystemOwner: false,
+      modulosEfetivos: { interno_ordens: 'ler' },
+      authzEm: 0,
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('usuario_papeis')) return new Response(null, { status: 500 });
+        return enrolledUserResponse();
+      }),
+    );
+
+    const response = await middleware(new NextRequest('http://localhost/controle-mofo'));
+
+    expect(response.headers.get('location')).toContain('/?erro=sem-permissao');
+    expect(encodeMock).not.toHaveBeenCalled();
   });
 
   it('password_must_change bloqueia o app', async () => {

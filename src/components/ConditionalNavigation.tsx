@@ -5,7 +5,7 @@ import ConditionalNavigationClient from '@/components/ConditionalNavigationClien
 export default async function ConditionalNavigation() {
   const session = await auth();
   const snap = session?.user?.id
-    ? sessionToAuthzSnapshot(session)
+    ? await sessionToAuthzSnapshot(session)
     : {
         isSystemOwner: false,
         identidades: [] as string[],

@@ -30,6 +30,10 @@ export function isModuloInterno(value: string): value is InternoModuloId {
   return (MODULOS_INTERNO as readonly string[]).includes(value);
 }
 
+export function isNivelModulo(value: string): value is NivelModulo {
+  return (NIVEIS as readonly string[]).includes(value);
+}
+
 export function nivelAtende(
   atual: NivelModulo | undefined,
   minimo: NivelModulo,

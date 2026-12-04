@@ -5,7 +5,7 @@ import {
   PerfilModulosResolver,
   type PerfilModuloRow,
 } from './perfil-modulos-resolver';
-import type { NivelModulo } from './interno-modulos-catalog';
+import { isNivelModulo } from './interno-modulos-catalog';
 
 type UsuarioAuthzRow = {
   ativo: boolean;
@@ -31,10 +31,6 @@ function unwrapPerfil(
 ): PerfilJoinRow | null {
   if (!perfil) return null;
   return Array.isArray(perfil) ? (perfil[0] ?? null) : perfil;
-}
-
-function isNivelModulo(value: string): value is NivelModulo {
-  return value === 'ler' || value === 'editar' || value === 'administrar';
 }
 
 /**

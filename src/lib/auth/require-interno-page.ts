@@ -6,6 +6,7 @@ import {
   internoMiddlewareRedirectPath,
 } from '@/lib/auth/interno-middleware-guard';
 import { InternoRouteAccessMap } from '@/lib/auth/interno-route-access-map';
+import { sessionToAuthzSnapshot } from '@/lib/auth/session-authz-snapshot';
 
 const guard = new InternoMiddlewareGuard(
   new InternoRouteAccessMap(),
@@ -14,11 +15,12 @@ const guard = new InternoMiddlewareGuard(
 
 export async function requireInternoPage(pathname: string): Promise<void> {
   const session = await auth();
-  const token = session?.user?.id
+  const snap = session?.user?.id ? await sessionToAuthzSnapshot(session) : null;
+  const token = snap
     ? {
-        sub: session.user.id,
-        isSystemOwner: session.user.isSystemOwner,
-        modulosEfetivos: session.user.modulosEfetivos,
+        sub: session?.user?.id,
+        isSystemOwner: snap.isSystemOwner,
+        modulosEfetivos: snap.modulosEfetivos,
       }
     : null;
 

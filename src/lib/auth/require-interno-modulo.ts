@@ -21,7 +21,7 @@ export async function requireInternoModulo(
     redirect('/login');
   }
 
-  const snap = sessionToAuthzSnapshot(session);
+  const snap = await sessionToAuthzSnapshot(session);
   const manager = new InternoAccessManager();
 
   if (!manager.podeAcessarApp(snap)) {
@@ -49,7 +49,7 @@ export async function requireInternoQualquerModulo(
     redirect('/login');
   }
 
-  const snap = sessionToAuthzSnapshot(session);
+  const snap = await sessionToAuthzSnapshot(session);
   const manager = new InternoAccessManager();
 
   if (!manager.podeAcessarApp(snap)) {

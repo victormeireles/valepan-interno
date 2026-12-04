@@ -21,6 +21,8 @@ declare module 'next-auth/jwt' {
   interface JWT {
     isSystemOwner?: boolean;
     modulosEfetivos?: Partial<Record<InternoModuloId, NivelModulo>>;
+    /** Epoch ms da última leitura de perfis gravada no token. */
+    authzEm?: number;
   }
 }
 

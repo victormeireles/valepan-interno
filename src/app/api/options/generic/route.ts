@@ -101,7 +101,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
-    const snap = sessionToAuthzSnapshot(session);
+    const snap = await sessionToAuthzSnapshot(session);
     if (!accessManager.podeAcessarApp(snap)) {
       return NextResponse.json({ error: 'Sem acesso' }, { status: 403 });
     }
