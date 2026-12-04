@@ -72,3 +72,8 @@ export type ControleMofoClimaPainel = {
 };
 
 export type AvisoMofo = (tom: 'success' | 'error', texto: string) => void;
+
+export type PacoteMofoAcoes = {
+  onEditar: (pacote: PacoteTela) => void;
+  onExcluir: (pacote: PacoteTela) => void;
+};

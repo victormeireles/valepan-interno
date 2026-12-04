@@ -102,6 +102,15 @@ function ok<T>(data: T, clima = false): ControleMofoActionResult<T> {
   return { success: true, data };
 }
 
+async function apagarFotos(paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  try {
+    await new ControleMofoFotoStorage().remove(paths);
+  } catch {
+    // O registro já mudou; foto órfã não pode esconder o sucesso.
+  }
+}
+
 export async function lancarPacoteMofo(
   formData: FormData,
 ): Promise<ControleMofoActionResult<{ id: string }>> {
@@ -182,6 +191,44 @@ export async function encerrarPacoteMofo(
     return ok(null);
   } catch (error) {
     return { success: false, error: mapError(error, 'Erro ao encerrar o pacote.') };
+  }
+}
+
+export async function editarPacoteMofo(
+  formData: FormData,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  const uploadTracker = new ControleMofoFotoUploadTracker();
+  let registroConcluido = false;
+  try {
+    const pacoteId = texto(formData, 'pacoteId');
+    const resultado = await abrirRegistroComFoto(pacoteId, uploadTracker).editar({
+      pacoteId,
+      produtoId: texto(formData, 'produtoId'),
+      dataProducao: texto(formData, 'dataProducao'),
+      observacao: textoOpcional(formData, 'observacao'),
+      foto: await lerFoto(formData),
+      agora: new Date(),
+    });
+    registroConcluido = true;
+    await apagarFotos(resultado.fotoAntiga ? [resultado.fotoAntiga] : []);
+    return ok(null);
+  } catch (error) {
+    if (!registroConcluido) await uploadTracker.removeUploadedPhoto();
+    return { success: false, error: mapError(error, 'Erro ao editar o pacote.') };
+  }
+}
+
+export async function excluirPacoteMofo(
+  pacoteId: string,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  try {
+    const resultado = await abrirRegistro().excluir(pacoteId);
+    await apagarFotos(resultado.fotos);
+    return ok(null);
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao excluir o pacote.') };
   }
 }
 

@@ -1,10 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/Button';
-import { ControleMofoDataCampo } from './ControleMofoDataCampo';
 import { IconButton } from '@/components/ui/IconButton';
-import { Select } from '@/components/ui/Select';
 import { formatISODateBr } from '@/lib/utils/date-utils';
 import {
   ANEL_FOCO,
@@ -16,10 +13,16 @@ import {
   type ClimaDiaTela,
   type ControleMofoTelaDados,
   type FiltroHistoricoMofo,
+  type PacoteMofoAcoes,
   type PacoteTela,
-  type ProdutoMofoOpcao,
 } from '@/features/controle-mofo/controle-mofo-tipos';
 import { ControleMofoHistoricoDetalhe } from './ControleMofoHistoricoDetalhe';
+import {
+  ControleMofoHistoricoFiltro,
+  mesmoFiltro,
+  opcoesProduto,
+} from './ControleMofoHistoricoFiltro';
+import { ControleMofoPacoteMenu } from './ControleMofoPacoteMenu';
 
 type ResumoLinha = {
   producao: string;
@@ -28,7 +31,11 @@ type ResumoLinha = {
   clima: string;
 };
 
-export function ControleMofoHistorico({ tela }: { tela: ControleMofoTelaDados }) {
+export function ControleMofoHistorico({
+  tela,
+  onEditar,
+  onExcluir,
+}: { tela: ControleMofoTelaDados } & PacoteMofoAcoes) {
   const [filtro, setFiltro] = useState<FiltroHistoricoMofo>(FILTRO_HISTORICO_VAZIO);
   const produtos = useMemo(() => opcoesProduto(tela.pacotes), [tela.pacotes]);
   const linhas = useMemo(() => {
@@ -45,7 +52,7 @@ export function ControleMofoHistorico({ tela }: { tela: ControleMofoTelaDados })
         <h2 className="font-semibold text-stone-900">Histórico</h2>
       </header>
       {tela.pacotes.length > 0 ? (
-        <FiltroHistoricoPainel
+        <ControleMofoHistoricoFiltro
           filtro={filtro}
           produtos={produtos}
           filtroAtivo={filtroAtivo}
@@ -59,7 +66,15 @@ export function ControleMofoHistorico({ tela }: { tela: ControleMofoTelaDados })
       ) : (
         <>
           <div className="hidden md:block overflow-x-auto">
-            <TabelaHistorico linhas={linhas} hoje={tela.hoje} climaPorData={tela.climaPorData} fotos={tela.fotos} />
+            <TabelaHistorico
+              linhas={linhas}
+              hoje={tela.hoje}
+              climaPorData={tela.climaPorData}
+              fotos={tela.fotos}
+              podeEditar={tela.podeEditar}
+              onEditar={onEditar}
+              onExcluir={onExcluir}
+            />
           </div>
           <div className="md:hidden">
             {linhas.map((pacote) => (
@@ -69,6 +84,9 @@ export function ControleMofoHistorico({ tela }: { tela: ControleMofoTelaDados })
                 hoje={tela.hoje}
                 climaPorData={tela.climaPorData}
                 fotos={tela.fotos}
+                podeEditar={tela.podeEditar}
+                onEditar={onEditar}
+                onExcluir={onExcluir}
               />
             ))}
           </div>
@@ -76,18 +94,6 @@ export function ControleMofoHistorico({ tela }: { tela: ControleMofoTelaDados })
       )}
     </section>
   );
-}
-
-function mesmoFiltro(a: FiltroHistoricoMofo, b: FiltroHistoricoMofo): boolean {
-  return a.situacao === b.situacao && a.produtoId === b.produtoId && a.de === b.de && a.ate === b.ate;
-}
-
-function opcoesProduto(pacotes: PacoteTela[]): ProdutoMofoOpcao[] {
-  const mapa = new Map<string, string>();
-  for (const pacote of pacotes) mapa.set(pacote.produtoId, pacote.produtoNome);
-  return [...mapa.entries()]
-    .map(([id, nome]) => ({ id, nome }))
-    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 
 function resumoDe(pacote: PacoteTela, hoje: string, climaPorData: Record<string, ClimaDiaTela>): ResumoLinha {
@@ -105,101 +111,21 @@ function textoHistoricoVazio(temPacote: boolean, filtroAtivo: boolean): string {
   return 'Nenhum pacote mofado ou encerrado.';
 }
 
-function FiltroHistoricoPainel({
-  filtro,
-  produtos,
-  filtroAtivo,
-  onChange,
-}: {
-  filtro: FiltroHistoricoMofo;
-  produtos: ProdutoMofoOpcao[];
-  filtroAtivo: boolean;
-  onChange: (filtro: FiltroHistoricoMofo) => void;
-}) {
-  const [aberto, setAberto] = useState(filtroAtivo);
-  return (
-    <div className="border-b border-stone-100 p-4">
-      <Button
-        type="button"
-        variant="secondary"
-        size="lg"
-        className={ANEL_FOCO}
-        icon="filter_list"
-        aria-expanded={aberto}
-        onClick={() => setAberto((valor) => !valor)}
-      >
-        {aberto ? 'Ocultar filtros' : 'Filtrar'}
-      </Button>
-      {aberto ? (
-        <div className="mt-3">
-          <FiltrosHistorico filtro={filtro} produtos={produtos} filtroAtivo={filtroAtivo} onChange={onChange} />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function FiltrosHistorico({
-  filtro,
-  produtos,
-  filtroAtivo,
-  onChange,
-}: {
-  filtro: FiltroHistoricoMofo;
-  produtos: ProdutoMofoOpcao[];
-  filtroAtivo: boolean;
-  onChange: (filtro: FiltroHistoricoMofo) => void;
-}) {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Select
-        label="Situação"
-        value={filtro.situacao}
-        onChange={(event) => onChange({ ...filtro, situacao: event.target.value as FiltroHistoricoMofo['situacao'] })}
-        options={[
-          { value: 'fechados', label: 'Mofou e encerrado' },
-          { value: '', label: 'Todas' },
-          { value: 'mofou', label: 'Mofou' },
-          { value: 'encerrado', label: 'Encerrado' },
-          { value: 'em_observacao', label: 'Em observação' },
-        ]}
-      />
-      <Select
-        label="Produto"
-        value={filtro.produtoId}
-        onChange={(event) => onChange({ ...filtro, produtoId: event.target.value })}
-        options={[{ value: '', label: 'Todos' }, ...produtos.map((produto) => ({ value: produto.id, label: produto.nome }))]}
-      />
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700">
-        Produção de
-        <ControleMofoDataCampo value={filtro.de} onChange={(de) => onChange({ ...filtro, de })} />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700">
-        Produção até
-        <ControleMofoDataCampo value={filtro.ate} onChange={(ate) => onChange({ ...filtro, ate })} />
-      </label>
-      {filtroAtivo ? (
-        <div className="sm:col-span-2 lg:col-span-4">
-          <Button type="button" variant="secondary" size="lg" className={ANEL_FOCO} onClick={() => onChange(FILTRO_HISTORICO_VAZIO)}>
-            Limpar filtros
-          </Button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 function TabelaHistorico({
   linhas,
   hoje,
   climaPorData,
   fotos,
+  podeEditar,
+  onEditar,
+  onExcluir,
 }: {
   linhas: PacoteTela[];
   hoje: string;
   climaPorData: Record<string, ClimaDiaTela>;
   fotos: Record<string, string>;
-}) {
+  podeEditar: boolean;
+} & PacoteMofoAcoes) {
   return (
     <table className="w-full border-collapse text-left text-sm">
       <thead>
@@ -210,11 +136,21 @@ function TabelaHistorico({
           <th className="px-3 py-2 text-right font-medium">Dias</th>
           <th className="px-3 py-2 font-medium">Clima</th>
           <th className="px-3 py-2"><span className="sr-only">Olhadas</span></th>
+          {podeEditar ? <th className="px-3 py-2"><span className="sr-only">Ações</span></th> : null}
         </tr>
       </thead>
       <tbody>
         {linhas.map((pacote) => (
-          <LinhaTabela key={pacote.id} pacote={pacote} hoje={hoje} climaPorData={climaPorData} fotos={fotos} />
+          <LinhaTabela
+            key={pacote.id}
+            pacote={pacote}
+            hoje={hoje}
+            climaPorData={climaPorData}
+            fotos={fotos}
+            podeEditar={podeEditar}
+            onEditar={onEditar}
+            onExcluir={onExcluir}
+          />
         ))}
       </tbody>
     </table>
@@ -226,12 +162,16 @@ function LinhaTabela({
   hoje,
   climaPorData,
   fotos,
+  podeEditar,
+  onEditar,
+  onExcluir,
 }: {
   pacote: PacoteTela;
   hoje: string;
   climaPorData: Record<string, ClimaDiaTela>;
   fotos: Record<string, string>;
-}) {
+  podeEditar: boolean;
+} & PacoteMofoAcoes) {
   const [aberto, setAberto] = useState(false);
   const resumo = resumoDe(pacote, hoje, climaPorData);
   return (
@@ -245,10 +185,19 @@ function LinhaTabela({
         <td className="px-3 py-2">
           <BotaoOlhadas aberto={aberto} onClick={() => setAberto((valor) => !valor)} />
         </td>
+        {podeEditar ? (
+          <td className="px-3 py-2">
+            <ControleMofoPacoteMenu
+              rotulo={pacote.produtoNome}
+              onEditar={() => onEditar(pacote)}
+              onExcluir={() => onExcluir(pacote)}
+            />
+          </td>
+        ) : null}
       </tr>
       {aberto ? (
         <tr className="border-b border-stone-100">
-          <td colSpan={6} className="p-0">
+          <td colSpan={podeEditar ? 7 : 6} className="p-0">
             <ControleMofoHistoricoDetalhe pacote={pacote} fotos={fotos} />
           </td>
         </tr>
@@ -262,30 +211,45 @@ function CartaoHistorico({
   hoje,
   climaPorData,
   fotos,
+  podeEditar,
+  onEditar,
+  onExcluir,
 }: {
   pacote: PacoteTela;
   hoje: string;
   climaPorData: Record<string, ClimaDiaTela>;
   fotos: Record<string, string>;
-}) {
+  podeEditar: boolean;
+} & PacoteMofoAcoes) {
   const [aberto, setAberto] = useState(false);
   const resumo = resumoDe(pacote, hoje, climaPorData);
   return (
     <article className="border-b border-stone-100 even:bg-stone-50">
-      <button
-        type="button"
-        className={`${ANEL_FOCO} flex min-h-11 w-full flex-col gap-1 px-4 py-3 text-left hover:bg-amber-50`}
-        aria-expanded={aberto}
-        onClick={() => setAberto((valor) => !valor)}
-      >
-        <span className="font-medium text-stone-900">{pacote.produtoNome}</span>
-        <span className="font-mono text-sm tabular-nums text-stone-700">{resumo.producao}</span>
-        <span className="text-sm text-stone-700">{resumo.situacao}</span>
-        <span className="text-sm text-stone-700">
-          Dias <CelulaDias dias={resumo.dias} />
-        </span>
-        <TextoClima clima={resumo.clima} />
-      </button>
+      <div className="flex items-start gap-1">
+        <button
+          type="button"
+          className={`${ANEL_FOCO} flex min-h-11 min-w-0 flex-1 flex-col gap-1 px-4 py-3 text-left hover:bg-amber-50`}
+          aria-expanded={aberto}
+          onClick={() => setAberto((valor) => !valor)}
+        >
+          <span className="font-medium text-stone-900">{pacote.produtoNome}</span>
+          <span className="font-mono text-sm tabular-nums text-stone-700">{resumo.producao}</span>
+          <span className="text-sm text-stone-700">{resumo.situacao}</span>
+          <span className="text-sm text-stone-700">
+            Dias <CelulaDias dias={resumo.dias} />
+          </span>
+          <TextoClima clima={resumo.clima} />
+        </button>
+        {podeEditar ? (
+          <div className="shrink-0 px-2 py-2">
+            <ControleMofoPacoteMenu
+              rotulo={pacote.produtoNome}
+              onEditar={() => onEditar(pacote)}
+              onExcluir={() => onExcluir(pacote)}
+            />
+          </div>
+        ) : null}
+      </div>
       {aberto ? <ControleMofoHistoricoDetalhe pacote={pacote} fotos={fotos} /> : null}
     </article>
   );

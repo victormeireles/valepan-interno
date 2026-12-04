@@ -19,6 +19,15 @@ export interface NovoPacote {
   agora: Date;
 }
 
+export interface EditarPacote {
+  pacoteId: string;
+  produtoId: string;
+  dataProducao: string;
+  observacao: string | null;
+  foto: Uint8Array | null;
+  agora: Date;
+}
+
 export interface ControleMofoRepositorio {
   inserirPacote(entrada: {
     produtoId: string;
@@ -37,7 +46,18 @@ export interface ControleMofoRepositorio {
     id: string;
     situacao: SituacaoPacote;
     dataProducao: string;
+    dataMofo: string | null;
+    fotoLancamentoPath: string | null;
+    fotoMofoPath: string | null;
   } | null>;
+  atualizarLancamento(entrada: {
+    id: string;
+    produtoId: string;
+    dataProducao: string;
+    observacao: string | null;
+    fotoPath: string | null;
+  }): Promise<void>;
+  excluirPacote(id: string): Promise<void>;
   marcarMofo(entrada: {
     id: string;
     dataMofo: string;
@@ -160,6 +180,27 @@ export class ControleMofoRegistro {
     );
   }
 
+  async editar(entrada: EditarPacote): Promise<{ fotoAntiga: string | null }> {
+    const pacote = await this.exigirPacote(entrada.pacoteId);
+    this.validarProducao(entrada.dataProducao, entrada.agora);
+    this.validarDataComMofo(entrada.dataProducao, pacote.dataMofo, entrada.agora);
+    const fotoPath = await this.enviarFoto(entrada.foto);
+    await this.repositorio.atualizarLancamento({
+      id: entrada.pacoteId,
+      produtoId: entrada.produtoId,
+      dataProducao: entrada.dataProducao,
+      observacao: entrada.observacao,
+      fotoPath,
+    });
+    return { fotoAntiga: fotoPath ? pacote.fotoLancamentoPath : null };
+  }
+
+  async excluir(pacoteId: string): Promise<{ fotos: string[] }> {
+    const pacote = await this.exigirPacote(pacoteId);
+    await this.repositorio.excluirPacote(pacoteId);
+    return { fotos: this.fotosDo(pacote) };
+  }
+
   async corrigirClima(entrada: ClimaEntrada): Promise<void> {
     const cortes = (await this.repositorio.lerCortes()) ?? CORTES_INICIAIS;
     await this.salvarClima(entrada, cortes);
@@ -201,6 +242,25 @@ export class ControleMofoRegistro {
       throw new Error('Pacote não está em observação.');
     }
     return pacote;
+  }
+
+  private async exigirPacote(pacoteId: string) {
+    const pacote = await this.repositorio.lerPacote(pacoteId);
+    if (!pacote) throw new Error('Pacote não encontrado.');
+    return pacote;
+  }
+
+  private validarDataComMofo(dataProducao: string, dataMofo: string | null, agora: Date): void {
+    if (!dataMofo) return;
+    this.exigirValido(
+      this.durabilidade.validarMofo(dataMofo, dataProducao, this.calendario.dia(agora)),
+    );
+  }
+
+  private fotosDo(pacote: { fotoLancamentoPath: string | null; fotoMofoPath: string | null }): string[] {
+    return [pacote.fotoLancamentoPath, pacote.fotoMofoPath].filter(
+      (path): path is string => Boolean(path),
+    );
   }
 
   private async registrarOlhada(

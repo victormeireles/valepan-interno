@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { formatISODateBr } from '@/lib/utils/date-utils';
 import { ANEL_FOCO, controleMofoApresentacao } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { AvisoMofo, PacoteTela } from '@/features/controle-mofo/controle-mofo-tipos';
+import { ControleMofoPacoteMenu } from './ControleMofoPacoteMenu';
 import { useResultadoMofo } from './use-resultado-mofo';
 
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
   podeEditar: boolean;
   onMofo: () => void;
   onEncerrar: () => void;
+  onEditar: () => void;
+  onExcluir: () => void;
   onAviso: AvisoMofo;
 };
 
@@ -25,6 +28,8 @@ export function ControleMofoPacoteCard({
   podeEditar,
   onMofo,
   onEncerrar,
+  onEditar,
+  onExcluir,
   onAviso,
 }: Props) {
   const publicar = useResultadoMofo(onAviso);
@@ -42,7 +47,16 @@ export function ControleMofoPacoteCard({
       <div className="flex gap-3">
         <Miniatura pacote={pacote} fotoUrl={fotoUrl} />
         <div className="min-w-0 flex-1">
-          <h3 className="text-base font-semibold leading-snug text-stone-900">{pacote.produtoNome}</h3>
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-base font-semibold leading-snug text-stone-900">{pacote.produtoNome}</h3>
+            {podeEditar ? (
+              <ControleMofoPacoteMenu
+                rotulo={pacote.produtoNome}
+                onEditar={onEditar}
+                onExcluir={onExcluir}
+              />
+            ) : null}
+          </div>
           <p className="mt-1 font-mono text-sm tabular-nums text-stone-700">
             {formatISODateBr(pacote.dataProducao)}
             {' · '}
