@@ -57,7 +57,7 @@ export default function ControleMofoPageClient({ tela }: { tela: ControleMofoTel
         <ControleMofoFila tela={tela} onAviso={avisar} />
       </div>
       <div role="tabpanel" id="painel-mofo-historico" aria-labelledby="aba-mofo-historico" hidden={aba !== 'historico'}>
-        <ControleMofoHistorico tela={tela} />
+        <ControleMofoHistorico tela={tela} onAviso={avisar} />
       </div>
       {novoAberto ? (
         <ControleMofoDialogo titulo="Novo pacote" onFechar={() => setNovoAberto(false)}>

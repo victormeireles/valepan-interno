@@ -15,6 +15,7 @@ type Props = {
   podeEditar: boolean;
   onMofo: () => void;
   onEncerrar: () => void;
+  onExcluir: () => void;
   onAviso: AvisoMofo;
 };
 
@@ -25,6 +26,7 @@ export function ControleMofoPacoteCard({
   podeEditar,
   onMofo,
   onEncerrar,
+  onExcluir,
   onAviso,
 }: Props) {
   const publicar = useResultadoMofo(onAviso);
@@ -63,6 +65,9 @@ export function ControleMofoPacoteCard({
           </Button>
           <Button size="lg" className={ANEL_FOCO} variant="secondary" icon="block" disabled={conferindo} onClick={onEncerrar}>
             Encerrar
+          </Button>
+          <Button size="lg" className={ANEL_FOCO} variant="ghost" icon="delete" disabled={conferindo} onClick={onExcluir}>
+            Excluir
           </Button>
         </div>
       ) : null}

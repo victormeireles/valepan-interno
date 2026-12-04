@@ -64,10 +64,12 @@ export interface ControleMofoRepositorio {
   listarClimaPreenchido(): Promise<
     Array<{ data: string; tempMin: number; tempMax: number; chuvaMm: number }>
   >;
+  excluirPacote(id: string): Promise<string[]>;
 }
 
 export interface ControleMofoFotoStorage {
   upload(foto: Uint8Array): Promise<string>;
+  remove?(paths: string[]): Promise<void>;
 }
 
 interface OlhadaEntrada {
@@ -160,6 +162,11 @@ export class ControleMofoRegistro {
     );
   }
 
+  async excluir(pacoteId: string): Promise<void> {
+    const fotos = await this.repositorio.excluirPacote(pacoteId);
+    await this.apagarFotos(fotos);
+  }
+
   async corrigirClima(entrada: ClimaEntrada): Promise<void> {
     const cortes = (await this.repositorio.lerCortes()) ?? CORTES_INICIAIS;
     await this.salvarClima(entrada, cortes);
@@ -215,6 +222,15 @@ export class ControleMofoRegistro {
       olhadoEm: agora.toISOString(),
       tipo,
     });
+  }
+
+  private async apagarFotos(fotos: string[]): Promise<void> {
+    if (fotos.length === 0) return;
+    try {
+      await this.fotoStorage.remove?.(fotos);
+    } catch {
+      // A falha da limpeza não pode ocultar a exclusão já feita.
+    }
   }
 
   private exigirValido(erro: string | null): void {
