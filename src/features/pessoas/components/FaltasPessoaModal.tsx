@@ -1,18 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { cancelarFalta, editarFalta, type FaltaListaItem } from '@/app/actions/pessoas-faltas-actions';
-import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
-import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
-import { FaltaCampos } from '@/domain/pessoas/falta-campos';
-import type { ClassificacaoFalta } from '@/domain/pessoas/falta-lancamento';
-import { formatISODateBr } from '@/lib/utils/date-utils';
-import FaltaAnexoCampo from './FaltaAnexoCampo';
-import { CLASSIFICACOES, MEDIDAS } from './falta-opcoes';
+import { FaltaPeriodoBloco, type FaltaDiaBloco } from '@/domain/pessoas/falta-periodo-bloco';
+import { FaltaPeriodoEditor } from './FaltaPeriodoEditor';
+import { useConsolidarAnexoPeriodo } from './useConsolidarAnexoPeriodo';
 
-const campos = new FaltaCampos();
+const periodos = new FaltaPeriodoBloco();
 
 type Props = {
   nome: string;
@@ -24,7 +19,9 @@ type Props = {
 };
 
 export function FaltasPessoaModal({ nome, codigo, faltas, onFechar, onAviso, onMudou }: Props) {
-  const [cancelarId, setCancelarId] = useState<string | null>(null);
+  const blocos = useMemo(() => periodos.montar(faltas.map(paraDia)), [faltas]);
+  const anexo = useConsolidarAnexoPeriodo(blocos, onMudou, onAviso);
+  const [cancelarChave, setCancelarChave] = useState<string | null>(null);
   const [pendente, setPendente] = useState(false);
 
   useEffect(() => {
@@ -40,9 +37,9 @@ export function FaltasPessoaModal({ nome, codigo, faltas, onFechar, onAviso, onM
     };
   }, [onFechar]);
 
-  async function salvar(id: string, form: FormData) {
+  async function salvar(ids: string[], form: FormData) {
     setPendente(true);
-    const resultado = await editarFalta(id, {
+    const resultado = await editarFalta(ids, {
       classificacao: String(form.get('classificacao') ?? ''),
       justificativa: String(form.get('justificativa') ?? ''),
       medida: String(form.get('medida') ?? ''),
@@ -52,14 +49,13 @@ export function FaltasPessoaModal({ nome, codigo, faltas, onFechar, onAviso, onM
     if (resultado.ok) onMudou();
   }
 
-  async function cancelar(form: FormData) {
-    if (!cancelarId) return;
+  async function cancelar(ids: string[], form: FormData) {
     setPendente(true);
-    const resultado = await cancelarFalta(cancelarId, String(form.get('motivo') ?? ''));
+    const resultado = await cancelarFalta(ids, String(form.get('motivo') ?? ''));
     setPendente(false);
     onAviso(resultado.mensagem, resultado.ok);
     if (resultado.ok) {
-      setCancelarId(null);
+      setCancelarChave(null);
       onMudou();
     }
   }
@@ -93,106 +89,38 @@ export function FaltasPessoaModal({ nome, codigo, faltas, onFechar, onAviso, onM
           <IconButton icon="close" label="Fechar" size="lg" variant="ghost" onClick={onFechar} />
         </header>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
-          {faltas.length === 0 ? <p className="text-sm text-stone-500">Nenhuma falta neste filtro.</p> : null}
-          {faltas.map((falta) => (
-            <FaltaEditor
-              key={`${falta.id}-${falta.classificacao}-${falta.justificativa ?? ''}`}
-              falta={falta}
-              onMudou={onMudou}
-              pendente={pendente}
-              cancelando={cancelarId === falta.id}
-              onSalvar={(form) => salvar(falta.id, form)}
-              onCancelar={cancelar}
-              onPedirCancelamento={() => setCancelarId(falta.id)}
-              onDesistir={() => setCancelarId(null)}
-            />
-          ))}
+          {blocos.length === 0 ? <p className="text-sm text-stone-500">Nenhuma falta neste filtro.</p> : null}
+          {blocos.map((bloco) => {
+            const referencia = bloco.dias[bloco.dias.length - 1];
+            return (
+              <FaltaPeriodoEditor
+                key={`${bloco.chave}-${referencia?.classificacao}-${referencia?.justificativa ?? ''}-${referencia?.medida ?? ''}`}
+                bloco={bloco}
+                pendente={pendente}
+                cancelando={cancelarChave === bloco.chave}
+                anexoLiberado={anexo.liberado(bloco)}
+                anexoNoUltimo={anexo.noUltimo(bloco)}
+                onMudou={onMudou}
+                onSalvar={salvar}
+                onCancelar={(form) => cancelar(bloco.dias.map((dia) => dia.id), form)}
+                onPedirCancelamento={() => setCancelarChave(bloco.chave)}
+                onDesistir={() => setCancelarChave(null)}
+              />
+            );
+          })}
         </div>
       </section>
     </div>
   );
 }
 
-function FaltaEditor({
-  falta,
-  pendente,
-  cancelando,
-  onMudou,
-  onSalvar,
-  onCancelar,
-  onPedirCancelamento,
-  onDesistir,
-}: {
-  falta: FaltaListaItem;
-  pendente: boolean;
-  onMudou: () => void;
-  cancelando: boolean;
-  onSalvar: (form: FormData) => void;
-  onCancelar: (form: FormData) => void;
-  onPedirCancelamento: () => void;
-  onDesistir: () => void;
-}) {
-  const [classificacao, setClassificacao] = useState(falta.classificacao);
-  const original = classificacao === falta.classificacao;
-
-  return (
-    <article className="rounded-xl border border-stone-200 p-3">
-      <p className="mb-2 font-mono text-sm tabular-nums text-stone-700">{formatISODateBr(falta.data)}</p>
-      <form className="flex flex-col gap-2" action={onSalvar}>
-        <Select
-          name="classificacao"
-          label="Classificação"
-          value={classificacao}
-          onChange={(event) => setClassificacao(event.target.value)}
-          options={CLASSIFICACOES}
-        />
-        {campos.mostraJustificativa(classificacao as ClassificacaoFalta) ? (
-          <Input
-            key={`justificativa-${classificacao}`}
-            name="justificativa"
-            label="Justificativa"
-            defaultValue={original ? (falta.justificativa ?? '') : ''}
-          />
-        ) : null}
-        {campos.mostraMedida(classificacao as ClassificacaoFalta) ? (
-          <Select
-            key={`medida-${classificacao}`}
-            name="medida"
-            label="Medida"
-            defaultValue={original ? (falta.medida ?? '') : ''}
-            options={MEDIDAS}
-          />
-        ) : null}
-        <FaltaAnexoCampo
-          faltaId={falta.id}
-          temAnexo={falta.temAnexo}
-          arquivoLocal={null}
-          onArquivo={() => undefined}
-          onEnviouRemoto={onMudou}
-          onRemoveuRemoto={onMudou}
-        />
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Button type="submit" size="lg" fullWidth disabled={pendente}>
-            Salvar
-          </Button>
-          <Button type="button" size="lg" variant="secondary" fullWidth onClick={onPedirCancelamento}>
-            Remover
-          </Button>
-        </div>
-      </form>
-      {cancelando ? (
-        <form className="mt-3 flex flex-col gap-2 border-t border-stone-100 pt-3" action={onCancelar}>
-          <Input name="motivo" label="Motivo do cancelamento" required />
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Button type="submit" size="lg" variant="danger" fullWidth disabled={pendente}>
-              Confirmar
-            </Button>
-            <Button type="button" size="lg" variant="secondary" fullWidth onClick={onDesistir}>
-              Voltar
-            </Button>
-          </div>
-        </form>
-      ) : null}
-    </article>
-  );
+function paraDia(falta: FaltaListaItem): FaltaDiaBloco {
+  return {
+    id: falta.id,
+    data: falta.data,
+    classificacao: falta.classificacao,
+    medida: falta.medida,
+    justificativa: falta.justificativa,
+    temAnexo: falta.temAnexo,
+  };
 }

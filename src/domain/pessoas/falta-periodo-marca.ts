@@ -8,14 +8,16 @@ export type DiaComMedida = {
   data: string;
   medida: string | null;
   classificacao: string;
+  temAnexo?: boolean;
 };
 
 export type PeriodoMarcado = {
   rotulo: string;
   marca: MarcaPeriodo;
+  anexo: boolean;
 };
 
-type DiaMarcado = { data: string; marca: MarcaPeriodo };
+type DiaMarcado = { data: string; marca: MarcaPeriodo; anexo: boolean };
 
 const PESO: Record<MarcaPeriodo, number> = {
   nenhuma: 0,
@@ -38,15 +40,25 @@ export class FaltaPeriodoMarca {
   }
 
   private colapsar(dias: DiaComMedida[]): DiaMarcado[] {
-    const porData = new Map<string, MarcaPeriodo>();
+    const porData = new Map<string, DiaMarcado>();
     for (const dia of dias) {
       const data = dia.data.slice(0, 10);
       if (!data) continue;
-      porData.set(data, this.maisGrave(porData.get(data), this.marcaDe(dia)));
+      porData.set(data, this.juntar(porData.get(data), dia, data));
     }
-    return [...porData]
-      .sort(([esquerda], [direita]) => esquerda.localeCompare(direita))
-      .map(([data, marca]) => ({ data, marca }));
+    return [...porData.values()].sort((esquerda, direita) => esquerda.data.localeCompare(direita.data));
+  }
+
+  private juntar(atual: DiaMarcado | undefined, dia: DiaComMedida, data: string): DiaMarcado {
+    return {
+      data,
+      marca: this.maisGrave(atual?.marca, this.marcaDe(dia)),
+      anexo: Boolean(atual?.anexo || dia.temAnexo),
+    };
+  }
+
+  marca(dia: DiaComMedida): MarcaPeriodo {
+    return this.marcaDe(dia);
   }
 
   private marcaDe(dia: DiaComMedida): MarcaPeriodo {
@@ -83,6 +95,7 @@ export class FaltaPeriodoMarca {
     return {
       rotulo: this.rotulos.listar(grupo.map((dia) => dia.data))[0] ?? '',
       marca: grupo[0]?.marca ?? 'nenhuma',
+      anexo: grupo.some((dia) => dia.anexo),
     };
   }
 }

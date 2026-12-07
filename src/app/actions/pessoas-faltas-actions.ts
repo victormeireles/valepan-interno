@@ -9,6 +9,10 @@ import { FaltaLancamento } from '@/domain/pessoas/falta-lancamento';
 import type { SetorTipo } from '@/domain/pessoas/setor-edicao';
 import { requireInternoModulo } from '@/lib/auth/require-interno-modulo';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
+import {
+  FaltaAnexoPeriodoService,
+  type RealocacaoAnexo,
+} from '@/lib/services/falta-anexo-periodo-service';
 import { extractCalendarDate, getTodayISOInBrazilTimezone } from '@/lib/utils/date-utils';
 
 type ServiceClient = ReturnType<typeof supabaseClientFactory.createServiceRoleClient>;
@@ -79,31 +83,38 @@ export async function lancarFalta(input: {
 }
 
 export async function editarFalta(
-  id: string,
+  ids: string[],
   input: { classificacao: string; justificativa: string; medida?: string },
 ): Promise<{ ok: boolean; mensagem: string }> {
   await requireInternoModulo('interno_pessoas', 'editar');
+  if (ids.length === 0) return { ok: false, mensagem: 'Nenhuma falta selecionada.' };
   const patch = montarPatchEdicao(input);
   if ('erro' in patch) return { ok: false, mensagem: patch.erro };
   const client = supabaseClientFactory.createServiceRoleClient();
   const { error } = await client
     .from('pessoas_faltas' as never)
     .update(patch.valores as never)
-    .eq('id', id)
+    .in('id', ids)
     .is('cancelada_em', null);
   if (error) return { ok: false, mensagem: error.message };
-  return { ok: true, mensagem: 'Falta atualizada.' };
+  return { ok: true, mensagem: ids.length === 1 ? 'Falta atualizada.' : 'Período atualizado.' };
 }
 
-export async function cancelarFalta(id: string, motivo: string): Promise<{ ok: boolean; mensagem: string }> {
+export async function cancelarFalta(ids: string[], motivo: string): Promise<{ ok: boolean; mensagem: string }> {
   await requireInternoModulo('interno_pessoas', 'editar');
+  if (ids.length === 0) return { ok: false, mensagem: 'Nenhuma falta selecionada.' };
   const client = supabaseClientFactory.createServiceRoleClient();
   const { error } = await client
     .from('pessoas_faltas' as never)
     .update({ cancelada_em: new Date().toISOString(), motivo_cancelamento: motivo } as never)
-    .eq('id', id);
+    .in('id', ids);
   if (error) return { ok: false, mensagem: error.message };
-  return { ok: true, mensagem: 'Falta cancelada.' };
+  return { ok: true, mensagem: ids.length === 1 ? 'Falta cancelada.' : 'Período cancelado.' };
+}
+
+export async function realocarAnexoFaltaPeriodo(deId: string, paraId: string): Promise<RealocacaoAnexo> {
+  await requireInternoModulo('interno_pessoas', 'editar');
+  return new FaltaAnexoPeriodoService().realocar(deId, paraId);
 }
 
 type FaltaRow = {
@@ -227,7 +238,7 @@ async function inserirFaltas(
   const gravacao = await client
     .from('pessoas_faltas' as never)
     .insert(linhasFalta(pessoa, livres, campos.valores) as never)
-    .select('id');
+    .select('id, data');
   if (gravacao.error?.code === '23505') {
     return { ok: false, mensagem: 'Já existe falta ativa em alguma dessas datas.', ids: [] };
   }
@@ -235,7 +246,7 @@ async function inserirFaltas(
   return {
     ok: true,
     mensagem: lancamento.mensagem(livres.length, repetidas),
-    ids: ((gravacao.data ?? []) as { id: string }[]).map((linha) => linha.id),
+    ids: ordenarIdsPorData((gravacao.data ?? []) as { id: string; data: string }[]),
   };
 }
 
@@ -296,6 +307,12 @@ function normalizarCampos(input: {
   } catch (error) {
     return { erro: error instanceof Error ? error.message : 'Dados da falta inválidos.' };
   }
+}
+
+function ordenarIdsPorData(linhas: { id: string; data: string }[]): string[] {
+  return [...linhas]
+    .sort((esquerda, direita) => extractCalendarDate(esquerda.data).localeCompare(extractCalendarDate(direita.data)))
+    .map((linha) => linha.id);
 }
 
 function montarPatchEdicao(input: {

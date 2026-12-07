@@ -128,7 +128,7 @@ export function FaltasLista({ itens, anterior, pessoas, quadro, hoje, inicio, fi
     let anexoOk = true;
     if (resultado.ok && entrada.arquivo) {
       try {
-        anexoOk = await enviarAnexos(entrada.arquivo, resultado.ids);
+        anexoOk = await enviarAnexoNoFim(entrada.arquivo, resultado.ids);
       } catch {
         anexoOk = false;
       }
@@ -317,13 +317,12 @@ export function FaltasLista({ itens, anterior, pessoas, quadro, hoje, inicio, fi
   );
 }
 
-async function enviarAnexos(arquivo: File, ids: string[]): Promise<boolean> {
+async function enviarAnexoNoFim(arquivo: File, ids: string[]): Promise<boolean> {
+  const faltaId = ids[ids.length - 1];
+  if (!faltaId) return false;
   const comprimido = await compressImage(arquivo, 4);
-  let todosOk = true;
-  for (const id of ids) {
-    if (!(await postFaltaAnexo(id, comprimido))) todosOk = false;
-  }
-  return todosOk;
+  const enviado = await postFaltaAnexo(faltaId, comprimido);
+  return enviado.ok;
 }
 
 function porClassificacao(itens: FaltaListaItem[], classificacao: string): FaltaListaItem[] {

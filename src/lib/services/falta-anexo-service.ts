@@ -51,6 +51,16 @@ export class FaltaAnexoService {
     return this.storage.signedUrl(path);
   }
 
+  async realocarParaUltimo(deId: string, paraId: string): Promise<boolean> {
+    if (!deId || !paraId || deId === paraId) return false;
+    if (await this.lerPath(paraId)) return true;
+    const origem = await this.lerPath(deId);
+    if (!origem) return false;
+    if (!(await this.gravarSeVazio(paraId, origem))) return Boolean(await this.lerPath(paraId));
+    await this.gravarPath(deId, null);
+    return true;
+  }
+
   private async lerPath(faltaId: string): Promise<string | null> {
     const { data, error } = await this.db
       .from('pessoas_faltas')
@@ -61,6 +71,18 @@ export class FaltaAnexoService {
     if (error) throw new Error(error.message);
     if (!data) throw new FaltaAnexoNaoEncontradaError();
     return (data as { anexo_storage_path: string | null }).anexo_storage_path;
+  }
+
+  private async gravarSeVazio(faltaId: string, path: string): Promise<boolean> {
+    const { data, error } = await this.db
+      .from('pessoas_faltas')
+      .update({ anexo_storage_path: path })
+      .eq('id', faltaId)
+      .is('anexo_storage_path', null)
+      .is('cancelada_em', null)
+      .select('id');
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as { id: string }[]).length > 0;
   }
 
   private async gravarPath(faltaId: string, path: string | null): Promise<void> {

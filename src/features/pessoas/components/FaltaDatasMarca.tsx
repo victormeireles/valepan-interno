@@ -26,18 +26,37 @@ function PeriodoComMarca({ periodo }: { periodo: PeriodoMarcado }) {
       <span className="text-stone-300" aria-hidden="true"> · </span>
       <span className="inline-flex items-center gap-1 align-middle">
         <span className="font-mono tabular-nums text-stone-800">{periodo.rotulo}</span>
-        <span className="sr-only">{marca.rotulo}</span>
-        <span
-          title={marca.rotulo}
-          aria-hidden="true"
-          className={[
-            'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1',
-            'text-xs font-semibold leading-none',
-            marca.classe,
-          ].join(' ')}
-        >
-          {marca.letra}
+        <span className="inline-flex items-center gap-1">
+          <span className="sr-only">{marca.rotulo}</span>
+          <span
+            title={marca.rotulo}
+            aria-hidden="true"
+            className={[
+              'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1',
+              'text-xs font-semibold leading-none',
+              marca.classe,
+            ].join(' ')}
+          >
+            {marca.letra}
+          </span>
+          <SeloAnexo anexo={periodo.anexo} />
         </span>
+      </span>
+    </span>
+  );
+}
+
+function SeloAnexo({ anexo }: { anexo: boolean }) {
+  if (!anexo) return <span className="sr-only">Sem anexo</span>;
+  return (
+    <span
+      role="img"
+      aria-label="Com anexo"
+      title="Com anexo"
+      className="inline-flex h-4 w-4 items-center justify-center rounded-md bg-amber-100 text-amber-800"
+    >
+      <span aria-hidden="true" className="material-icons text-[12px] leading-none">
+        image
       </span>
     </span>
   );

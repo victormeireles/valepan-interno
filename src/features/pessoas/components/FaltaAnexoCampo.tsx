@@ -22,7 +22,7 @@ function legendaAnexo(ocupado: boolean, temMiniatura: boolean, src: string | nul
   if (ocupado) return 'Enviando…';
   if (temMiniatura && !src) return 'Carregando anexo…';
   if (temMiniatura) return 'Imagem anexada. Toque para ampliar.';
-  return 'Opcional. Uma imagem por falta.';
+  return 'Opcional. Uma imagem no último dia do período.';
 }
 
 type EscolhaProps = {
