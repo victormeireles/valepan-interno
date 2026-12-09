@@ -25,6 +25,9 @@ const PRODUCAO_AREA_MODULOS: InternoModuloId[] = [
   'interno_saidas',
 ];
 
+/** Quem vê a OS (manutenção ou chão) precisa ler a imagem; produção continua incluída. */
+const MODULOS_FOTO_RAW: InternoModuloId[] = [...PRODUCAO_AREA_MODULOS, 'interno_manutencao'];
+
 function modulo(
   moduloId: InternoModuloId,
   minimo: NivelModulo,
@@ -215,6 +218,11 @@ export const INTERNO_API_ROUTE_RULES: InternoApiRouteRule[] = [
     match: 'prefix',
     prefix: '/api/photo/cleanup',
     requirement: modulo('interno_config', 'administrar'),
+  },
+  {
+    match: 'prefix',
+    prefix: '/api/photo/raw',
+    requirement: anyModulo(MODULOS_FOTO_RAW, 'ler'),
   },
   {
     match: 'prefix',
