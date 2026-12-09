@@ -1,6 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ChuvaRotulo } from '@/domain/controle-mofo/controle-mofo-clima-rotulo';
 import type { SituacaoPacote, TipoOlhada } from '@/domain/controle-mofo/controle-mofo-fila';
+import {
+  ControleMofoNaoConformidade,
+  type LocalMofo,
+  type TipoNaoConformidade,
+} from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
 
 const PACOTES = 'controle_mofo_pacotes';
 const OLHADAS = 'controle_mofo_olhadas';
@@ -10,7 +15,8 @@ const LOTE = 80;
 
 const SELECT_PACOTE = `
 id, produto_id, data_producao, situacao, foto_lancamento_path, observacao_lancamento,
-data_mofo, foto_mofo_path, observacao_mofo, encerramento_motivo, observacao_encerramento,
+data_mofo, foto_mofo_path, observacao_mofo, nao_conformidade_tipo, mofo_local,
+encerramento_motivo, observacao_encerramento,
 created_at, produto:produtos!produto_id(nome)
 `.trim();
 
@@ -29,6 +35,8 @@ export type PacoteMofoLeitura = {
   observacaoMofo: string | null;
   observacaoEncerramento: string | null;
   dataMofo: string | null;
+  naoConformidadeTipo: TipoNaoConformidade | null;
+  mofoLocal: LocalMofo | null;
   encerramentoMotivo: MotivoEncerramentoLeitura | null;
 };
 
@@ -63,6 +71,8 @@ type PacoteRow = {
   data_mofo: string | null;
   foto_mofo_path: string | null;
   observacao_mofo: string | null;
+  nao_conformidade_tipo: string | null;
+  mofo_local: string | null;
   encerramento_motivo: string | null;
   observacao_encerramento: string | null;
   created_at: string;
@@ -104,6 +114,15 @@ function diaCivil(valor: unknown, mensagem: string): string {
 function nomeProduto(join: NomeJoin): string {
   const item = Array.isArray(join) ? join[0] : join;
   return item?.nome?.trim() || 'Produto';
+}
+
+function classificacaoDe(tipo: string | null, local: string | null): {
+  naoConformidadeTipo: TipoNaoConformidade | null;
+  mofoLocal: LocalMofo | null;
+} {
+  if (!tipo) return { naoConformidadeTipo: null, mofoLocal: null };
+  const lido = new ControleMofoNaoConformidade().ler(tipo, local);
+  return { naoConformidadeTipo: lido.tipo, mofoLocal: lido.local };
 }
 
 function situacaoDe(valor: string): SituacaoPacote {
@@ -226,7 +245,8 @@ export class ControleMofoConsulta {
       observacaoLancamento: texto(row.observacao_lancamento),
       observacaoMofo: texto(row.observacao_mofo),
       observacaoEncerramento: texto(row.observacao_encerramento),
-      dataMofo: row.data_mofo ? diaCivil(row.data_mofo, 'Data do mofo inválida.') : null,
+      dataMofo: row.data_mofo ? diaCivil(row.data_mofo, 'Data da não conformidade inválida.') : null,
+      ...classificacaoDe(row.nao_conformidade_tipo, row.mofo_local),
       encerramentoMotivo: motivoDe(row.encerramento_motivo),
     };
   }

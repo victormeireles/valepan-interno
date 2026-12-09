@@ -3,6 +3,10 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import {
+  ROTULO_TIPO_NAO_CONFORMIDADE,
+  TIPOS_NAO_CONFORMIDADE,
+} from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
 import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import {
   FILTRO_HISTORICO_VAZIO,
@@ -13,7 +17,13 @@ import {
 import { ControleMofoDataCampo } from './ControleMofoDataCampo';
 
 export function mesmoFiltro(a: FiltroHistoricoMofo, b: FiltroHistoricoMofo): boolean {
-  return a.situacao === b.situacao && a.produtoId === b.produtoId && a.de === b.de && a.ate === b.ate;
+  return (
+    a.situacao === b.situacao
+    && a.tipo === b.tipo
+    && a.produtoId === b.produtoId
+    && a.de === b.de
+    && a.ate === b.ate
+  );
 }
 
 export function opcoesProduto(pacotes: PacoteTela[]): ProdutoMofoOpcao[] {
@@ -70,17 +80,29 @@ function FiltrosHistorico({
   onChange: (filtro: FiltroHistoricoMofo) => void;
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       <Select
         label="Situação"
         value={filtro.situacao}
         onChange={(event) => onChange({ ...filtro, situacao: event.target.value as FiltroHistoricoMofo['situacao'] })}
         options={[
-          { value: 'fechados', label: 'Mofou e encerrado' },
+          { value: 'fechados', label: 'Não conforme e encerrado' },
           { value: '', label: 'Todas' },
-          { value: 'mofou', label: 'Mofou' },
+          { value: 'mofou', label: 'Não conforme' },
           { value: 'encerrado', label: 'Encerrado' },
           { value: 'em_observacao', label: 'Em observação' },
+        ]}
+      />
+      <Select
+        label="Tipo"
+        value={filtro.tipo}
+        onChange={(event) => onChange({ ...filtro, tipo: event.target.value as FiltroHistoricoMofo['tipo'] })}
+        options={[
+          { value: '', label: 'Todos' },
+          ...TIPOS_NAO_CONFORMIDADE.map((tipo) => ({
+            value: tipo,
+            label: ROTULO_TIPO_NAO_CONFORMIDADE[tipo],
+          })),
         ]}
       />
       <Select
@@ -98,7 +120,7 @@ function FiltrosHistorico({
         <ControleMofoDataCampo value={filtro.ate} onChange={(ate) => onChange({ ...filtro, ate })} />
       </label>
       {filtroAtivo ? (
-        <div className="sm:col-span-2 lg:col-span-4">
+        <div className="col-span-full">
           <Button type="button" variant="secondary" size="lg" className={ANEL_FOCO} onClick={() => onChange(FILTRO_HISTORICO_VAZIO)}>
             Limpar filtros
           </Button>

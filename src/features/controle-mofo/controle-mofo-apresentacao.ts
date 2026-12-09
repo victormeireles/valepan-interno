@@ -1,6 +1,7 @@
 import { ControleMofoDurabilidade } from '@/domain/controle-mofo/controle-mofo-durabilidade';
 import type { SituacaoPacote, TipoOlhada } from '@/domain/controle-mofo/controle-mofo-fila';
 import type { ChuvaRotulo } from '@/domain/controle-mofo/controle-mofo-clima-rotulo';
+import type { TipoNaoConformidade } from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
 import type { ClimaDiaTela, FiltroHistoricoMofo, OlhadaTela } from './controle-mofo-tipos';
 
 const ROTULO_CHUVA: Record<ChuvaRotulo, string> = {
@@ -11,14 +12,14 @@ const ROTULO_CHUVA: Record<ChuvaRotulo, string> = {
 
 export const ROTULO_SITUACAO: Record<SituacaoPacote, string> = {
   em_observacao: 'Em observação',
-  mofou: 'Mofou',
+  mofou: 'Não conforme',
   encerrado: 'Encerrado',
 };
 
 export const ROTULO_TIPO_OLHADA: Record<TipoOlhada, string> = {
   lancamento: 'Lançamento',
   conforme: 'Conforme',
-  mofo: 'Mofo',
+  mofo: 'Não conforme',
   encerramento: 'Encerramento',
 };
 
@@ -34,6 +35,7 @@ type PacoteFiltravel = {
   situacao: SituacaoPacote;
   produtoId: string;
   dataProducao: string;
+  naoConformidadeTipo: TipoNaoConformidade | null;
 };
 
 export class ControleMofoApresentacao {
@@ -133,6 +135,7 @@ export class ControleMofoApresentacao {
 
   private passaFiltro(pacote: PacoteFiltravel, filtro: FiltroHistoricoMofo): boolean {
     if (!this.situacaoCombina(pacote.situacao, filtro.situacao)) return false;
+    if (filtro.tipo && pacote.naoConformidadeTipo !== filtro.tipo) return false;
     if (filtro.produtoId && pacote.produtoId !== filtro.produtoId) return false;
     if (filtro.de && pacote.dataProducao < filtro.de) return false;
     if (filtro.ate && pacote.dataProducao > filtro.ate) return false;

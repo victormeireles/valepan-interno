@@ -1,4 +1,5 @@
 import type { FilaClassificada, SituacaoPacote, TipoOlhada } from '@/domain/controle-mofo/controle-mofo-fila';
+import type { LocalMofo, TipoNaoConformidade } from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
 import type { ChuvaRotulo, CortesClima } from '@/domain/controle-mofo/controle-mofo-clima-rotulo';
 
 export type OlhadaTela = {
@@ -23,6 +24,8 @@ export type PacoteTela = {
   observacaoMofo: string | null;
   observacaoEncerramento: string | null;
   dataMofo: string | null;
+  naoConformidadeTipo: TipoNaoConformidade | null;
+  mofoLocal: LocalMofo | null;
   encerramentoMotivo: MotivoEncerramentoTela | null;
   olhadas: OlhadaTela[];
 };
@@ -40,8 +43,11 @@ export type ProdutoMofoOpcao = { id: string; nome: string };
 
 export type SituacaoHistoricoMofo = '' | 'fechados' | SituacaoPacote;
 
+export type FiltroTipoNaoConformidade = '' | TipoNaoConformidade;
+
 export type FiltroHistoricoMofo = {
   situacao: SituacaoHistoricoMofo;
+  tipo: FiltroTipoNaoConformidade;
   produtoId: string;
   de: string;
   ate: string;
@@ -49,6 +55,7 @@ export type FiltroHistoricoMofo = {
 
 export const FILTRO_HISTORICO_VAZIO: FiltroHistoricoMofo = {
   situacao: 'fechados',
+  tipo: '',
   produtoId: '',
   de: '',
   ate: '',

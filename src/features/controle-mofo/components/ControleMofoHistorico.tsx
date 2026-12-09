@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { IconButton } from '@/components/ui/IconButton';
 import { formatISODateBr } from '@/lib/utils/date-utils';
+import { ROTULO_TIPO_NAO_CONFORMIDADE } from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
 import {
   ANEL_FOCO,
   ROTULO_SITUACAO,
@@ -27,6 +28,7 @@ import { ControleMofoPacoteMenu } from './ControleMofoPacoteMenu';
 type ResumoLinha = {
   producao: string;
   situacao: string;
+  tipo: string | null;
   dias: number | null;
   clima: string;
 };
@@ -100,6 +102,7 @@ function resumoDe(pacote: PacoteTela, hoje: string, climaPorData: Record<string,
   return {
     producao: formatISODateBr(pacote.dataProducao),
     situacao: ROTULO_SITUACAO[pacote.situacao],
+    tipo: rotuloTipo(pacote),
     dias: controleMofoApresentacao.diasHistorico(pacote.situacao, pacote.dataProducao, pacote.dataMofo, hoje),
     clima: controleMofoApresentacao.rotuloClima(climaPorData[pacote.dataProducao]),
   };
@@ -108,7 +111,7 @@ function resumoDe(pacote: PacoteTela, hoje: string, climaPorData: Record<string,
 function textoHistoricoVazio(temPacote: boolean, filtroAtivo: boolean): string {
   if (!temPacote) return 'Nenhum pacote no histórico.';
   if (filtroAtivo) return 'Nenhum pacote nesse filtro.';
-  return 'Nenhum pacote mofado ou encerrado.';
+  return 'Nenhum pacote não conforme ou encerrado.';
 }
 
 function TabelaHistorico({
@@ -133,6 +136,7 @@ function TabelaHistorico({
           <th className="px-3 py-2 font-medium">Produto</th>
           <th className="px-3 py-2 font-medium">Produção</th>
           <th className="px-3 py-2 font-medium">Situação</th>
+          <th className="px-3 py-2 font-medium">Tipo</th>
           <th className="px-3 py-2 text-right font-medium">Dias</th>
           <th className="px-3 py-2 font-medium">Clima</th>
           <th className="px-3 py-2"><span className="sr-only">Olhadas</span></th>
@@ -180,6 +184,7 @@ function LinhaTabela({
         <td className="px-3 py-2 font-medium text-stone-900">{pacote.produtoNome}</td>
         <td className="px-3 py-2 font-mono tabular-nums text-stone-700">{resumo.producao}</td>
         <td className="px-3 py-2 text-stone-700">{resumo.situacao}</td>
+        <td className="px-3 py-2 text-stone-700">{resumo.tipo}</td>
         <td className="px-3 py-2 text-right"><CelulaDias dias={resumo.dias} /></td>
         <td className="px-3 py-2"><TextoClima clima={resumo.clima} /></td>
         <td className="px-3 py-2">
@@ -197,7 +202,7 @@ function LinhaTabela({
       </tr>
       {aberto ? (
         <tr className="border-b border-stone-100">
-          <td colSpan={podeEditar ? 7 : 6} className="p-0">
+          <td colSpan={podeEditar ? 8 : 7} className="p-0">
             <ControleMofoHistoricoDetalhe pacote={pacote} fotos={fotos} />
           </td>
         </tr>
@@ -235,6 +240,7 @@ function CartaoHistorico({
           <span className="font-medium text-stone-900">{pacote.produtoNome}</span>
           <span className="font-mono text-sm tabular-nums text-stone-700">{resumo.producao}</span>
           <span className="text-sm text-stone-700">{resumo.situacao}</span>
+          {resumo.tipo ? <span className="text-sm text-stone-700">{resumo.tipo}</span> : null}
           <span className="text-sm text-stone-700">
             Dias <CelulaDias dias={resumo.dias} />
           </span>
@@ -253,6 +259,11 @@ function CartaoHistorico({
       {aberto ? <ControleMofoHistoricoDetalhe pacote={pacote} fotos={fotos} /> : null}
     </article>
   );
+}
+
+function rotuloTipo(pacote: PacoteTela): string | null {
+  if (pacote.situacao !== 'mofou' || !pacote.naoConformidadeTipo) return null;
+  return ROTULO_TIPO_NAO_CONFORMIDADE[pacote.naoConformidadeTipo];
 }
 
 function BotaoOlhadas({ aberto, onClick }: { aberto: boolean; onClick: () => void }) {

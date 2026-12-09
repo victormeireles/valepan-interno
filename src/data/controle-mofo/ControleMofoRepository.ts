@@ -203,6 +203,8 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
     dataMofo: string;
     observacao: string | null;
     fotoPath: string | null;
+    tipo: 'mofo' | 'aspecto_visual' | 'outro';
+    local: 'em_cima' | 'lateral' | 'embaixo' | 'dentro' | null;
   }): Promise<void> {
     const { data, error } = await this.db
       .from(PACOTES)
@@ -211,6 +213,8 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
         data_mofo: entrada.dataMofo,
         observacao_mofo: entrada.observacao,
         foto_mofo_path: entrada.fotoPath,
+        nao_conformidade_tipo: entrada.tipo,
+        mofo_local: entrada.local,
       })
       .eq('id', entrada.id)
       .select('id');

@@ -35,7 +35,7 @@ export default function ControleMofoPageClient({ tela }: { tela: ControleMofoTel
       <Toolbar
         title={
           <>
-            Controle de mofo
+            Controle de lotes
             <span className="mt-1 block text-sm font-normal tracking-normal text-stone-600">
               {controleMofoApresentacao.textoDia(tela.hoje)}
             </span>

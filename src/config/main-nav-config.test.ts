@@ -229,12 +229,12 @@ describe('MAIN_NAV_ENTRIES', () => {
     expect(groupHrefs('planejamento')).toEqual([
       '/ordens-producao',
       '/reclamacoes',
-      '/controle-mofo',
+      '/controle-lotes',
     ]);
     expect(linkChildren(groupById('planejamento'))[2]).toMatchObject({
-      href: '/controle-mofo',
-      label: 'Mofo',
-      icon: 'science',
+      href: '/controle-lotes',
+      label: 'Lotes',
+      icon: 'inventory_2',
       moduloId: 'interno_controle_mofo',
     });
     expect(groupHrefs('paineis')).toEqual([

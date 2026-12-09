@@ -9,7 +9,7 @@ import { sessionUsuarioIdResolver } from '@/lib/auth/session-usuario-id-resolver
 import { ControleMofoFotoStorage } from '@/lib/services/controle-mofo-foto-storage';
 import { ControleMofoRegistro } from '@/lib/services/controle-mofo-registro';
 
-const PAGINA = '/controle-mofo';
+const PAGINA = '/controle-lotes';
 const PAGINA_CLIMA = '/config/operacao';
 const MOTIVOS = ['nao_localizado', 'parou_de_acompanhar'] as const;
 
@@ -163,6 +163,8 @@ export async function mofarPacote(
       dataMofo: texto(formData, 'dataMofo'),
       observacao: textoOpcional(formData, 'observacao'),
       foto: await lerFoto(formData),
+      tipo: texto(formData, 'tipo'),
+      local: textoOpcional(formData, 'local'),
       usuarioId: await exigirUsuario(),
       agora: new Date(),
     });
@@ -170,7 +172,7 @@ export async function mofarPacote(
     return ok(null);
   } catch (error) {
     if (!registroConcluido) await uploadTracker.removeUploadedPhoto();
-    return { success: false, error: mapError(error, 'Erro ao registrar o mofo.') };
+    return { success: false, error: mapError(error, 'Erro ao registrar a não conformidade.') };
   }
 }
 

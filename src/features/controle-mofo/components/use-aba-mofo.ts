@@ -14,7 +14,7 @@ export function useAbaMofo(): { aba: AbaMofo; ir: (aba: AbaMofo) => void } {
     if (proxima === 'fila') next.delete('aba');
     else next.set('aba', proxima);
     const query = next.toString();
-    router.replace(query ? `/controle-mofo?${query}` : '/controle-mofo', { scroll: false });
+    router.replace(query ? `/controle-lotes?${query}` : '/controle-lotes', { scroll: false });
   };
 
   return { aba, ir };

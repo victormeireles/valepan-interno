@@ -2,6 +2,10 @@
 
 import type { TipoOlhada } from '@/domain/controle-mofo/controle-mofo-fila';
 import {
+  ROTULO_LOCAL_MOFO,
+  ROTULO_TIPO_NAO_CONFORMIDADE,
+} from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
+import {
   ROTULO_MOTIVO,
   ROTULO_TIPO_OLHADA,
   controleMofoApresentacao,
@@ -18,7 +22,7 @@ export function ControleMofoHistoricoDetalhe({ pacote, fotos }: Props) {
     pacote.fotoLancamentoPath
       ? { path: pacote.fotoLancamentoPath, rotulo: 'Foto do lançamento' }
       : null,
-    pacote.fotoMofoPath ? { path: pacote.fotoMofoPath, rotulo: 'Foto do mofo' } : null,
+    pacote.fotoMofoPath ? { path: pacote.fotoMofoPath, rotulo: 'Foto da não conformidade' } : null,
   ].filter((foto): foto is { path: string; rotulo: string } => foto != null);
 
   return (
@@ -39,6 +43,7 @@ export function ControleMofoHistoricoDetalhe({ pacote, fotos }: Props) {
           ))
         )}
       </ul>
+      <Classificacao pacote={pacote} />
       {pacote.encerramentoMotivo ? (
         <p className="text-sm text-stone-700">Motivo: {ROTULO_MOTIVO[pacote.encerramentoMotivo]}</p>
       ) : null}
@@ -50,6 +55,18 @@ export function ControleMofoHistoricoDetalhe({ pacote, fotos }: Props) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+function Classificacao({ pacote }: { pacote: PacoteTela }) {
+  if (!pacote.naoConformidadeTipo) return null;
+  const tipo = ROTULO_TIPO_NAO_CONFORMIDADE[pacote.naoConformidadeTipo];
+  const local = pacote.mofoLocal ? ROTULO_LOCAL_MOFO[pacote.mofoLocal] : null;
+  return (
+    <p className="text-sm text-stone-700">
+      {tipo}
+      {local ? ` · ${local}` : ''}
+    </p>
   );
 }
 
@@ -78,7 +95,14 @@ function FotoAssinada({ path, url, rotulo }: { path: string; url: string | undef
     >
       {/* URL assinada e temporária; next/image exigiria o host do storage. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt={rotulo} className="h-28 w-full object-cover" />
+      <img
+        src={url}
+        alt={rotulo}
+        loading="lazy"
+        decoding="async"
+        fetchPriority="low"
+        className="h-28 w-full object-cover"
+      />
       <span className="block px-2 py-1 text-xs text-stone-600">{rotulo}</span>
     </a>
   );

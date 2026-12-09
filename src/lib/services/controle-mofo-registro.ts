@@ -5,6 +5,11 @@ import {
   type CortesClima,
 } from '../../domain/controle-mofo/controle-mofo-clima-rotulo';
 import { ControleMofoDurabilidade } from '../../domain/controle-mofo/controle-mofo-durabilidade';
+import {
+  ControleMofoNaoConformidade,
+  type LocalMofo,
+  type TipoNaoConformidade,
+} from '../../domain/controle-mofo/controle-mofo-nao-conformidade';
 
 type TipoOlhada = 'lancamento' | 'conforme' | 'mofo' | 'encerramento';
 type SituacaoPacote = 'em_observacao' | 'mofou' | 'encerrado';
@@ -63,6 +68,8 @@ export interface ControleMofoRepositorio {
     dataMofo: string;
     observacao: string | null;
     fotoPath: string | null;
+    tipo: TipoNaoConformidade;
+    local: LocalMofo | null;
   }): Promise<void>;
   marcarEncerrado(entrada: {
     id: string;
@@ -100,6 +107,8 @@ interface MofoEntrada extends OlhadaEntrada {
   dataMofo: string;
   observacao: string | null;
   foto: Uint8Array | null;
+  tipo: string;
+  local: string | null;
 }
 
 interface EncerramentoEntrada extends OlhadaEntrada {
@@ -117,6 +126,7 @@ interface ClimaEntrada {
 
 export class ControleMofoRegistro {
   private readonly durabilidade = new ControleMofoDurabilidade();
+  private readonly naoConformidade = new ControleMofoNaoConformidade();
   private readonly calendario = new ControleMofoCalendario();
   private readonly climaRotulo = new ControleMofoClimaRotulo();
 
@@ -151,6 +161,7 @@ export class ControleMofoRegistro {
 
   async mofar(entrada: MofoEntrada): Promise<void> {
     const pacote = await this.exigirEmObservacao(entrada.pacoteId);
+    const classificacao = this.naoConformidade.interpretar(entrada.tipo, entrada.local);
     const hoje = this.calendario.dia(entrada.agora);
     this.exigirValido(
       this.durabilidade.validarMofo(entrada.dataMofo, pacote.dataProducao, hoje),
@@ -161,6 +172,8 @@ export class ControleMofoRegistro {
       dataMofo: entrada.dataMofo,
       observacao: entrada.observacao,
       fotoPath,
+      tipo: classificacao.tipo,
+      local: classificacao.local,
     });
     await this.registrarOlhada(entrada.pacoteId, entrada.usuarioId, entrada.agora, 'mofo');
   }

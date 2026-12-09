@@ -14,7 +14,7 @@ describe('ControleMofoClimaEmail', () => {
     expect(send).toHaveBeenCalledWith({
       from: 'victor@valepan.com',
       to: 'victor@valepan.com',
-      subject: 'Controle de mofo — clima de Resende não atualizou',
+      subject: 'Controle de lotes — clima de Resende não atualizou',
       text: 'O crawler do clima falhou. A URL testada não funcionou:\nhttps://www.tempo10.com/south-america/brazil/rio-de-janeiro/resende/past',
     });
   });

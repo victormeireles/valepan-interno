@@ -73,7 +73,7 @@ export function ControleMofoPacoteCard({
             Conforme
           </Button>
           <Button size="lg" className={ANEL_FOCO} variant="danger" icon="warning" disabled={conferindo} onClick={onMofo}>
-            Mofou
+            Não conforme
           </Button>
           <Button size="lg" className={ANEL_FOCO} variant="secondary" icon="block" disabled={conferindo} onClick={onEncerrar}>
             Encerrar
@@ -106,7 +106,14 @@ function Miniatura({ pacote, fotoUrl }: { pacote: PacoteTela; fotoUrl: string | 
     >
       {/* URL assinada e temporária; next/image exigiria o host do storage. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={fotoUrl} alt={`Lançamento de ${pacote.produtoNome}`} className="h-full w-full object-cover" />
+      <img
+        src={fotoUrl}
+        alt={`Lançamento de ${pacote.produtoNome}`}
+        loading="lazy"
+        decoding="async"
+        fetchPriority="low"
+        className="h-full w-full object-cover"
+      />
     </a>
   );
 }

@@ -52,7 +52,14 @@ class Memoria implements ControleMofoRepositorio {
     this.pacotes = this.pacotes.filter((item) => item.id !== id);
     this.olhadas = this.olhadas.filter((item) => item.pacoteId !== id);
   }
-  async marcarMofo(entrada: { id: string; dataMofo: string; observacao: string | null; fotoPath: string | null }) {
+  async marcarMofo(entrada: {
+    id: string;
+    dataMofo: string;
+    observacao: string | null;
+    fotoPath: string | null;
+    tipo: 'mofo' | 'aspecto_visual' | 'outro';
+    local: 'em_cima' | 'lateral' | 'embaixo' | 'dentro' | null;
+  }) {
     Object.assign(this.pacotes.find((item) => item.id === entrada.id)!, {
       ...entrada,
       situacao: 'mofou',
@@ -111,10 +118,14 @@ describe('ControleMofoRegistro', () => {
     const outro = await registro.lancar({
       produtoId: 'prod', dataProducao: '2026-11-13', observacao: null, foto: null, usuarioId: 'u', agora,
     });
-    await registro.mofar({ pacoteId: id, dataMofo: '2026-11-30', observacao: null, foto: null, usuarioId: 'u', agora });
-    expect(repo.pacotes[0]).toMatchObject({ dataMofo: '2026-11-30', situacao: 'mofou' });
+    await registro.mofar({
+      pacoteId: id, dataMofo: '2026-11-30', observacao: null, foto: null, tipo: 'mofo', local: 'em_cima', usuarioId: 'u', agora,
+    });
+    expect(repo.pacotes[0]).toMatchObject({
+      dataMofo: '2026-11-30', situacao: 'mofou', tipo: 'mofo', local: 'em_cima',
+    });
     await expect(registro.mofar({
-      pacoteId: outro, dataMofo: '2026-11-30', observacao: null, foto: new Uint8Array(4194305), usuarioId: 'u', agora,
+      pacoteId: outro, dataMofo: '2026-11-30', observacao: null, foto: new Uint8Array(4194305), tipo: 'outro', local: null, usuarioId: 'u', agora,
     })).rejects.toThrow('Foto muito grande. Máximo de 4 MB.');
     expect(repo.pacotes[1]).toMatchObject({ situacao: 'em_observacao', dataMofo: null });
   });
@@ -210,7 +221,9 @@ describe('ControleMofoRegistro', () => {
     const id = await registro.lancar({
       produtoId: 'prod', dataProducao: '2026-11-13', observacao: null, foto: null, usuarioId: 'u', agora,
     });
-    await registro.mofar({ pacoteId: id, dataMofo: '2026-11-20', observacao: null, foto: null, usuarioId: 'u', agora });
+    await registro.mofar({
+      pacoteId: id, dataMofo: '2026-11-20', observacao: null, foto: null, tipo: 'aspecto_visual', local: null, usuarioId: 'u', agora,
+    });
     await expect(registro.editar({
       pacoteId: id,
       produtoId: 'prod',
@@ -251,6 +264,8 @@ describe('ControleMofoRegistro', () => {
       dataMofo: '2026-11-30',
       observacao: null,
       foto: new Uint8Array([2]),
+      tipo: 'mofo',
+      local: 'dentro',
       usuarioId: 'u',
       agora,
     });

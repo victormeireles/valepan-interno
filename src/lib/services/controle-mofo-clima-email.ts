@@ -1,6 +1,6 @@
 import { Resend } from 'resend';
 
-const ASSUNTO = 'Controle de mofo — clima de Resende não atualizou';
+const ASSUNTO = 'Controle de lotes — clima de Resende não atualizou';
 const PREFIXO = 'O crawler do clima falhou. A URL testada não funcionou:';
 
 export type MensagemClimaEmail = {

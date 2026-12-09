@@ -84,10 +84,10 @@ export const HUB_PLANEJAMENTO_ITEMS: HubNavItem[] = [
     moduloId: 'interno_reclamacoes',
   },
   {
-    href: '/controle-mofo',
-    title: 'Mofo',
-    description: 'Fila de pacotes e clima de Resende',
-    icon: 'science',
+    href: '/controle-lotes',
+    title: 'Lotes',
+    description: 'Fila de pacotes em observação',
+    icon: 'inventory_2',
     moduloId: 'interno_controle_mofo',
   },
 ];

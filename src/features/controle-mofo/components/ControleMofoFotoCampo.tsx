@@ -27,7 +27,7 @@ function fotoJpeg(file: File): boolean {
 export function ControleMofoFotoCampo({
   inputId,
   onChange,
-  dica = 'Opcional. JPG de até 4 MB.',
+  dica = 'Opcional. JPG de até 4 MB. A foto é reduzida ao salvar.',
 }: Props) {
   const [nome, setNome] = useState<string | null>(null);
   const dicaId = `${inputId}-dica`;

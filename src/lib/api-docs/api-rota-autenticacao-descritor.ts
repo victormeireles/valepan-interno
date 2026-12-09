@@ -17,7 +17,7 @@ const ROTULO_MODULO: Record<InternoModuloId, string> = {
   interno_insumos: 'Insumos',
   interno_estoque: 'Estoque',
   interno_reclamacoes: 'Reclamações',
-  interno_controle_mofo: 'Mofo',
+  interno_controle_mofo: 'Lotes',
   interno_pessoas: 'Pessoas',
   interno_config: 'Configuração',
   interno_manutencao: 'Manutenção',

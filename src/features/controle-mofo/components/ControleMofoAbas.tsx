@@ -10,7 +10,7 @@ const ABAS: { id: AbaMofo; rotulo: string }[] = [
 
 export function ControleMofoAbas({ aba, onChange }: { aba: AbaMofo; onChange: (aba: AbaMofo) => void }) {
   return (
-    <div role="tablist" aria-label="Controle de mofo" className="inline-flex gap-1 rounded-xl bg-stone-100 p-1">
+    <div role="tablist" aria-label="Controle de lotes" className="inline-flex gap-1 rounded-xl bg-stone-100 p-1">
       {ABAS.map((item) => (
         <button
           key={item.id}

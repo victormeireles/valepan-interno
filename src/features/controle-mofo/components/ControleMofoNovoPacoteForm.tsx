@@ -7,6 +7,7 @@ import { ControleMofoDataCampo } from './ControleMofoDataCampo';
 import { ControleMofoDurabilidade } from '@/domain/controle-mofo/controle-mofo-durabilidade';
 import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { AvisoMofo, ProdutoMofoOpcao } from '@/features/controle-mofo/controle-mofo-tipos';
+import { fotoMofoParaEnvio } from '@/features/controle-mofo/controle-mofo-foto-preparador';
 import { ControleMofoFotoCampo, fotoMofoInvalida } from './ControleMofoFotoCampo';
 import { ControleMofoProdutoBusca } from './ControleMofoProdutoBusca';
 import { useResultadoMofo } from './use-resultado-mofo';
@@ -49,7 +50,15 @@ export function ControleMofoNovoPacoteForm({ hoje, produtos, onAviso }: Props) {
     }
     setSalvando(true);
     setErro(null);
-    const resultado = await lancarPacoteMofo(montarNovo(produtoId, dataProducao, observacao, foto));
+    const preparada = await fotoMofoParaEnvio(foto);
+    if (!preparada.ok) {
+      setSalvando(false);
+      setErro(preparada.erro);
+      return;
+    }
+    const resultado = await lancarPacoteMofo(
+      montarNovo(produtoId, dataProducao, observacao, preparada.arquivo),
+    );
     setSalvando(false);
     if (!resultado.success) {
       setErro(resultado.error);

@@ -7,6 +7,7 @@ import { ControleMofoDurabilidade } from '@/domain/controle-mofo/controle-mofo-d
 import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { AvisoMofo, PacoteTela, ProdutoMofoOpcao } from '@/features/controle-mofo/controle-mofo-tipos';
 import { ControleMofoDataCampo } from './ControleMofoDataCampo';
+import { fotoMofoParaEnvio } from '@/features/controle-mofo/controle-mofo-foto-preparador';
 import { ControleMofoFotoCampo, fotoMofoInvalida } from './ControleMofoFotoCampo';
 import { ControleMofoProdutoBusca } from './ControleMofoProdutoBusca';
 import { useResultadoMofo } from './use-resultado-mofo';
@@ -46,8 +47,14 @@ export function ControleMofoEditarPacoteForm({
     }
     setSalvando(true);
     setErro(null);
+    const preparada = await fotoMofoParaEnvio(foto);
+    if (!preparada.ok) {
+      setSalvando(false);
+      setErro(preparada.erro);
+      return;
+    }
     const resultado = await editarPacoteMofo(
-      montarEdicao(pacote.id, produtoId, dataProducao, observacao, foto),
+      montarEdicao(pacote.id, produtoId, dataProducao, observacao, preparada.arquivo),
     );
     setSalvando(false);
     if (!resultado.success) {
@@ -79,7 +86,7 @@ export function ControleMofoEditarPacoteForm({
       </label>
       <ControleMofoFotoCampo
         inputId={`foto-editar-${pacote.id}`}
-        dica="Opcional. JPG de até 4 MB. Deixe vazio para manter a foto atual."
+        dica="Opcional. JPG de até 4 MB. A foto nova é reduzida ao salvar. Vazio mantém a atual."
         onChange={setFoto}
       />
       <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700" htmlFor={`obs-editar-${pacote.id}`}>

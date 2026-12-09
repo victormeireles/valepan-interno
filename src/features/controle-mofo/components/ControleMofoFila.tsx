@@ -84,7 +84,7 @@ function DialogosFila({
   return (
     <>
       {mofo ? (
-        <ControleMofoDialogo titulo="Mofou" onFechar={onFecharMofo}>
+        <ControleMofoDialogo titulo="Não conforme" onFechar={onFecharMofo}>
           <ControleMofoMofoForm pacote={mofo} hoje={hoje} onAviso={onAviso} onFechar={onFecharMofo} />
         </ControleMofoDialogo>
       ) : null}

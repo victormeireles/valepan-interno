@@ -1,23 +1,10 @@
-import { Suspense } from 'react';
-import ControleMofoPageClient from '@/features/controle-mofo/components/ControleMofoPageClient';
-import { ControleMofoTelaLoader } from '@/features/controle-mofo/montar-controle-mofo-tela';
-import { InternoAccessManager } from '@/lib/auth/interno-access-manager';
-import { requireInternoModulo } from '@/lib/auth/require-interno-modulo';
+import { redirect } from 'next/navigation';
 
-export const dynamic = 'force-dynamic';
+type Props = {
+  searchParams: Promise<{ aba?: string }>;
+};
 
-export const metadata = { title: 'Controle de mofo' };
-
-export default async function ControleMofoPage() {
-  const snap = await requireInternoModulo('interno_controle_mofo', 'ler');
-  const acesso = new InternoAccessManager();
-  const tela = await new ControleMofoTelaLoader().carregar({
-    podeEditar: acesso.temModulo(snap, 'interno_controle_mofo', 'editar'),
-  });
-
-  return (
-    <Suspense fallback={<p className="p-8 text-sm text-stone-500">Carregando…</p>}>
-      <ControleMofoPageClient tela={tela} />
-    </Suspense>
-  );
+export default async function ControleMofoRedirect({ searchParams }: Props) {
+  const { aba } = await searchParams;
+  redirect(aba === 'historico' ? '/controle-lotes?aba=historico' : '/controle-lotes');
 }

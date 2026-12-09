@@ -47,12 +47,13 @@ describe('ControleMofoApresentacao', () => {
 
   it('abre o histórico em mofou e encerrado', () => {
     const pacotes = [
-      { id: 'a', situacao: 'mofou' as const, produtoId: 'p1', dataProducao: '2026-12-01' },
-      { id: 'b', situacao: 'em_observacao' as const, produtoId: 'p1', dataProducao: '2026-12-01' },
-      { id: 'c', situacao: 'encerrado' as const, produtoId: 'p1', dataProducao: '2026-12-01' },
+      { id: 'a', situacao: 'mofou' as const, produtoId: 'p1', dataProducao: '2026-12-01', naoConformidadeTipo: 'mofo' as const },
+      { id: 'b', situacao: 'em_observacao' as const, produtoId: 'p1', dataProducao: '2026-12-01', naoConformidadeTipo: null },
+      { id: 'c', situacao: 'encerrado' as const, produtoId: 'p1', dataProducao: '2026-12-01', naoConformidadeTipo: null },
     ];
     const filtrados = tela.filtrarHistorico(pacotes, {
       situacao: 'fechados',
+      tipo: '',
       produtoId: '',
       de: '',
       ate: '',
@@ -62,16 +63,32 @@ describe('ControleMofoApresentacao', () => {
 
   it('filtra situação, produto e intervalo de produção', () => {
     const pacotes = [
-      { id: 'a', situacao: 'mofou' as const, produtoId: 'p1', dataProducao: '2026-12-01' },
-      { id: 'b', situacao: 'em_observacao' as const, produtoId: 'p2', dataProducao: '2026-12-03' },
+      { id: 'a', situacao: 'mofou' as const, produtoId: 'p1', dataProducao: '2026-12-01', naoConformidadeTipo: 'mofo' as const },
+      { id: 'b', situacao: 'em_observacao' as const, produtoId: 'p2', dataProducao: '2026-12-03', naoConformidadeTipo: null },
     ];
     const filtrados = tela.filtrarHistorico(pacotes, {
       situacao: 'mofou',
+      tipo: '',
       produtoId: 'p1',
       de: '2026-12-01',
       ate: '2026-12-02',
     });
     expect(filtrados.map((pacote) => pacote.id)).toEqual(['a']);
+  });
+
+  it('filtra o tipo de não conformidade', () => {
+    const pacotes = [
+      { id: 'a', situacao: 'mofou' as const, produtoId: 'p1', dataProducao: '2026-12-01', naoConformidadeTipo: 'mofo' as const },
+      { id: 'b', situacao: 'mofou' as const, produtoId: 'p1', dataProducao: '2026-12-01', naoConformidadeTipo: 'aspecto_visual' as const },
+    ];
+    const filtrados = tela.filtrarHistorico(pacotes, {
+      situacao: 'mofou',
+      tipo: 'aspecto_visual',
+      produtoId: '',
+      de: '',
+      ate: '',
+    });
+    expect(filtrados.map((pacote) => pacote.id)).toEqual(['b']);
   });
 });
 
