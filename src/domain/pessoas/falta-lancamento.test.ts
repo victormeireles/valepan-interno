@@ -31,6 +31,15 @@ describe('FaltaLancamento', () => {
     expect(() => lancamento.periodo('2026-01-01', '2026-03-04')).toThrow(/62/);
   });
 
+  it('não oferece sábado a partir de dezembro de 2026', () => {
+    expect(lancamento.periodo('2026-12-04', '2026-12-07')).toEqual([
+      '2026-12-04',
+      '2026-12-06',
+      '2026-12-07',
+    ]);
+    expect(() => lancamento.normalizar(['2026-12-05'])).toThrow(/Sábado não conta/);
+  });
+
   it('recusa período invertido', () => {
     expect(() => lancamento.periodo('2026-06-18', '2026-06-16')).toThrow(/inválido/);
   });

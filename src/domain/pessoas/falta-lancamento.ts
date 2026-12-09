@@ -1,4 +1,5 @@
 import { addCalendarDaysISO, formatISODateBr } from '@/lib/utils/date-utils';
+import { CalendarioDiaUtil } from './calendario-dia-util';
 
 export type ClassificacaoFalta = 'pendente' | 'justificada' | 'injustificada' | 'suspensao';
 
@@ -19,6 +20,8 @@ const ISO_DATA = /^(\d{4})-(\d{2})-(\d{2})$/;
 export class FaltaLancamento {
   static readonly limiteDias = 62;
 
+  constructor(private readonly diasUteis = new CalendarioDiaUtil()) {}
+
   validar(falta: FaltaLinha, datasOcupadas: string[]): FaltaLinha {
     if (!this.calendario(falta.data)) throw new Error('Informe a data da falta.');
     if (datasOcupadas.includes(falta.data)) throw new Error('Já existe falta ativa nessa data.');
@@ -31,11 +34,13 @@ export class FaltaLancamento {
     }
     const datas: string[] = [];
     let cursor = inicio;
+    let passos = 0;
     while (cursor <= fim) {
-      if (datas.length === FaltaLancamento.limiteDias) {
+      if (passos === FaltaLancamento.limiteDias) {
         throw new Error(`O período pode ter no máximo ${FaltaLancamento.limiteDias} dias.`);
       }
-      datas.push(cursor);
+      if (this.diasUteis.contaComoFalta(cursor)) datas.push(cursor);
+      passos += 1;
       cursor = addCalendarDaysISO(cursor, 1);
     }
     return datas;
@@ -48,7 +53,9 @@ export class FaltaLancamento {
       throw new Error(`O período pode ter no máximo ${FaltaLancamento.limiteDias} dias.`);
     }
     if (unicas.some((data) => !this.calendario(data))) throw new Error('Informe a data da falta.');
-    return unicas;
+    const contaveis = unicas.filter((data) => this.diasUteis.contaComoFalta(data));
+    if (contaveis.length === 0) throw new Error(this.diasUteis.recadoSabado());
+    return contaveis;
   }
 
   separar(pedidas: string[], ocupadas: string[]): FaltaSeparada {

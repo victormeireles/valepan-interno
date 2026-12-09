@@ -13,6 +13,7 @@ import { Toast } from '@/components/ui/Toast';
 import { Toolbar } from '@/components/ui/Toolbar';
 import { Card } from '@/components/ui/Card';
 import { FaltaAgrupamento, type FaltaPessoaLinha } from '@/domain/pessoas/falta-agrupamento';
+import { FaltaPeriodoCalculo } from '@/domain/pessoas/falta-periodo';
 import type { SituacaoDocumento } from '@/domain/pessoas/falta-documento-fila';
 import { FaltaResumoCalculo } from '@/domain/pessoas/falta-resumo';
 import {
@@ -303,7 +304,7 @@ export function FaltasLista({ itens, anterior, pessoas, quadro, hoje, inicio, fi
           faltas={abertas}
           onFechar={() => setPessoaCodigo(null)}
           onAviso={(texto, ok) => setAviso({ texto, ok })}
-          onMudou={() => router.refresh()}
+          onMudou={(datas) => atualizarLista(router, inicio, fim, datas)}
         />
       ) : null}
       {aviso ? (
@@ -360,6 +361,20 @@ function tomSituacao(pessoa: FaltaPessoaLinha): BadgeTone {
 
 function marcaSituacao(pessoa: FaltaPessoaLinha) {
   return new SituacaoColaboradorRotulo().exibir(pessoa.situacao, pessoa.avisoAtivo, pessoa.afastamento);
+}
+
+function atualizarLista(
+  router: { push: (href: string) => void; refresh: () => void },
+  inicio: string,
+  fim: string,
+  datas?: string[],
+): void {
+  const coberto = new FaltaPeriodoCalculo().cobrir({ inicio, fim }, datas ?? []);
+  if (coberto.inicio === inicio && coberto.fim === fim) {
+    router.refresh();
+    return;
+  }
+  aplicarPeriodo(router, coberto.inicio, coberto.fim);
 }
 
 function aplicarPeriodo(router: { push: (href: string) => void }, inicio: string, fim: string): void {

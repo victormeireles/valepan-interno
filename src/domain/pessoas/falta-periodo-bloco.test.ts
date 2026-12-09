@@ -44,14 +44,27 @@ describe('FaltaPeriodoBloco', () => {
     expect(resultado.map((bloco) => bloco.chave)).toEqual(['b', 'a']);
   });
 
+  it('ignora o sábado a partir de dezembro e junta sexta com segunda', () => {
+    const resultado = blocos.montar([
+      dia('sex', '2026-12-04', 'suspensao'),
+      dia('sab', '2026-12-05', 'suspensao'),
+      dia('seg', '2026-12-07', 'suspensao'),
+    ]);
+
+    expect(resultado.map((bloco) => bloco.rotulo)).toEqual(['04–07/12/2026']);
+    expect(resultado[0]?.dias.map((item) => item.id)).toEqual(['sex', 'seg']);
+  });
+
   it('mostra o ano nas duas pontas quando o período cruza o ano', () => {
     const resultado = blocos.montar([
       dia('a', '2026-12-31', 'advertencia'),
       dia('b', '2027-01-01', 'advertencia'),
-      dia('c', '2027-01-02', 'advertencia'),
+      dia('sab', '2027-01-02', 'advertencia'),
+      dia('c', '2027-01-04', 'advertencia'),
     ]);
 
-    expect(resultado[0]?.rotulo).toBe('31/12/2026–02/01/2027');
+    expect(resultado[0]?.rotulo).toBe('31/12/2026–04/01/2027');
+    expect(resultado[0]?.dias.map((item) => item.id)).toEqual(['a', 'b', 'c']);
   });
 });
 

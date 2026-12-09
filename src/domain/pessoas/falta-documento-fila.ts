@@ -60,6 +60,7 @@ export class FaltaDocumentoFila {
     for (const falta of faltas) {
       const data = extractCalendarDate(falta.data);
       if (falta.cancelada || falta.situacao !== 'ativo' || !falta.codigo || !data) continue;
+      if (!this.calendario.contaComoFalta(data)) continue;
       const dias = pessoas.get(falta.codigo) ?? new Map<string, DiaFalta>();
       this.incluir(dias, falta, data);
       pessoas.set(falta.codigo, dias);

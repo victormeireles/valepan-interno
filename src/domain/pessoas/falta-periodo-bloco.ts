@@ -34,7 +34,7 @@ export class FaltaPeriodoBloco {
   private normalizar(dias: FaltaDiaBloco[]): FaltaDiaBloco[] {
     return dias
       .map((dia) => ({ ...dia, data: extractCalendarDate(dia.data) }))
-      .filter((dia) => dia.data)
+      .filter((dia) => dia.data && this.calendario.contaComoFalta(dia.data))
       .sort((esquerda, direita) => esquerda.data.localeCompare(direita.data) || esquerda.id.localeCompare(direita.id));
   }
 

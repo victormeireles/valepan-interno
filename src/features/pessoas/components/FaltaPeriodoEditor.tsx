@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -8,6 +8,7 @@ import { FaltaCampos } from '@/domain/pessoas/falta-campos';
 import type { ClassificacaoFalta } from '@/domain/pessoas/falta-lancamento';
 import type { FaltaBloco } from '@/domain/pessoas/falta-periodo-bloco';
 import FaltaAnexoCampo from './FaltaAnexoCampo';
+import { FaltaPeriodoDatas, type SelecaoPeriodoFalta } from './FaltaPeriodoDatas';
 import { CLASSIFICACOES, MEDIDAS } from './falta-opcoes';
 
 const campos = new FaltaCampos();
@@ -19,7 +20,7 @@ type Props = {
   anexoLiberado: boolean;
   anexoNoUltimo: boolean;
   onMudou: () => void;
-  onSalvar: (ids: string[], form: FormData) => void;
+  onSalvar: (ids: string[], form: FormData, datas: string[]) => void;
   onCancelar: (form: FormData) => void;
   onPedirCancelamento: () => void;
   onDesistir: () => void;
@@ -38,10 +39,14 @@ export function FaltaPeriodoEditor({
   onDesistir,
 }: Props) {
   const referencia = bloco.dias[bloco.dias.length - 1];
+  const datasAtuais = bloco.dias.map((dia) => dia.data);
   const [classificacao, setClassificacao] = useState(referencia?.classificacao ?? 'pendente');
+  const [selecao, setSelecao] = useState<SelecaoPeriodoFalta>({ datas: datasAtuais, erro: '' });
+  const aoMudarPeriodo = useCallback((proxima: SelecaoPeriodoFalta) => setSelecao(proxima), []);
   const original = classificacao === referencia?.classificacao;
   const ids = bloco.dias.map((dia) => dia.id);
   const varios = bloco.dias.length > 1;
+  const periodoInvalido = Boolean(selecao.erro) || selecao.datas.length === 0;
 
   return (
     <article className="rounded-xl border border-stone-200 p-3">
@@ -50,9 +55,20 @@ export function FaltaPeriodoEditor({
         {varios ? <span className="ml-2 text-stone-400">{bloco.dias.length.toLocaleString('pt-BR')} dias</span> : null}
       </p>
       {varios ? (
-        <p className="mb-2 text-xs text-stone-500">Salvar e remover valem para todos os dias do período.</p>
+        <p className="mb-2 text-xs text-stone-500">Salvar aplica os dias marcados. Remover cancela o período lançado.</p>
       ) : null}
-      <form className="flex flex-col gap-2" action={(form) => onSalvar(ids, form)}>
+      <form
+        className="flex flex-col gap-2"
+        action={(form) => {
+          if (periodoInvalido) return;
+          onSalvar(ids, form, selecao.datas);
+        }}
+      >
+        <FaltaPeriodoDatas
+          datasAtuais={datasAtuais}
+          rotuloId={`periodo-${bloco.dias[0]?.id ?? 'falta'}`}
+          onChange={aoMudarPeriodo}
+        />
         <Select
           name="classificacao"
           label="Classificação"
@@ -84,7 +100,7 @@ export function FaltaPeriodoEditor({
           onMudou={onMudou}
         />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Button type="submit" size="lg" fullWidth disabled={pendente}>
+          <Button type="submit" size="lg" fullWidth disabled={pendente || periodoInvalido}>
             Salvar
           </Button>
           <Button type="button" size="lg" variant="secondary" fullWidth onClick={onPedirCancelamento}>

@@ -1,9 +1,11 @@
 'use server';
 
+import { CalendarioDiaUtil } from '@/domain/pessoas/calendario-dia-util';
 import { ColaboradorCsv } from '@/domain/pessoas/colaborador-csv';
 import type { Regime } from '@/domain/pessoas/regime-cadastro';
 import { requireInternoModulo } from '@/lib/auth/require-interno-modulo';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
+import { extractCalendarDate } from '@/lib/utils/date-utils';
 
 export type PainelPessoas = {
   ativos: number;
@@ -24,7 +26,7 @@ export async function painelPessoas(inicio: string, fim: string): Promise<Painel
     client.from('pessoas_avisos' as never).select('id', { count: 'exact', head: true }).eq('situacao', 'ativo'),
     client.from('pessoas_posicoes' as never).select('id', { count: 'exact', head: true }).eq('ativa', true),
     client.from('pessoas_alocacoes' as never).select('id', { count: 'exact', head: true }).is('fim', null).not('posicao_id', 'is', null),
-    client.from('pessoas_faltas' as never).select('id', { count: 'exact', head: true }).gte('data', inicio).lte('data', fim).is('cancelada_em', null),
+    client.from('pessoas_faltas' as never).select('data').gte('data', inicio).lte('data', fim).is('cancelada_em', null),
   ]);
   const erro = [ativos, afastados, admissoes, avisos, posicoes, ocupadas, faltas].find((item) => item.error);
   if (erro?.error) throw new Error(erro.error.message);
@@ -34,7 +36,7 @@ export async function painelPessoas(inicio: string, fim: string): Promise<Painel
     admissoes: admissoes.count ?? 0,
     avisos: avisos.count ?? 0,
     livres: (posicoes.count ?? 0) - (ocupadas.count ?? 0),
-    faltas: faltas.count ?? 0,
+    faltas: contarFaltas(faltas.data),
   };
 }
 
@@ -56,6 +58,13 @@ export async function exportarColaboradoresCsv(): Promise<string> {
     razaoSocial: row.razao_social,
   }));
   return new ColaboradorCsv().gerar(linhas);
+}
+
+function contarFaltas(linhas: unknown): number {
+  const calendario = new CalendarioDiaUtil();
+  return ((linhas ?? []) as { data: string }[])
+    .filter((linha) => calendario.contaComoFalta(extractCalendarDate(linha.data)))
+    .length;
 }
 
 type LinhaExportacao = {

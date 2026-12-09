@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { CalendarioDiaUtil } from '@/domain/pessoas/calendario-dia-util';
 import { FaltaLancamento } from '@/domain/pessoas/falta-lancamento';
 
 const lancamento = new FaltaLancamento();
+const calendario = new CalendarioDiaUtil();
 
 export function useFaltaPeriodo(onDatas: (datas: string[]) => void) {
   const [inicio, setInicio] = useState('');
@@ -19,7 +21,7 @@ export function useFaltaPeriodo(onDatas: (datas: string[]) => void) {
 
   useEffect(() => {
     if (!periodo) {
-      onDatas(inicio ? [inicio] : []);
+      onDatas(inicio && calendario.contaComoFalta(inicio) ? [inicio] : []);
       return;
     }
     onDatas(erro ? [] : marcados);
@@ -62,7 +64,7 @@ function aplicarPeriodo(
   if (!periodo || !inicio || !fim) {
     setDias([]);
     setMarcados([]);
-    setErro('');
+    setErro(inicio && !periodo && !calendario.contaComoFalta(inicio) ? calendario.recadoSabado() : '');
     return;
   }
   try {

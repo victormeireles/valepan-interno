@@ -93,7 +93,7 @@ function CamposTurno({ nome, vagas, ocupadas, onNome, onVagas }: {
 function BarraSemana({ onRepetir }: { onRepetir: () => void }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      <p className="text-sm text-stone-600">Segunda a sábado. Se o fim for antes do início, o turno segue no dia seguinte.</p>
+      <p className="text-sm text-stone-600">Segunda a sexta. Sábado não trabalha. Se o fim for antes do início, o turno segue no dia seguinte.</p>
       <Button type="button" variant="secondary" size="lg" fullWidth className="sm:w-auto" onClick={onRepetir}>
         Repetir segunda até sexta
       </Button>
@@ -103,8 +103,8 @@ function BarraSemana({ onRepetir }: { onRepetir: () => void }) {
 
 function GradeDias({ dias, onChange }: { dias: HorarioDiaQuadro[]; onChange: (dias: HorarioDiaQuadro[]) => void }) {
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      {dias.map((dia) => (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      {dias.filter((dia) => dia.dia !== 6).map((dia) => (
         <QuadroHorarioDia
           key={dia.dia}
           dia={dia}

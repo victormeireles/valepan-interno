@@ -30,6 +30,7 @@ export function FaltaDataCampo({ onDatas }: Props) {
         type="date"
         required
         value={campo.inicio}
+        error={campo.periodo ? undefined : campo.erro}
         onChange={(event) => campo.setInicio(event.target.value)}
       />
       {campo.periodo ? (

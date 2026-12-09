@@ -12,7 +12,9 @@ export class FaltaDatasRotulo {
   }
 
   private agrupar(datas: string[]): string[][] {
-    const unicas = [...new Set(datas.map((data) => data.slice(0, 10)).filter(Boolean))].sort();
+    const unicas = [...new Set(datas.map((data) => data.slice(0, 10)).filter(Boolean))]
+      .filter((data) => this.calendario.contaComoFalta(data))
+      .sort();
     const grupos: string[][] = [];
     for (const data of unicas) {
       const atual = grupos[grupos.length - 1];

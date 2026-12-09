@@ -8,9 +8,16 @@ type Props = {
   marcados: string[];
   onToggle: (data: string) => void;
   onMarcarTodos: () => void;
+  rotuloId?: string;
 };
 
-export function FaltaDiasMarca({ dias, marcados, onToggle, onMarcarTodos }: Props) {
+export function FaltaDiasMarca({
+  dias,
+  marcados,
+  onToggle,
+  onMarcarTodos,
+  rotuloId = 'falta-dias-rotulo',
+}: Props) {
   const escolhidos = marcados.length;
   const total = dias.length;
   const legenda = escolhidos === total
@@ -20,14 +27,14 @@ export function FaltaDiasMarca({ dias, marcados, onToggle, onMarcarTodos }: Prop
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
-        <p id="falta-dias-rotulo" aria-live="polite" className="min-w-0 font-mono text-sm font-medium tabular-nums text-stone-700">
+        <p id={rotuloId} aria-live="polite" className="min-w-0 font-mono text-sm font-medium tabular-nums text-stone-700">
           {legenda}
         </p>
         {escolhidos < total ? (
           <Button type="button" variant="ghost" size="lg" onClick={onMarcarTodos}>Marcar todos</Button>
         ) : null}
       </div>
-      <ul aria-labelledby="falta-dias-rotulo" className="max-h-60 overflow-y-auto rounded-xl border border-stone-200">
+      <ul aria-labelledby={rotuloId} className="max-h-60 overflow-y-auto rounded-xl border border-stone-200">
         {dias.map((dia) => (
           <li key={dia} className="border-b border-stone-100 last:border-b-0">
             <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3">

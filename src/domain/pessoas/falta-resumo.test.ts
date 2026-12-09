@@ -9,6 +9,16 @@ describe('FaltaPeriodoCalculo', () => {
     expect(atual).toEqual({ inicio: '2026-09-01', fim: '2026-09-24' });
     expect(calc.mesAnterior(atual)).toEqual({ inicio: '2026-08-01', fim: '2026-08-24' });
   });
+
+  it('alarga o filtro para caber o período esticado', () => {
+    const calc = new FaltaPeriodoCalculo();
+    const filtro = { inicio: '2026-12-01', fim: '2026-12-08' };
+    expect(calc.cobrir(filtro, ['2026-11-30', '2026-12-10'])).toEqual({
+      inicio: '2026-11-30',
+      fim: '2026-12-10',
+    });
+    expect(calc.cobrir(filtro, ['2026-12-03'])).toEqual(filtro);
+  });
 });
 
 describe('FaltaResumoCalculo', () => {

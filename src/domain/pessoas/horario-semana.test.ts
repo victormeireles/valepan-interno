@@ -27,6 +27,23 @@ describe('HorarioSemana', () => {
     expect(semana.resumir(dias)).toEqual(['Seg 08:00–17:00']);
   });
 
+  it('não resume o sábado sem horário', () => {
+    expect(semana.resumir(semana.padrao())).toEqual(['Seg–Sex 08:00–17:00']);
+  });
+
+  it('zera o horário de sábado ao normalizar', () => {
+    const dias = semana.normalizar(
+      semana.padrao().map((dia) => (
+        dia.dia === 6 ? { ...dia, inicio: '08:00', fim: '12:00', situacao: 'definido' as const } : dia
+      )),
+    );
+    expect(dias.find((dia) => dia.dia === 6)).toMatchObject({
+      situacao: 'nao_trabalha',
+      inicio: null,
+      fim: null,
+    });
+  });
+
   it('recusa dia de trabalho sem horário', () => {
     const dias = semana.padrao().map((dia) => (dia.dia === 1 ? { ...dia, inicio: null } : dia));
     expect(semana.validar(dias)).toBe('Seg precisa de início e fim.');

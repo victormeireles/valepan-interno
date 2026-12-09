@@ -43,7 +43,7 @@ export class FaltaPeriodoMarca {
     const porData = new Map<string, DiaMarcado>();
     for (const dia of dias) {
       const data = dia.data.slice(0, 10);
-      if (!data) continue;
+      if (!data || !this.calendario.contaComoFalta(data)) continue;
       porData.set(data, this.juntar(porData.get(data), dia, data));
     }
     return [...porData.values()].sort((esquerda, direita) => esquerda.data.localeCompare(direita.data));

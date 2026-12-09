@@ -5,7 +5,8 @@ const ROTULO = ['', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 export class HorarioSemana {
   resumir(dias: HorarioDiaQuadro[]): string[] {
     const grupos: { inicio: number; fim: number; texto: string }[] = [];
-    for (const dia of [...dias].sort((a, b) => a.dia - b.dia)) {
+    const visiveis = dias.filter((dia) => !(dia.dia === 6 && dia.situacao !== 'definido'));
+    for (const dia of [...visiveis].sort((a, b) => a.dia - b.dia)) {
       const texto = this.assinatura(dia);
       const ultimo = grupos.at(-1);
       if (ultimo && ultimo.texto === texto && ultimo.fim + 1 === dia.dia) ultimo.fim = dia.dia;
@@ -26,7 +27,7 @@ export class HorarioSemana {
   }
 
   normalizar(dias: HorarioDiaQuadro[]): HorarioDiaQuadro[] {
-    return dias.map((dia) => this.dia(dia));
+    return dias.map((dia) => this.dia(dia.dia === 6 ? this.semHorario(dia) : dia));
   }
 
   padrao(): HorarioDiaQuadro[] {
@@ -37,6 +38,10 @@ export class HorarioSemana {
       terminaDiaSeguinte: false,
       situacao: dia === 6 ? 'nao_trabalha' : 'definido',
     }));
+  }
+
+  private semHorario(dia: HorarioDiaQuadro): HorarioDiaQuadro {
+    return { ...dia, inicio: null, fim: null, terminaDiaSeguinte: false, situacao: 'nao_trabalha' };
   }
 
   private dia(entrada: HorarioDiaQuadro): HorarioDiaQuadro {

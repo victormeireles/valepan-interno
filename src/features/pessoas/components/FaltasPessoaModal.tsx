@@ -15,7 +15,7 @@ type Props = {
   faltas: FaltaListaItem[];
   onFechar: () => void;
   onAviso: (texto: string, ok: boolean) => void;
-  onMudou: () => void;
+  onMudou: (datas?: string[]) => void;
 };
 
 export function FaltasPessoaModal({ nome, codigo, faltas, onFechar, onAviso, onMudou }: Props) {
@@ -37,16 +37,17 @@ export function FaltasPessoaModal({ nome, codigo, faltas, onFechar, onAviso, onM
     };
   }, [onFechar]);
 
-  async function salvar(ids: string[], form: FormData) {
+  async function salvar(ids: string[], form: FormData, datas: string[]) {
     setPendente(true);
     const resultado = await editarFalta(ids, {
       classificacao: String(form.get('classificacao') ?? ''),
       justificativa: String(form.get('justificativa') ?? ''),
       medida: String(form.get('medida') ?? ''),
+      datas,
     });
     setPendente(false);
     onAviso(resultado.mensagem, resultado.ok);
-    if (resultado.ok) onMudou();
+    if (resultado.ok) onMudou(datas);
   }
 
   async function cancelar(ids: string[], form: FormData) {

@@ -1,9 +1,21 @@
 import { addCalendarDaysISO } from '@/lib/utils/date-utils';
 
-/** Segunda a sábado. Domingo não é dia de trabalho. */
+/** Domingo não trabalha. A partir de 01/12/2026, sábado também não. */
 export class CalendarioDiaUtil {
+  static readonly semSabadoDesde = '2026-12-01';
+
   ehUtil(iso: string): boolean {
-    return this.diaSemana(iso) !== 0;
+    const semana = this.diaSemana(iso);
+    if (semana === 0) return false;
+    return this.contaComoFalta(iso);
+  }
+
+  contaComoFalta(iso: string): boolean {
+    return this.diaSemana(iso) !== 6 || iso < CalendarioDiaUtil.semSabadoDesde;
+  }
+
+  recadoSabado(): string {
+    return 'Sábado não conta como falta a partir de 01/12/2026.';
   }
 
   proximoUtil(iso: string): string {

@@ -1,6 +1,7 @@
 'use server';
 
 import { AfastamentoRotulo, type MotivoAfastamento } from '@/domain/pessoas/afastamento';
+import { CalendarioDiaUtil } from '@/domain/pessoas/calendario-dia-util';
 import { FeriasFalta } from '@/domain/pessoas/ferias-falta';
 import type { PeriodoFerias } from '@/domain/pessoas/ferias-periodo';
 import { FaltaCampos, type FaltaEdicaoPatch, type FaltaPayloadCampos } from '@/domain/pessoas/falta-campos';
@@ -13,6 +14,7 @@ import {
   FaltaAnexoPeriodoService,
   type RealocacaoAnexo,
 } from '@/lib/services/falta-anexo-periodo-service';
+import { FaltaPeriodoAjusteService } from '@/lib/services/falta-periodo-ajuste-service';
 import { extractCalendarDate, getTodayISOInBrazilTimezone } from '@/lib/utils/date-utils';
 
 type ServiceClient = ReturnType<typeof supabaseClientFactory.createServiceRoleClient>;
@@ -60,7 +62,10 @@ export async function listFaltas(inicio: string, fim: string): Promise<FaltaList
     .order('data', { ascending: false });
   if (error) throw new Error(error.message);
   const comAviso = await codigosEmAviso(client);
-  return ((data ?? []) as FaltaRow[]).map((row) => paraItem(row, comAviso));
+  const calendario = new CalendarioDiaUtil();
+  return ((data ?? []) as FaltaRow[])
+    .map((row) => paraItem(row, comAviso))
+    .filter((item) => calendario.contaComoFalta(extractCalendarDate(item.data)));
 }
 
 export async function lancarFalta(input: {
@@ -84,16 +89,25 @@ export async function lancarFalta(input: {
 
 export async function editarFalta(
   ids: string[],
-  input: { classificacao: string; justificativa: string; medida?: string },
+  input: { classificacao: string; justificativa: string; medida?: string; datas?: string[] },
 ): Promise<{ ok: boolean; mensagem: string }> {
   await requireInternoModulo('interno_pessoas', 'editar');
   if (ids.length === 0) return { ok: false, mensagem: 'Nenhuma falta selecionada.' };
   const patch = montarPatchEdicao(input);
   if ('erro' in patch) return { ok: false, mensagem: patch.erro };
   const client = supabaseClientFactory.createServiceRoleClient();
+  if (!input.datas) return atualizarCamposFalta(client, ids, patch.valores);
+  return new FaltaPeriodoAjusteService().aplicar(client, ids, patch.valores, input.datas);
+}
+
+async function atualizarCamposFalta(
+  client: ServiceClient,
+  ids: string[],
+  valores: FaltaEdicaoPatch,
+): Promise<{ ok: boolean; mensagem: string }> {
   const { error } = await client
     .from('pessoas_faltas' as never)
-    .update(patch.valores as never)
+    .update(valores as never)
     .in('id', ids)
     .is('cancelada_em', null);
   if (error) return { ok: false, mensagem: error.message };
@@ -140,6 +154,7 @@ type PessoaFalta = {
 };
 
 type FaltaJanelaRow = {
+  data: string;
   classificacao: string;
   medida: string | null;
   cancelada_em: string | null;
@@ -254,12 +269,15 @@ async function faltasDaJanela(client: ServiceClient, colaboradorId: string): Pro
   const { inicio, fim } = new FaltaJanelaResumo().periodo(getTodayISOInBrazilTimezone());
   const consulta = await client
     .from('pessoas_faltas' as never)
-    .select('classificacao, medida, cancelada_em')
+    .select('data, classificacao, medida, cancelada_em')
     .eq('colaborador_id', colaboradorId)
     .gte('data', inicio)
     .lte('data', fim);
   if (consulta.error) throw new Error(consulta.error.message);
-  return ((consulta.data ?? []) as FaltaJanelaRow[]).map(paraJanela);
+  const calendario = new CalendarioDiaUtil();
+  return ((consulta.data ?? []) as FaltaJanelaRow[])
+    .filter((row) => calendario.contaComoFalta(extractCalendarDate(row.data)))
+    .map(paraJanela);
 }
 
 function paraJanela(row: FaltaJanelaRow): FaltaJanelaEntrada {

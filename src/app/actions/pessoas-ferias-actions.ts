@@ -1,11 +1,12 @@
 'use server';
 
+import { CalendarioDiaUtil } from '@/domain/pessoas/calendario-dia-util';
 import { FeriasRegras, type ContextoFerias } from '@/domain/pessoas/ferias-regras';
 import { FeriasPeriodo, type PeriodoFerias } from '@/domain/pessoas/ferias-periodo';
 import type { Regime } from '@/domain/pessoas/regime-cadastro';
 import { requireInternoModulo } from '@/lib/auth/require-interno-modulo';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
-import { getTodayISOInBrazilTimezone } from '@/lib/utils/date-utils';
+import { extractCalendarDate, getTodayISOInBrazilTimezone } from '@/lib/utils/date-utils';
 
 type ServiceClient = ReturnType<typeof supabaseClientFactory.createServiceRoleClient>;
 type Resultado = { ok: boolean; mensagem: string };
@@ -141,7 +142,10 @@ async function faltasNoIntervalo(
     .gte('data', inicio)
     .lt('data', volta);
   if (error) throw new Error(error.message);
-  return ((data ?? []) as { data: string }[]).map((row) => row.data);
+  const calendario = new CalendarioDiaUtil();
+  return ((data ?? []) as { data: string }[])
+    .map((row) => extractCalendarDate(row.data))
+    .filter((data) => calendario.contaComoFalta(data));
 }
 
 async function inserir(client: ServiceClient, colaboradorId: string, datas: { inicio: string; volta: string }): Promise<string | null> {
