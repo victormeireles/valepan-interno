@@ -7,6 +7,7 @@ import {
 export type EntradaPlano = {
   escopo: EscopoManutencao;
   maquinaId: string;
+  setorId: string;
   descricao: string;
   frequencia: FrequenciaPlano;
   primeiraData: string;
@@ -14,9 +15,11 @@ export type EntradaPlano = {
 };
 
 export type MaquinaDoPlano = { id: string; ativo: boolean };
+export type SetorDoPlano = { id: string; operacional: boolean };
 
 export type ContextoAlvoPlano =
   | { escopo: 'maquina'; maquina: MaquinaDoPlano | null }
+  | { escopo: 'setor'; setor: SetorDoPlano | null }
   | { escopo: 'fabrica' };
 
 export type ResultadoPlano =
@@ -44,12 +47,20 @@ export class PlanoPreventivo {
 
   private recusaAlvo(entrada: EntradaPlano, contexto: ContextoAlvoPlano): string | null {
     if (entrada.escopo === 'fabrica') return this.recusaFabrica(contexto);
+    if (entrada.escopo === 'setor') return this.recusaSetor(entrada, contexto);
     return this.recusaMaquina(entrada, contexto);
   }
 
   private recusaFabrica(contexto: ContextoAlvoPlano): string | null {
     if (contexto.escopo === 'fabrica') return null;
     return 'Máquina não encontrada.';
+  }
+
+  private recusaSetor(entrada: EntradaPlano, contexto: ContextoAlvoPlano): string | null {
+    if (contexto.escopo !== 'setor') return 'Setor não encontrado.';
+    if (!contexto.setor || contexto.setor.id !== entrada.setorId) return 'Setor não encontrado.';
+    if (!contexto.setor.operacional) return 'Setor inativo.';
+    return null;
   }
 
   private recusaMaquina(entrada: EntradaPlano, contexto: ContextoAlvoPlano): string | null {

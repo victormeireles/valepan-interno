@@ -56,6 +56,8 @@ export type OrdemCarregada = {
   custoPecasCentavos: number | null;
   fotoUrl: string | null;
   fotoId: string | null;
+  fotoAberturaUrl: string | null;
+  fotoAberturaId: string | null;
   pecas: PecaOrdemVista[];
   ajudantes: { id: string; nome: string }[];
   podeReceber: boolean;
@@ -106,6 +108,8 @@ type OrdemBruta = {
   custo_pecas_centavos: number;
   foto_url: string | null;
   foto_id: string | null;
+  foto_abertura_url: string | null;
+  foto_abertura_id: string | null;
 };
 type NomesOrdem = {
   pessoas: Map<string, string>;
@@ -194,8 +198,12 @@ function paraLinhaFila(
   if (!tipo || !status) return null;
   return {
     numero: linha.numero,
-    maquinaNome: rotuloAlvo.nome(linha.escopo, maquinas.get(linha.maquina_id ?? '') ?? ''),
-    setorNome: linha.setor_id ? (setores.get(linha.setor_id) ?? '') : '',
+    maquinaNome: rotuloAlvo.nome(
+      linha.escopo,
+      maquinas.get(linha.maquina_id ?? '') ?? '',
+      nomeSetor(linha, setores),
+    ),
+    setorNome: linha.escopo === 'setor' ? '' : nomeSetor(linha, setores),
     urgencia: linha.urgencia,
     tipoProblema: linha.tipo_problema,
     tipo,
@@ -229,7 +237,7 @@ async function lerOrdem(client: ClienteOrdem, numero: number): Promise<OrdemBrut
   const { data, error } = await client
     .from('manutencao_ordens' as never)
     .select(
-      'id, numero, tipo, status, escopo, maquina_id, setor_id, urgencia, tipo_problema, descricao, aberta_em, aberta_por, recebida_em, recebida_por, inicio_em, fim_em, servicos, cancelada_em, cancelada_por, cancelamento_motivo, custo_pecas_centavos, foto_url, foto_id',
+      'id, numero, tipo, status, escopo, maquina_id, setor_id, urgencia, tipo_problema, descricao, aberta_em, aberta_por, recebida_em, recebida_por, inicio_em, fim_em, servicos, cancelada_em, cancelada_por, cancelamento_motivo, custo_pecas_centavos, foto_url, foto_id, foto_abertura_url, foto_abertura_id',
     )
     .eq('numero', numero)
     .maybeSingle();
@@ -296,8 +304,12 @@ function camposOrdem(
     numero: ordem.numero,
     tipo,
     status,
-    maquinaNome: rotuloAlvo.nome(ordem.escopo, nomes.maquinas.get(ordem.maquina_id ?? '') ?? ''),
-    setorNome: ordem.setor_id ? (nomes.setores.get(ordem.setor_id) ?? '') : '',
+    maquinaNome: rotuloAlvo.nome(
+      ordem.escopo,
+      nomes.maquinas.get(ordem.maquina_id ?? '') ?? '',
+      nomes.setores.get(ordem.setor_id ?? '') ?? '',
+    ),
+    setorNome: ordem.escopo === 'setor' ? '' : nomeSetor(ordem, nomes.setores),
     urgencia: ordem.urgencia,
     tipoProblema: ordem.tipo_problema,
     descricao: ordem.descricao,
@@ -314,7 +326,17 @@ function camposOrdem(
     custoPecasCentavos: veValores ? ordem.custo_pecas_centavos : null,
     fotoUrl: ordem.foto_url,
     fotoId: ordem.foto_id,
+    fotoAberturaUrl: ordem.foto_abertura_url,
+    fotoAberturaId: ordem.foto_abertura_id,
   };
+}
+
+function nomeSetor(
+  linha: { setor_id: string | null },
+  setores: Map<string, string>,
+): string {
+  if (!linha.setor_id) return '';
+  return setores.get(linha.setor_id) ?? '';
 }
 
 function idsDeMaquina(linhas: { maquina_id: string | null }[]): string[] {

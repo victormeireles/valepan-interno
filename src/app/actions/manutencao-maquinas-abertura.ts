@@ -5,6 +5,7 @@ import {
   MODULOS_MANUTENCAO_ENTRADA,
 } from '@/domain/manutencao/manutencao-acesso';
 import { ManutencaoSetoresPorModulo } from '@/domain/manutencao/manutencao-setores-por-modulo';
+import { SetorOperacional, type SetorLinha } from '@/domain/manutencao/setor-operacional';
 import type { UsuarioAuthzSnapshot } from '@/lib/auth/interno-access-manager';
 import { requireInternoQualquerModulo } from '@/lib/auth/require-interno-modulo';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
@@ -16,27 +17,36 @@ export type MaquinaAberturaItem = {
   nome: string;
 };
 
-export async function listarMaquinasAbertura(): Promise<MaquinaAberturaItem[]> {
+export type SetorAberturaItem = {
+  id: string;
+  nome: string;
+};
+
+export type ContextoAbertura = {
+  maquinas: MaquinaAberturaItem[];
+  setores: SetorAberturaItem[];
+  permiteFabrica: boolean;
+};
+
+export async function listarContextoAbertura(): Promise<ContextoAbertura> {
   const { snap } = await requireInternoQualquerModulo(MODULOS_MANUTENCAO_ENTRADA, 'editar');
   const client = supabaseClientFactory.createServiceRoleClient();
-  if (new ManutencaoAcesso().executaOficina(snap)) return lerAtivas(client, null);
-  return lerDoEscopo(client, snap);
+  const oficina = new ManutencaoAcesso().executaOficina(snap);
+  const ids = oficina ? null : await idsDoEscopo(client, snap);
+  const [maquinas, setores] = await Promise.all([lerAtivas(client, ids), lerSetores(client, ids)]);
+  return { maquinas, setores, permiteFabrica: oficina };
 }
 
-async function lerDoEscopo(
-  client: ClienteOrdem,
-  snap: UsuarioAuthzSnapshot,
-): Promise<MaquinaAberturaItem[]> {
+async function idsDoEscopo(client: ClienteOrdem, snap: UsuarioAuthzSnapshot): Promise<string[]> {
   const codigos = new ManutencaoSetoresPorModulo().codigosElegiveis(snap);
-  const setores = await new OrdemLeitura(client).setoresPorCodigos(codigos);
-  if (setores.length === 0) return [];
-  return lerAtivas(client, setores);
+  return new OrdemLeitura(client).setoresPorCodigos(codigos);
 }
 
 async function lerAtivas(
   client: ClienteOrdem,
   setores: string[] | null,
 ): Promise<MaquinaAberturaItem[]> {
+  if (setores && setores.length === 0) return [];
   const base = client
     .from('manutencao_maquinas' as never)
     .select('id, codigo, nome')
@@ -45,4 +55,18 @@ async function lerAtivas(
   const { data, error } = await filtrada.order('codigo');
   if (error) throw new Error(error.message);
   return (data ?? []) as MaquinaAberturaItem[];
+}
+
+async function lerSetores(
+  client: ClienteOrdem,
+  ids: string[] | null,
+): Promise<SetorAberturaItem[]> {
+  if (ids && ids.length === 0) return [];
+  const base = client.from('pessoas_setores' as never).select('id, nome, tipo, ativo').order('nome');
+  const filtrada = ids ? base.in('id', ids) : base;
+  const { data, error } = await filtrada;
+  if (error) throw new Error(error.message);
+  return new SetorOperacional()
+    .filtrar((data ?? []) as SetorLinha[])
+    .map((setor) => ({ id: setor.id, nome: setor.nome }));
 }

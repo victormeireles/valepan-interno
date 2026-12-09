@@ -1,7 +1,7 @@
 'use server';
 
 import { ConversorSaldo } from '@/domain/manutencao/conversor-saldo';
-import { ALVO_FABRICA, RotuloAlvoManutencao } from '@/domain/manutencao/escopo-manutencao';
+import { ALVO_FABRICA, ALVO_SETOR, RotuloAlvoManutencao } from '@/domain/manutencao/escopo-manutencao';
 import { IndicadoresManutencao, type OrdemIndicador, type SaidaManual } from '@/domain/manutencao/indicadores-manutencao';
 import { PrecoCentavos } from '@/domain/manutencao/preco-centavos';
 import { OrdemLeitura } from '@/app/actions/manutencao-ordem-leitura';
@@ -41,6 +41,7 @@ const rotuloAlvo = new RotuloAlvoManutencao();
 type OrdemLinha = {
   escopo: string;
   maquina_id: string | null;
+  setor_id: string | null;
   status: string;
   urgencia: string | null;
   aberta_em: string;
@@ -119,11 +120,18 @@ class LeituraIndicadores {
 
   async ordens(janela: JanelaSaoPaulo): Promise<OrdemIndicador[]> {
     const linhas = [...(await this.finalizadas(janela)), ...(await this.paradasAbertas())];
-    const nomes = await new OrdemLeitura(this.client).nomesPorId(
-      'manutencao_maquinas',
-      linhas.flatMap((linha) => (linha.maquina_id ? [linha.maquina_id] : [])),
-    );
-    return linhas.map((linha) => this.paraOrdem(linha, nomes));
+    const leitura = new OrdemLeitura(this.client);
+    const [nomes, setores] = await Promise.all([
+      leitura.nomesPorId(
+        'manutencao_maquinas',
+        linhas.flatMap((linha) => (linha.maquina_id ? [linha.maquina_id] : [])),
+      ),
+      leitura.nomesPorId(
+        'pessoas_setores',
+        linhas.flatMap((linha) => (linha.setor_id ? [linha.setor_id] : [])),
+      ),
+    ]);
+    return linhas.map((linha) => this.paraOrdem(linha, nomes, setores));
   }
 
   async saidas(janela: JanelaSaoPaulo): Promise<SaidaManual[]> {
@@ -140,7 +148,7 @@ class LeituraIndicadores {
   private async finalizadas(janela: JanelaSaoPaulo): Promise<OrdemLinha[]> {
     const { data, error } = await this.client
       .from('manutencao_ordens' as never)
-      .select('escopo, maquina_id, status, urgencia, aberta_em, inicio_em, fim_em, custo_pecas_centavos')
+      .select('escopo, maquina_id, setor_id, status, urgencia, aberta_em, inicio_em, fim_em, custo_pecas_centavos')
       .eq('status', 'finalizada')
       .gte('fim_em', janela.desde())
       .lt('fim_em', janela.ate());
@@ -151,18 +159,26 @@ class LeituraIndicadores {
   private async paradasAbertas(): Promise<OrdemLinha[]> {
     const { data, error } = await this.client
       .from('manutencao_ordens' as never)
-      .select('escopo, maquina_id, status, urgencia, aberta_em, inicio_em, fim_em, custo_pecas_centavos')
+      .select('escopo, maquina_id, setor_id, status, urgencia, aberta_em, inicio_em, fim_em, custo_pecas_centavos')
       .in('status', ['aberta', 'recebida'])
       .eq('urgencia', 'maquina_parou');
     if (error) throw new Error(error.message);
     return (data ?? []) as OrdemLinha[];
   }
 
-  private paraOrdem(linha: OrdemLinha, nomes: Map<string, string>): OrdemIndicador {
-    const fabrica = linha.escopo === ALVO_FABRICA;
+  private paraOrdem(
+    linha: OrdemLinha,
+    nomes: Map<string, string>,
+    setores: Map<string, string>,
+  ): OrdemIndicador {
+    const setorNome = linha.setor_id ? (setores.get(linha.setor_id) ?? '') : '';
     return {
-      maquinaId: fabrica ? ALVO_FABRICA : (linha.maquina_id ?? ''),
-      maquinaNome: rotuloAlvo.nome(linha.escopo, nomes.get(linha.maquina_id ?? '') || 'Máquina'),
+      maquinaId: idDoAlvo(linha),
+      maquinaNome: rotuloAlvo.nome(
+        linha.escopo,
+        nomes.get(linha.maquina_id ?? '') || 'Máquina',
+        setorNome,
+      ),
       status: linha.status,
       urgencia: linha.urgencia,
       abertaEm: linha.aberta_em,
@@ -231,6 +247,12 @@ class FormatoIndicadores {
       parada: this.duracao.formatar(linha.paradaMinutos),
     }));
   }
+}
+
+function idDoAlvo(linha: { escopo: string; maquina_id: string | null; setor_id: string | null }): string {
+  if (linha.escopo === ALVO_FABRICA) return ALVO_FABRICA;
+  if (linha.escopo === ALVO_SETOR) return linha.setor_id ?? ALVO_SETOR;
+  return linha.maquina_id ?? '';
 }
 
 function porNome(esquerda: { nome: string }, direita: { nome: string }): number {

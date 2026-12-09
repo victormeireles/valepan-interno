@@ -1,5 +1,6 @@
 'use server';
 
+import { OrdemLeitura } from './manutencao-ordem-leitura';
 import {
   RotuloAlvoManutencao,
   type EscopoManutencao,
@@ -13,6 +14,7 @@ export type PlanoItem = {
   id: string;
   escopo: EscopoManutencao;
   maquinaId: string | null;
+  setorId: string | null;
   maquinaCodigo: string;
   maquinaNome: string;
   descricao: string;
@@ -30,6 +32,7 @@ type PlanoRow = {
   id: string;
   escopo: string;
   maquina_id: string | null;
+  setor_id: string | null;
   descricao: string;
   frequencia_tipo: FrequenciaTipo;
   intervalo_dias: number | null;
@@ -45,15 +48,19 @@ export async function listarPlanos(): Promise<PlanoItem[]> {
   const client = supabaseClientFactory.createServiceRoleClient();
   const planos = await lerPlanosAtivos(client);
   const maquinas = await lerMaquinas(client, planos.map((plano) => plano.maquina_id));
+  const setores = await new OrdemLeitura(client).nomesPorId(
+    'pessoas_setores',
+    planos.flatMap((plano) => (plano.setor_id ? [plano.setor_id] : [])),
+  );
   const abertas = await lerPlanosComOrdemAberta(client, planos.map((plano) => plano.id));
-  return planos.map((plano) => paraItem(plano, maquinas, abertas)).sort(porProxima);
+  return planos.map((plano) => paraItem(plano, maquinas, setores, abertas)).sort(porProxima);
 }
 
 async function lerPlanosAtivos(client: Cliente): Promise<PlanoRow[]> {
   const { data, error } = await client
     .from('manutencao_planos' as never)
     .select(
-      'id, escopo, maquina_id, descricao, frequencia_tipo, intervalo_dias, dia_semana, dia_mes, proxima_em',
+      'id, escopo, maquina_id, setor_id, descricao, frequencia_tipo, intervalo_dias, dia_semana, dia_mes, proxima_em',
     )
     .eq('ativo', true);
   if (error) throw new Error(error.message);
@@ -96,16 +103,19 @@ function idsUnicos(ids: (string | null)[]): string[] {
 function paraItem(
   plano: PlanoRow,
   maquinas: Map<string, MaquinaRow>,
+  setores: Map<string, string>,
   abertas: Set<string>,
 ): PlanoItem {
   const maquina = plano.maquina_id ? maquinas.get(plano.maquina_id) : undefined;
-  const escopo = plano.escopo === 'fabrica' ? 'fabrica' : 'maquina';
+  const escopo = escopoDe(plano.escopo);
+  const setorNome = plano.setor_id ? (setores.get(plano.setor_id) ?? '') : '';
   return {
     id: plano.id,
     escopo,
     maquinaId: plano.maquina_id,
-    maquinaCodigo: escopo === 'fabrica' ? '' : (maquina?.codigo ?? ''),
-    maquinaNome: rotuloAlvo.nome(escopo, maquina?.nome ?? ''),
+    setorId: plano.setor_id,
+    maquinaCodigo: escopo === 'maquina' ? (maquina?.codigo ?? '') : '',
+    maquinaNome: rotuloAlvo.nome(escopo, maquina?.nome ?? '', setorNome),
     descricao: plano.descricao,
     frequenciaTipo: plano.frequencia_tipo,
     intervaloDias: plano.intervalo_dias,
@@ -114,6 +124,11 @@ function paraItem(
     proximaEm: plano.proxima_em.slice(0, 10),
     temOrdemAberta: abertas.has(plano.id),
   };
+}
+
+function escopoDe(escopo: string): EscopoManutencao {
+  if (escopo === 'fabrica' || escopo === 'setor') return escopo;
+  return 'maquina';
 }
 
 function porProxima(esquerda: PlanoItem, direita: PlanoItem): number {

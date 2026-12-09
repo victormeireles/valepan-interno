@@ -18,6 +18,7 @@ export default async function PreventivaPage() {
       <PlanosPainel
         planos={planos}
         maquinas={opcoesDeMaquina(catalogo.maquinas)}
+        setores={catalogo.setores.map((setor) => ({ id: setor.id, nome: setor.nome }))}
         podeEditar={acesso.movimenta(snap)}
         podeExcluir={acesso.administra(snap)}
       />

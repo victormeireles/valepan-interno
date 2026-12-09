@@ -8,6 +8,7 @@ function plano(parcial: Partial<PlanoEmEdicao> = {}): PlanoEmEdicao {
   return {
     escopo: 'maquina',
     maquinaId: 'maq-1',
+    setorId: null,
     frequenciaTipo: 'semanal',
     intervaloDias: null,
     diaSemana: 1,
@@ -17,7 +18,7 @@ function plano(parcial: Partial<PlanoEmEdicao> = {}): PlanoEmEdicao {
 }
 
 function alvo(parcial: Partial<AlvoPlano> = {}): AlvoPlano {
-  return { escopo: 'maquina', maquinaId: 'maq-1', ...parcial };
+  return { escopo: 'maquina', maquinaId: 'maq-1', setorId: null, ...parcial };
 }
 
 describe('EdicaoDescricaoPlano', () => {

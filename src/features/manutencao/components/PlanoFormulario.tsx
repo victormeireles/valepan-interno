@@ -2,7 +2,7 @@
 
 import { useId, type FormEvent } from 'react';
 import type { EntradaSalvarPlano, FrequenciaEntrada } from '@/app/actions/manutencao-plano-actions';
-import { ALVO_FABRICA, OPCAO_FABRICA_INTEIRA } from '@/domain/manutencao/escopo-manutencao';
+import { ALVO_FABRICA, OPCAO_GERAL_FABRICA, OPCAO_SEM_MAQUINA, SEM_MAQUINA } from '@/domain/manutencao/escopo-manutencao';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select, type SelectOption } from '@/components/ui/Select';
@@ -14,9 +14,15 @@ export type MaquinaPlanoOpcao = {
   ativo: boolean;
 };
 
+export type SetorPlanoOpcao = {
+  id: string;
+  nome: string;
+};
+
 export type PlanoFormularioValor = {
   id?: string;
   maquinaId: string;
+  setorId: string;
   descricao: string;
   tipo: FrequenciaEntrada['tipo'];
   intervalo: string;
@@ -27,6 +33,7 @@ export type PlanoFormularioValor = {
 
 export const FORMULARIO_PLANO_VAZIO: PlanoFormularioValor = {
   maquinaId: '',
+  setorId: '',
   descricao: '',
   tipo: 'a_cada_n_dias',
   intervalo: '7',
@@ -37,6 +44,7 @@ export const FORMULARIO_PLANO_VAZIO: PlanoFormularioValor = {
 
 type PlanoFormularioProps = {
   maquinas: MaquinaPlanoOpcao[];
+  setores: SetorPlanoOpcao[];
   valor: PlanoFormularioValor;
   origem: PlanoFormularioValor;
   salvando: boolean;
@@ -63,6 +71,7 @@ const DIAS_SEMANA: SelectOption[] = [
 
 export function PlanoFormulario({
   maquinas,
+  setores,
   valor,
   origem,
   salvando,
@@ -100,6 +109,7 @@ export function PlanoFormulario({
         ) : null}
         <CamposPlano
           maquinas={maquinas}
+          setores={setores}
           valor={valor}
           editando={editando}
           frequenciaAlterada={frequenciaAlterada}
@@ -127,18 +137,21 @@ export function PlanoFormulario({
 
 function CamposPlano({
   maquinas,
+  setores,
   valor,
   editando,
   frequenciaAlterada,
   onAlterar,
 }: {
   maquinas: MaquinaPlanoOpcao[];
+  setores: SetorPlanoOpcao[];
   valor: PlanoFormularioValor;
   editando: boolean;
   frequenciaAlterada: boolean;
   onAlterar: (alteracao: Partial<PlanoFormularioValor>) => void;
 }) {
   const opcoes = new OpcoesDeMaquina().listar(maquinas, valor);
+  const semMaquina = valor.maquinaId === SEM_MAQUINA;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -150,6 +163,15 @@ function CamposPlano({
         hint={opcoes.length === 0 ? 'Nenhuma máquina ativa.' : undefined}
         onChange={(evento) => onAlterar({ maquinaId: evento.target.value })}
       />
+      {semMaquina ? (
+        <Select
+          label="Setor"
+          required
+          value={valor.setorId}
+          options={opcoesSetor(setores, valor.setorId)}
+          onChange={(evento) => onAlterar({ setorId: evento.target.value })}
+        />
+      ) : null}
       <Select
         label="Frequência"
         required
@@ -283,11 +305,13 @@ class OpcoesDeMaquina {
 
 class EntradaDoFormulario {
   montar(valor: PlanoFormularioValor): EntradaSalvarPlano {
-    const fabrica = valor.maquinaId === ALVO_FABRICA;
+    const semMaquina = valor.maquinaId === SEM_MAQUINA;
+    const fabrica = semMaquina && valor.setorId === ALVO_FABRICA;
     return {
       id: valor.id,
-      escopo: fabrica ? 'fabrica' : 'maquina',
-      maquinaId: fabrica ? '' : valor.maquinaId,
+      escopo: fabrica ? 'fabrica' : semMaquina ? 'setor' : 'maquina',
+      maquinaId: semMaquina ? '' : valor.maquinaId,
+      setorId: semMaquina && !fabrica ? valor.setorId : '',
       descricao: valor.descricao,
       frequencia: this.frequencia(valor),
       primeiraData: valor.data,
@@ -306,12 +330,23 @@ class EntradaDoFormulario {
 function opcoesMaquina(maquinas: MaquinaPlanoOpcao[]): SelectOption[] {
   return [
     { value: '', label: 'Selecione a máquina' },
-    { value: ALVO_FABRICA, label: OPCAO_FABRICA_INTEIRA },
+    { value: SEM_MAQUINA, label: OPCAO_SEM_MAQUINA },
     ...maquinas.map((maquina) => ({
       value: maquina.id,
       label: rotuloMaquina(maquina),
     })),
   ];
+}
+
+function opcoesSetor(setores: SetorPlanoOpcao[], selecionado: string): SelectOption[] {
+  const opcoes = [
+    { value: '', label: 'Selecione o setor' },
+    { value: ALVO_FABRICA, label: OPCAO_GERAL_FABRICA },
+    ...setores.map((setor) => ({ value: setor.id, label: setor.nome })),
+  ];
+  if (!selecionado || selecionado === ALVO_FABRICA) return opcoes;
+  if (opcoes.some((opcao) => opcao.value === selecionado)) return opcoes;
+  return [...opcoes, { value: selecionado, label: 'Setor inativo' }];
 }
 
 function rotuloMaquina(maquina: MaquinaPlanoOpcao): string {

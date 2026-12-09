@@ -11,12 +11,12 @@ import {
 } from '@/app/actions/manutencao-ordem-actions';
 import type { OrdemCarregada } from '@/app/actions/manutencao-ordem-consulta';
 import type { PecaOrdemVista } from '@/app/actions/manutencao-ordem-leitura';
-import PhotoManager from '@/components/PhotoManager';
 import { Button } from '@/components/ui/Button';
 import { OrdemCancelarFormulario } from './OrdemCancelarFormulario';
 import { OrdemFinalizarFormulario } from './OrdemFinalizarFormulario';
 import { RemocaoCadastroModal } from './RemocaoCadastroModal';
 import { apresentacaoOrdem, linhaTempoOrdem } from './ordem-detalhe-apresentacao';
+import { FotoVista } from './ordem-foto-vista';
 import type { ApoioFinalizacao, ModoFinalizacao } from './ordem-finalizar-estado';
 import { RotulosFila } from './rotulos-fila';
 import { useCadastroRemocao } from './useCadastroRemocao';
@@ -48,7 +48,7 @@ export function OrdemDetalhe({ ordem, apoio }: OrdemDetalheProps) {
       <LinhaDoTempo ordem={ordem} />
       <PecasOrdem ordem={ordem} />
       <AjudantesFeitos ajudantes={ordem.ajudantes} />
-      <FotoDaOrdem ordem={ordem} />
+      <FotoVista titulo="Foto da finalização" url={ordem.fotoUrl} id={ordem.fotoId} destaque />
       {acoes.aviso ? <AvisoAcao aviso={acoes.aviso} /> : null}
       <BarraAcoes
         ordem={ordem}
@@ -217,6 +217,7 @@ function Resumo({ ordem }: { ordem: OrdemCarregada }) {
         <h2 className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Descrição</h2>
         <p className="mt-1 whitespace-pre-wrap text-sm text-stone-800">{ordem.descricao}</p>
       </div>
+      <FotoVista titulo="Foto" url={ordem.fotoAberturaUrl} id={ordem.fotoAberturaId} />
     </section>
   );
 }
@@ -267,21 +268,6 @@ function LinhaPecaOrdem({ peca }: { peca: PecaOrdemVista }) {
         {apresentacaoOrdem.quantidade(peca.quantidade)}
       </span>
     </li>
-  );
-}
-
-function FotoDaOrdem({ ordem }: { ordem: OrdemCarregada }) {
-  if (!ordem.fotoUrl) return null;
-  return (
-    <section className={`${CARTAO} space-y-3 p-4`}>
-      <h2 className="text-sm font-semibold text-stone-900">Foto</h2>
-      <PhotoManager
-        photoUrl={ordem.fotoUrl}
-        photoId={ordem.fotoId ?? undefined}
-        onPhotoRemove={() => undefined}
-        showRemoveButton={false}
-      />
-    </section>
   );
 }
 

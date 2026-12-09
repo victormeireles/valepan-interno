@@ -2,9 +2,19 @@
 
 import { useId, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { abrirCorretiva } from '@/app/actions/manutencao-ordem-actions';
-import type { MaquinaAberturaItem } from '@/app/actions/manutencao-maquinas-abertura';
+import { abrirCorretiva } from '@/app/actions/manutencao-ordem-abrir';
+import type {
+  MaquinaAberturaItem,
+  SetorAberturaItem,
+} from '@/app/actions/manutencao-maquinas-abertura';
 import type { AberturaEntrada } from '@/domain/manutencao/ordem-abertura';
+import {
+  ALVO_FABRICA,
+  OPCAO_GERAL_FABRICA,
+  OPCAO_SEM_MAQUINA,
+  SEM_MAQUINA,
+} from '@/domain/manutencao/escopo-manutencao';
+import PhotoUploader from '@/components/PhotoUploader';
 import { Button } from '@/components/ui/Button';
 import { Select, type SelectOption } from '@/components/ui/Select';
 
@@ -25,6 +35,7 @@ type TipoProblema = (typeof PROBLEMAS)[number]['value'];
 
 type RascunhoAbertura = {
   maquinaId: string;
+  setorId: string;
   urgencia: string;
   tipoProblema: string;
   descricao: string;
@@ -32,10 +43,13 @@ type RascunhoAbertura = {
 
 type NovaOrdemFormularioProps = {
   maquinas: MaquinaAberturaItem[];
+  setores: SetorAberturaItem[];
+  permiteFabrica: boolean;
 };
 
 const RASCUNHO_VAZIO: RascunhoAbertura = {
   maquinaId: '',
+  setorId: '',
   urgencia: '',
   tipoProblema: '',
   descricao: '',
@@ -43,9 +57,14 @@ const RASCUNHO_VAZIO: RascunhoAbertura = {
 
 const CARTAO = 'max-w-xl space-y-4 rounded-xl border border-stone-200 bg-white p-4 shadow-sm';
 
-export function NovaOrdemFormulario({ maquinas }: NovaOrdemFormularioProps) {
+export function NovaOrdemFormulario({
+  maquinas,
+  setores,
+  permiteFabrica,
+}: NovaOrdemFormularioProps) {
   const router = useRouter();
   const [rascunho, setRascunho] = useState(RASCUNHO_VAZIO);
+  const [foto, setFoto] = useState<File | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -57,7 +76,7 @@ export function NovaOrdemFormulario({ maquinas }: NovaOrdemFormularioProps) {
       setErro(entrada.mensagem);
       return;
     }
-    await gravar(entrada.valor, setErro, setEnviando, (numero) => {
+    await gravar(entrada.valor, foto, setErro, setEnviando, (numero) => {
       router.push(`/manutencao/ordens/${numero}`);
     });
   }
@@ -67,8 +86,11 @@ export function NovaOrdemFormulario({ maquinas }: NovaOrdemFormularioProps) {
       <h1 className="text-xl font-bold tracking-tight text-stone-900">Nova ordem</h1>
       <CamposAbertura
         maquinas={maquinas}
+        setores={setores}
+        permiteFabrica={permiteFabrica}
         rascunho={rascunho}
         onAlterar={(alteracao) => setRascunho((atual) => ({ ...atual, ...alteracao }))}
+        onFoto={setFoto}
       />
       {erro ? (
         <p role="alert" className="text-sm text-red-700">
@@ -84,6 +106,7 @@ export function NovaOrdemFormulario({ maquinas }: NovaOrdemFormularioProps) {
 
 async function gravar(
   entrada: AberturaEntrada,
+  foto: File | null,
   definirErro: (mensagem: string | null) => void,
   definirEnviando: (enviando: boolean) => void,
   aoAbrir: (numero: number) => void,
@@ -91,7 +114,7 @@ async function gravar(
   definirEnviando(true);
   definirErro(null);
   try {
-    const resultado = await abrirCorretiva(entrada);
+    const resultado = await abrirCorretiva(entrada, foto);
     if (!resultado.ok) {
       definirErro(resultado.mensagem);
       return;
@@ -104,23 +127,41 @@ async function gravar(
 
 function CamposAbertura({
   maquinas,
+  setores,
+  permiteFabrica,
   rascunho,
   onAlterar,
+  onFoto,
 }: {
   maquinas: MaquinaAberturaItem[];
+  setores: SetorAberturaItem[];
+  permiteFabrica: boolean;
   rascunho: RascunhoAbertura;
   onAlterar: (alteracao: Partial<RascunhoAbertura>) => void;
+  onFoto: (arquivo: File | null) => void;
 }) {
+  const semMaquina = rascunho.maquinaId === SEM_MAQUINA;
+  const podeSemMaquina = permiteFabrica || setores.length > 0;
+
   return (
     <>
       <Select
         label="Máquina"
         required
         value={rascunho.maquinaId}
-        options={opcoesMaquina(maquinas)}
+        options={opcoesMaquina(maquinas, podeSemMaquina)}
         hint={maquinas.length === 0 ? 'Nenhuma máquina ativa no seu escopo.' : undefined}
         onChange={(evento) => onAlterar({ maquinaId: evento.target.value })}
       />
+      {semMaquina ? (
+        <Select
+          label="Setor"
+          required
+          value={rascunho.setorId}
+          options={opcoesSetor(setores, permiteFabrica)}
+          onChange={(evento) => onAlterar({ setorId: evento.target.value })}
+        />
+      ) : null}
       <Select
         label="Urgência"
         required
@@ -139,6 +180,7 @@ function CamposAbertura({
         descricao={rascunho.descricao}
         onAlterar={(descricao) => onAlterar({ descricao })}
       />
+      <CampoFoto onFoto={onFoto} />
     </>
   );
 }
@@ -154,10 +196,7 @@ function CampoDescricao({
 
   return (
     <div className="flex w-full flex-col gap-1.5">
-      <label
-        htmlFor={campoId}
-        className="text-sm font-medium tracking-[-0.004em] text-stone-700"
-      >
+      <label htmlFor={campoId} className="text-sm font-medium tracking-[-0.004em] text-stone-700">
         Descrição
         <span className="text-danger"> *</span>
       </label>
@@ -171,13 +210,31 @@ function CampoDescricao({
   );
 }
 
-function opcoesMaquina(maquinas: MaquinaAberturaItem[]): SelectOption[] {
+function CampoFoto({ onFoto }: { onFoto: (arquivo: File | null) => void }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium tracking-[-0.004em] text-stone-700">Foto</p>
+      <p className="text-xs text-stone-500">Opcional. Ajuda a descrever o serviço.</p>
+      <PhotoUploader variant="compact" onPhotoSelect={onFoto} onPhotoRemove={() => onFoto(null)} />
+    </div>
+  );
+}
+
+function opcoesMaquina(maquinas: MaquinaAberturaItem[], podeSemMaquina: boolean): SelectOption[] {
+  const maquinasOpcao = maquinas.map((maquina) => ({
+    value: maquina.id,
+    label: `${maquina.codigo} · ${maquina.nome}`,
+  }));
+  const semMaquina = podeSemMaquina ? [{ value: SEM_MAQUINA, label: OPCAO_SEM_MAQUINA }] : [];
+  return [{ value: '', label: 'Selecione a máquina' }, ...semMaquina, ...maquinasOpcao];
+}
+
+function opcoesSetor(setores: SetorAberturaItem[], permiteFabrica: boolean): SelectOption[] {
+  const geral = permiteFabrica ? [{ value: ALVO_FABRICA, label: OPCAO_GERAL_FABRICA }] : [];
   return [
-    { value: '', label: 'Selecione a máquina' },
-    ...maquinas.map((maquina) => ({
-      value: maquina.id,
-      label: `${maquina.codigo} · ${maquina.nome}`,
-    })),
+    { value: '', label: 'Selecione o setor' },
+    ...geral,
+    ...setores.map((setor) => ({ value: setor.id, label: setor.nome })),
   ];
 }
 
@@ -193,14 +250,17 @@ function montarEntrada(
 ): { ok: true; valor: AberturaEntrada } | { ok: false; mensagem: string } {
   const urgencia = valorDe<Urgencia>(URGENCIAS, rascunho.urgencia);
   const tipoProblema = valorDe<TipoProblema>(PROBLEMAS, rascunho.tipoProblema);
-  if (!rascunho.maquinaId) return { ok: false, mensagem: 'Máquina não encontrada.' };
+  const semMaquina = rascunho.maquinaId === SEM_MAQUINA;
+  if (!rascunho.maquinaId) return { ok: false, mensagem: 'Selecione a máquina.' };
+  if (semMaquina && !rascunho.setorId) return { ok: false, mensagem: 'Selecione o setor.' };
   if (!urgencia) return { ok: false, mensagem: 'Informe a urgência.' };
   if (!tipoProblema) return { ok: false, mensagem: 'Informe o tipo de problema.' };
   if (!rascunho.descricao.trim()) return { ok: false, mensagem: 'Informe a descrição.' };
   return {
     ok: true,
     valor: {
-      maquinaId: rascunho.maquinaId,
+      maquinaId: semMaquina ? '' : rascunho.maquinaId,
+      setorId: semMaquina ? rascunho.setorId : '',
       urgencia,
       tipoProblema,
       descricao: rascunho.descricao,

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import type { EntradaSalvarPlano } from '@/app/actions/manutencao-plano-actions';
-import { ALVO_FABRICA } from '@/domain/manutencao/escopo-manutencao';
+import { ALVO_FABRICA, SEM_MAQUINA } from '@/domain/manutencao/escopo-manutencao';
 import { IconButton } from '@/components/ui/IconButton';
 import ModalPortal from '@/components/ui/ModalPortal';
 import {
@@ -10,6 +10,7 @@ import {
   PlanoFormulario,
   type MaquinaPlanoOpcao,
   type PlanoFormularioValor,
+  type SetorPlanoOpcao,
 } from './PlanoFormulario';
 
 type ResultadoSalvar = { ok: boolean; mensagem: string };
@@ -18,6 +19,7 @@ type PlanoFormularioModalProps = {
   aberto: boolean;
   valorInicial: PlanoFormularioValor | null;
   maquinas: MaquinaPlanoOpcao[];
+  setores: SetorPlanoOpcao[];
   onFechar: () => void;
   onSalvar: (entrada: EntradaSalvarPlano) => Promise<ResultadoSalvar>;
 };
@@ -26,6 +28,7 @@ export function PlanoFormularioModal({
   aberto,
   valorInicial,
   maquinas,
+  setores,
   onFechar,
   onSalvar,
 }: PlanoFormularioModalProps) {
@@ -108,9 +111,7 @@ export function PlanoFormularioModal({
               >
                 {editando ? 'Editar plano' : 'Novo plano'}
               </h2>
-              <p className="mt-0.5 text-sm text-stone-500">
-                {subtitulo(editando, valor.maquinaId)}
-              </p>
+              <p className="mt-0.5 text-sm text-stone-500">{subtitulo(editando, valor)}</p>
             </div>
             <IconButton
               icon="close"
@@ -123,6 +124,7 @@ export function PlanoFormularioModal({
           </header>
           <PlanoFormulario
             maquinas={maquinas}
+            setores={setores}
             valor={valor}
             origem={origem}
             salvando={salvando}
@@ -137,8 +139,9 @@ export function PlanoFormularioModal({
   );
 }
 
-function subtitulo(editando: boolean, maquinaId: string): string {
+function subtitulo(editando: boolean, valor: PlanoFormularioValor): string {
   if (!editando) return 'Cadastro de plano preventivo';
-  if (maquinaId === ALVO_FABRICA) return 'Preventiva da fábrica';
-  return 'Preventiva da máquina';
+  if (valor.maquinaId !== SEM_MAQUINA) return 'Preventiva da máquina';
+  if (valor.setorId === ALVO_FABRICA) return 'Preventiva da fábrica';
+  return 'Preventiva do setor';
 }

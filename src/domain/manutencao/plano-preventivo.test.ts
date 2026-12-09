@@ -8,8 +8,9 @@ const maquinaAtiva: ContextoAlvoPlano = {
 };
 
 function entrada(parcial: {
-  escopo?: 'maquina' | 'fabrica';
+  escopo?: 'maquina' | 'setor' | 'fabrica';
   maquinaId?: string;
+  setorId?: string;
   descricao?: string;
   frequencia?: FrequenciaPlano;
   primeiraData?: string;
@@ -18,6 +19,7 @@ function entrada(parcial: {
   return {
     escopo: 'maquina' as const,
     maquinaId: 'maq-1',
+    setorId: '',
     descricao: 'Lubrificar rolamentos',
     frequencia: { tipo: 'semanal', diaSemana: 1 } as FrequenciaPlano,
     primeiraData: '2026-11-09',
@@ -94,6 +96,33 @@ describe('PlanoPreventivo', () => {
       ok: false,
       mensagem: 'Máquina não encontrada.',
     });
+  });
+
+  it('aceita setor operacional sem máquina', () => {
+    expect(
+      plano.validar(entrada({ escopo: 'setor', maquinaId: '', setorId: 'setor-forno' }), {
+        escopo: 'setor',
+        setor: { id: 'setor-forno', operacional: true },
+      }),
+    ).toEqual({
+      ok: true,
+      descricao: 'Lubrificar rolamentos',
+      proximaEm: '2026-11-09',
+    });
+  });
+
+  it('recusa setor inativo ou ausente', () => {
+    const pedido = entrada({ escopo: 'setor', maquinaId: '', setorId: 'setor-forno' });
+    expect(plano.validar(pedido, { escopo: 'setor', setor: null })).toEqual({
+      ok: false,
+      mensagem: 'Setor não encontrado.',
+    });
+    expect(
+      plano.validar(pedido, {
+        escopo: 'setor',
+        setor: { id: 'setor-forno', operacional: false },
+      }),
+    ).toEqual({ ok: false, mensagem: 'Setor inativo.' });
   });
 
   it('aceita a fábrica inteira sem setor', () => {

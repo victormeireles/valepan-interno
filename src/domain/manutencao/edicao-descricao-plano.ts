@@ -8,6 +8,7 @@ export type FrequenciaInformada =
 export type PlanoEmEdicao = {
   escopo: EscopoManutencao;
   maquinaId: string | null;
+  setorId: string | null;
   frequenciaTipo: FrequenciaInformada['tipo'];
   intervaloDias: number | null;
   diaSemana: number | null;
@@ -26,7 +27,11 @@ export class EdicaoDescricaoPlano {
   }
 
   mesmoAlvo(atual: PlanoEmEdicao, alvo: AlvoPlano): boolean {
-    return atual.escopo === alvo.escopo && (atual.maquinaId ?? '') === (alvo.maquinaId ?? '');
+    return (
+      atual.escopo === alvo.escopo &&
+      (atual.maquinaId ?? '') === (alvo.maquinaId ?? '') &&
+      (atual.setorId ?? '') === (alvo.setorId ?? '')
+    );
   }
 
   aceitar(descricao: string): DescricaoAceita {

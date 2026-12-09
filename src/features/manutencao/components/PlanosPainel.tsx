@@ -11,12 +11,13 @@ import {
 import type { PlanoItem } from '@/app/actions/manutencao-plano-consulta';
 import { Button } from '@/components/ui/Button';
 import { Toast } from '@/components/ui/Toast';
-import { ALVO_FABRICA } from '@/domain/manutencao/escopo-manutencao';
+import { ALVO_FABRICA, SEM_MAQUINA } from '@/domain/manutencao/escopo-manutencao';
 import { PlanoListaFiltro } from '@/domain/manutencao/plano-lista-filtro';
 import {
   FORMULARIO_PLANO_VAZIO,
   type MaquinaPlanoOpcao,
   type PlanoFormularioValor,
+  type SetorPlanoOpcao,
 } from './PlanoFormulario';
 import { PlanoFormularioModal } from './PlanoFormularioModal';
 import { PlanosLista } from './PlanosLista';
@@ -26,6 +27,7 @@ import { useCadastroRemocao } from './useCadastroRemocao';
 type PlanosPainelProps = {
   planos: PlanoItem[];
   maquinas: MaquinaPlanoOpcao[];
+  setores: SetorPlanoOpcao[];
   podeEditar: boolean;
   podeExcluir: boolean;
 };
@@ -38,6 +40,7 @@ const filtroPlanos = new PlanoListaFiltro();
 export function PlanosPainel({
   planos,
   maquinas,
+  setores,
   podeEditar,
   podeExcluir,
 }: PlanosPainelProps) {
@@ -82,6 +85,7 @@ export function PlanosPainel({
         aberto={cadastro.aberto}
         valorInicial={cadastro.valorInicial}
         maquinas={maquinas}
+        setores={setores}
         onFechar={cadastro.fechar}
         onSalvar={cadastro.gravar}
       />
@@ -189,7 +193,8 @@ function useCadastroPlanoModal() {
 function valorDoPlano(plano: PlanoItem): PlanoFormularioValor {
   return {
     id: plano.id,
-    maquinaId: plano.escopo === 'fabrica' ? ALVO_FABRICA : (plano.maquinaId ?? ''),
+    maquinaId: plano.escopo === 'maquina' ? (plano.maquinaId ?? '') : SEM_MAQUINA,
+    setorId: setorInicial(plano),
     descricao: plano.descricao,
     tipo: plano.frequenciaTipo,
     intervalo: String(plano.intervaloDias ?? 7),
@@ -197,6 +202,12 @@ function valorDoPlano(plano: PlanoItem): PlanoFormularioValor {
     diaMes: String(plano.diaMes ?? 1),
     data: plano.proximaEm.slice(0, 10),
   };
+}
+
+function setorInicial(plano: PlanoItem): string {
+  if (plano.escopo === 'fabrica') return ALVO_FABRICA;
+  if (plano.escopo === 'setor') return plano.setorId ?? '';
+  return '';
 }
 
 function rotuloPlano(plano: PlanoItem): string {

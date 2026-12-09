@@ -5,7 +5,6 @@ import {
   MODULOS_MANUTENCAO_ENTRADA,
 } from '@/domain/manutencao/manutencao-acesso';
 import { ManutencaoSetoresPorModulo } from '@/domain/manutencao/manutencao-setores-por-modulo';
-import { OrdemAbertura, type AberturaEntrada } from '@/domain/manutencao/ordem-abertura';
 import { OrdemCancelamento } from '@/domain/manutencao/ordem-cancelamento';
 import { OrdemPermissao } from '@/domain/manutencao/ordem-permissao';
 import {
@@ -21,7 +20,6 @@ import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import { FlagsDaOrdem } from './manutencao-ordem-flags';
 import { OrdemLeitura, type ClienteOrdem } from './manutencao-ordem-leitura';
 
-const MENSAGEM_ABERTA = 'Ordem aberta.';
 const MENSAGEM_RECEBIDA = 'Ordem recebida.';
 const MENSAGEM_DEVOLVIDA = 'Ordem devolvida.';
 const MENSAGEM_CANCELADA = 'Ordem cancelada.';
@@ -31,33 +29,16 @@ const MENSAGEM_NAO_ENCONTRADA = 'Ordem não encontrada.';
 const MENSAGEM_SEM_PERMISSAO = 'Sem permissão.';
 const MENSAGEM_MUDOU = 'A ordem mudou. Tente de novo.';
 const MENSAGEM_NAO_DEVOLVE = 'Só quem recebeu ou quem administra devolve.';
-const MENSAGEM_FALHA_ABERTURA = 'Não foi possível abrir a ordem.';
 
 type Cliente = ClienteOrdem;
 type Resultado = { ok: false; mensagem: string };
-type ResultadoAbertura = { ok: true; numero: number; mensagem: string } | Resultado;
 type ResultadoAcao = { ok: true; mensagem: string } | Resultado;
-type MaquinaLinha = { id: string; ativo: boolean; setor_id: string };
 type OrdemAcao = {
   status: string;
   tipo: string;
   setor_id: string | null;
   recebida_por: string | null;
 };
-
-export async function abrirCorretiva(entrada: AberturaEntrada): Promise<ResultadoAbertura> {
-  const { snap, usuarioId } = await requireInternoQualquerModulo(
-    MODULOS_MANUTENCAO_ENTRADA,
-    'editar',
-  );
-  const client = supabaseClientFactory.createServiceRoleClient();
-  const leitura = new OrdemLeitura(client);
-  const maquina = await lerMaquina(client, entrada.maquinaId);
-  const setores = await setoresParaAbrir(leitura, snap);
-  const validacao = new OrdemAbertura().validar(entrada, maquina, setores);
-  if (!validacao.ok) return validacao;
-  return inserirCorretiva(client, entrada, validacao.setorId, validacao.descricao, usuarioId);
-}
 
 export async function receberOrdem(numero: number): Promise<ResultadoAcao> {
   const { usuarioId } = await requireInternoQualquerModulo(['interno_manutencao'], 'editar');
@@ -154,67 +135,9 @@ function mensagemRemocao(error: { code?: string; message: string }): string {
   return texto || 'Não foi possível remover a ordem.';
 }
 
-async function setoresParaAbrir(
-  leitura: OrdemLeitura,
-  snap: UsuarioAuthzSnapshot,
-): Promise<string[] | 'todos'> {
-  if (new ManutencaoAcesso().executaOficina(snap)) return 'todos';
-  return setoresDoSnapshot(leitura, snap);
-}
-
 function setoresDoSnapshot(leitura: OrdemLeitura, snap: UsuarioAuthzSnapshot): Promise<string[]> {
   const codigos = new ManutencaoSetoresPorModulo().codigosElegiveis(snap);
   return leitura.setoresPorCodigos(codigos);
-}
-
-async function lerMaquina(
-  client: Cliente,
-  maquinaId: string,
-): Promise<{ id: string; ativo: boolean; setorId: string } | null> {
-  const { data, error } = await client
-    .from('manutencao_maquinas' as never)
-    .select('id, ativo, setor_id')
-    .eq('id', maquinaId)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) return null;
-  const linha = data as MaquinaLinha;
-  return { id: linha.id, ativo: linha.ativo, setorId: linha.setor_id };
-}
-
-async function inserirCorretiva(
-  client: Cliente,
-  entrada: AberturaEntrada,
-  setorId: string,
-  descricao: string,
-  usuarioId: string,
-): Promise<ResultadoAbertura> {
-  const { data, error } = await client
-    .from('manutencao_ordens' as never)
-    .insert(linhaCorretiva(entrada, setorId, descricao, usuarioId) as never)
-    .select('numero');
-  if (error) return { ok: false, mensagem: error.message };
-  const numero = ((data ?? []) as { numero: number }[])[0]?.numero;
-  if (typeof numero !== 'number') return { ok: false, mensagem: MENSAGEM_FALHA_ABERTURA };
-  return { ok: true, numero, mensagem: MENSAGEM_ABERTA };
-}
-
-function linhaCorretiva(
-  entrada: AberturaEntrada,
-  setorId: string,
-  descricao: string,
-  usuarioId: string,
-) {
-  return {
-    tipo: 'corretiva',
-    maquina_id: entrada.maquinaId,
-    setor_id: setorId,
-    urgencia: entrada.urgencia,
-    tipo_problema: entrada.tipoProblema,
-    descricao,
-    status: 'aberta',
-    aberta_por: usuarioId,
-  };
 }
 
 function camposRecebimento(usuarioId: string) {

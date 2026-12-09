@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { listarMaquinasAbertura } from '@/app/actions/manutencao-maquinas-abertura';
+import { listarContextoAbertura } from '@/app/actions/manutencao-maquinas-abertura';
 import { NovaOrdemFormulario } from '@/features/manutencao/components/NovaOrdemFormulario';
 import {
   MODULOS_MANUTENCAO_ENTRADA,
@@ -13,11 +13,15 @@ export default async function NovaOrdemPage() {
   const { snap } = await requireInternoQualquerModulo(MODULOS_MANUTENCAO_ENTRADA, 'ler');
   if (!new ManutencaoAcesso().abreCorretiva(snap)) redirect('/?erro=sem-permissao');
 
-  const maquinas = await listarMaquinasAbertura();
+  const contexto = await listarContextoAbertura();
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6">
-      <NovaOrdemFormulario maquinas={maquinas} />
+      <NovaOrdemFormulario
+        maquinas={contexto.maquinas}
+        setores={contexto.setores}
+        permiteFabrica={contexto.permiteFabrica}
+      />
     </div>
   );
 }

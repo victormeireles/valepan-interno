@@ -6,13 +6,15 @@ import {
   type FrequenciaInformada,
   type PlanoEmEdicao,
 } from '@/domain/manutencao/edicao-descricao-plano';
-import { AlvoDoPlano } from '@/domain/manutencao/escopo-manutencao';
+import { AlvoDoPlano, type EscopoManutencao } from '@/domain/manutencao/escopo-manutencao';
 import { GravacaoFrequenciaPlano } from '@/domain/manutencao/gravacao-frequencia-plano';
+import { SetorOperacional } from '@/domain/manutencao/setor-operacional';
 import {
   PlanoPreventivo,
   type ContextoAlvoPlano,
   type EntradaPlano,
   type MaquinaDoPlano,
+  type SetorDoPlano,
 } from '@/domain/manutencao/plano-preventivo';
 import {
   PlanoRemocao,
@@ -27,8 +29,9 @@ export type FrequenciaEntrada = FrequenciaInformada;
 
 export type EntradaSalvarPlano = {
   id?: string;
-  escopo: 'maquina' | 'fabrica';
+  escopo: EscopoManutencao;
   maquinaId: string;
+  setorId: string;
   descricao: string;
   frequencia: FrequenciaEntrada;
   primeiraData: string;
@@ -38,8 +41,9 @@ type Resultado = { ok: boolean; mensagem: string };
 type Cliente = ReturnType<typeof supabaseClientFactory.createServiceRoleClient>;
 type PlanoGravado = {
   id: string;
-  escopo: 'maquina' | 'fabrica';
+  escopo: EscopoManutencao;
   maquina_id: string | null;
+  setor_id: string | null;
   ativo: boolean;
   frequencia_tipo: FrequenciaEntrada['tipo'];
   intervalo_dias: number | null;
@@ -143,7 +147,7 @@ async function editarPlano(
   if (!atual?.ativo) return { ok: false, mensagem: NAO_ENCONTRADO };
   const edicao = new EdicaoDescricaoPlano();
   const plano = planoEmEdicao(atual);
-  const alvo = alvos.daEntrada(entrada.escopo, entrada.maquinaId);
+  const alvo = alvos.daEntrada(entrada.escopo, entrada.maquinaId, entrada.setorId);
   if (edicao.soDescricao(plano, alvo, entrada.frequencia)) {
     return gravarDescricao(client, id, entrada.descricao, atual.proxima_em, hoje);
   }
@@ -222,8 +226,9 @@ function pedido(
   hoje: string,
 ): EntradaPlano {
   return {
-    escopo: entrada.escopo === 'fabrica' ? 'fabrica' : 'maquina',
+    escopo: escopoDe(entrada.escopo),
     maquinaId: entrada.maquinaId,
+    setorId: entrada.setorId,
     descricao: entrada.descricao,
     frequencia,
     primeiraData,
@@ -232,13 +237,19 @@ function pedido(
 }
 
 function colunasDoAlvo(entrada: EntradaSalvarPlano): CamposPlano {
-  return alvos.colunas(alvos.daEntrada(entrada.escopo, entrada.maquinaId));
+  return alvos.colunas(alvos.daEntrada(entrada.escopo, entrada.maquinaId, entrada.setorId));
+}
+
+function escopoDe(escopo: string): EscopoManutencao {
+  if (escopo === 'fabrica' || escopo === 'setor') return escopo;
+  return 'maquina';
 }
 
 function planoEmEdicao(atual: PlanoGravado): PlanoEmEdicao {
   return {
-    escopo: atual.escopo === 'fabrica' ? 'fabrica' : 'maquina',
+    escopo: escopoDe(atual.escopo),
     maquinaId: atual.maquina_id,
+    setorId: atual.setor_id,
     frequenciaTipo: atual.frequencia_tipo,
     intervaloDias: atual.intervalo_dias,
     diaSemana: atual.dia_semana,
@@ -268,7 +279,23 @@ async function contextoAlvo(
   entrada: EntradaSalvarPlano,
 ): Promise<ContextoAlvoPlano> {
   if (entrada.escopo === 'fabrica') return { escopo: 'fabrica' };
+  if (entrada.escopo === 'setor') {
+    return { escopo: 'setor', setor: await lerSetor(client, entrada.setorId) };
+  }
   return { escopo: 'maquina', maquina: await lerMaquina(client, entrada.maquinaId) };
+}
+
+async function lerSetor(client: Cliente, setorId: string): Promise<SetorDoPlano | null> {
+  if (!setorId) return null;
+  const { data, error } = await client
+    .from('pessoas_setores' as never)
+    .select('id, tipo, ativo')
+    .eq('id', setorId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const linha = data as { id: string; tipo: string; ativo: boolean };
+  return { id: linha.id, operacional: new SetorOperacional().elegivel(linha) };
 }
 
 async function lerMaquina(client: Cliente, maquinaId: string): Promise<MaquinaDoPlano | null> {
@@ -286,7 +313,7 @@ async function lerPlano(client: Cliente, id: string): Promise<PlanoGravado | nul
   const { data, error } = await client
     .from('manutencao_planos' as never)
     .select(
-      'id, escopo, maquina_id, ativo, frequencia_tipo, intervalo_dias, dia_semana, dia_mes, ancora_em, proxima_em',
+      'id, escopo, maquina_id, setor_id, ativo, frequencia_tipo, intervalo_dias, dia_semana, dia_mes, ancora_em, proxima_em',
     )
     .eq('id', id)
     .maybeSingle();
