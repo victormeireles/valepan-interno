@@ -1,15 +1,11 @@
 'use server';
 
-import {
-  ManutencaoAcesso,
-  MODULOS_MANUTENCAO_ENTRADA,
-} from '@/domain/manutencao/manutencao-acesso';
-import { ManutencaoSetoresPorModulo } from '@/domain/manutencao/manutencao-setores-por-modulo';
+import { MODULOS_MANUTENCAO_ENTRADA } from '@/domain/manutencao/manutencao-acesso';
 import { SetorOperacional, type SetorLinha } from '@/domain/manutencao/setor-operacional';
-import type { UsuarioAuthzSnapshot } from '@/lib/auth/interno-access-manager';
 import { requireInternoQualquerModulo } from '@/lib/auth/require-interno-modulo';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
-import { OrdemLeitura, type ClienteOrdem } from './manutencao-ordem-leitura';
+import { type ClienteOrdem } from './manutencao-ordem-leitura';
+import { SetoresLiberados } from './manutencao-setores-liberados';
 
 export type MaquinaAberturaItem = {
   id: string;
@@ -29,17 +25,17 @@ export type ContextoAbertura = {
 };
 
 export async function listarContextoAbertura(): Promise<ContextoAbertura> {
-  const { snap } = await requireInternoQualquerModulo(MODULOS_MANUTENCAO_ENTRADA, 'editar');
+  const { snap, usuarioId } = await requireInternoQualquerModulo(
+    MODULOS_MANUTENCAO_ENTRADA,
+    'editar',
+  );
   const client = supabaseClientFactory.createServiceRoleClient();
-  const oficina = new ManutencaoAcesso().executaOficina(snap);
-  const ids = oficina ? null : await idsDoEscopo(client, snap);
-  const [maquinas, setores] = await Promise.all([lerAtivas(client, ids), lerSetores(client, ids)]);
-  return { maquinas, setores, permiteFabrica: oficina };
-}
-
-async function idsDoEscopo(client: ClienteOrdem, snap: UsuarioAuthzSnapshot): Promise<string[]> {
-  const codigos = new ManutencaoSetoresPorModulo().codigosElegiveis(snap);
-  return new OrdemLeitura(client).setoresPorCodigos(codigos);
+  const filtro = await new SetoresLiberados(client).filtro(snap, usuarioId);
+  const [maquinas, setores] = await Promise.all([
+    lerAtivas(client, filtro.ids),
+    lerSetores(client, filtro.ids),
+  ]);
+  return { maquinas, setores, permiteFabrica: filtro.permiteFabrica };
 }
 
 async function lerAtivas(

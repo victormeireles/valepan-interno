@@ -7,12 +7,12 @@ import {
   ManutencaoAcesso,
   MODULOS_MANUTENCAO_ENTRADA,
 } from '@/domain/manutencao/manutencao-acesso';
-import { ManutencaoSetoresPorModulo } from '@/domain/manutencao/manutencao-setores-por-modulo';
 import { OrdemPermissao } from '@/domain/manutencao/ordem-permissao';
 import type { UsuarioAuthzSnapshot } from '@/lib/auth/interno-access-manager';
 import { requireInternoQualquerModulo } from '@/lib/auth/require-interno-modulo';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import { FlagsDaOrdem } from './manutencao-ordem-flags';
+import { SetoresLiberados } from './manutencao-setores-liberados';
 import {
   OrdemLeitura,
   type ClienteOrdem,
@@ -130,11 +130,11 @@ type CorpoOrdem = Omit<
 >;
 
 export async function listarFila(): Promise<FilaListada> {
-  const { snap } = await requireInternoQualquerModulo(MODULOS_MANUTENCAO_ENTRADA, 'ler');
+  const { snap, usuarioId } = await requireInternoQualquerModulo(MODULOS_MANUTENCAO_ENTRADA, 'ler');
   const veTodas = new ManutencaoAcesso().veTodas(snap);
   const client = supabaseClientFactory.createServiceRoleClient();
   const leitura = new OrdemLeitura(client);
-  const setores = veTodas ? [] : await setoresDoSnapshot(leitura, snap);
+  const setores = veTodas ? [] : await new SetoresLiberados(client).ids(snap, usuarioId);
   if (!veTodas && setores.length === 0) return filaVazia(false, 0);
   const itens = await montarFila(leitura, await lerFila(client, veTodas ? null : setores));
   if (itens.length === 0) return filaVazia(veTodas, setores.length);
@@ -147,8 +147,8 @@ export async function carregarOrdem(numero: number): Promise<OrdemCarregada | nu
   const client = supabaseClientFactory.createServiceRoleClient();
   const leitura = new OrdemLeitura(client);
   const ordem = await lerOrdem(client, numero);
-  if (!ordem || !(await podeVer(leitura, snap, ordem.setor_id))) return null;
-  return comporOrdem(leitura, ordem, snap, usuarioId);
+  if (!ordem || !(await podeVer(client, snap, usuarioId, ordem.setor_id))) return null;
+  return comporOrdem(client, leitura, ordem, snap, usuarioId);
 }
 
 function filaVazia(veTodas: boolean, setoresValidos: number): FilaListada {
@@ -246,21 +246,18 @@ async function lerOrdem(client: ClienteOrdem, numero: number): Promise<OrdemBrut
 }
 
 async function podeVer(
-  leitura: OrdemLeitura,
+  client: ClienteOrdem,
   snap: UsuarioAuthzSnapshot,
+  usuarioId: string,
   setorId: string | null,
 ): Promise<boolean> {
   const acesso = new ManutencaoAcesso();
-  const setores = acesso.veTodas(snap) ? [] : await setoresDoSnapshot(leitura, snap);
+  const setores = acesso.veTodas(snap) ? [] : await new SetoresLiberados(client).ids(snap, usuarioId);
   return new OrdemPermissao().veDetalhe(acesso.veTodas(snap), setores, setorId);
 }
 
-function setoresDoSnapshot(leitura: OrdemLeitura, snap: UsuarioAuthzSnapshot): Promise<string[]> {
-  const codigos = new ManutencaoSetoresPorModulo().codigosElegiveis(snap);
-  return leitura.setoresPorCodigos(codigos);
-}
-
 async function comporOrdem(
+  client: ClienteOrdem,
   leitura: OrdemLeitura,
   ordem: OrdemBruta,
   snap: UsuarioAuthzSnapshot,
@@ -272,7 +269,7 @@ async function comporOrdem(
   const veValores = new ManutencaoAcesso().veTodas(snap);
   const nomes = await nomesDaOrdem(leitura, ordem);
   const flags = new FlagsDaOrdem();
-  const setores = await flags.setoresDoSolicitante(leitura, snap);
+  const setores = await flags.setoresDoSolicitante(client, snap, usuarioId);
   return {
     ...camposOrdem(ordem, tipo, status, nomes, veValores),
     pecas: await leitura.pecas(ordem.id, veValores),

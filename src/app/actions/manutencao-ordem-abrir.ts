@@ -1,23 +1,19 @@
 'use server';
 
 import { ALVO_FABRICA } from '@/domain/manutencao/escopo-manutencao';
-import {
-  ManutencaoAcesso,
-  MODULOS_MANUTENCAO_ENTRADA,
-} from '@/domain/manutencao/manutencao-acesso';
-import { ManutencaoSetoresPorModulo } from '@/domain/manutencao/manutencao-setores-por-modulo';
+import { MODULOS_MANUTENCAO_ENTRADA } from '@/domain/manutencao/manutencao-acesso';
 import {
   OrdemAbertura,
   type AberturaEntrada,
   type AlvoAberto,
 } from '@/domain/manutencao/ordem-abertura';
 import { SetorOperacional } from '@/domain/manutencao/setor-operacional';
-import type { UsuarioAuthzSnapshot } from '@/lib/auth/interno-access-manager';
 import { requireInternoQualquerModulo } from '@/lib/auth/require-interno-modulo';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import { arquivoOpcional, subirFotoOrdem } from '@/lib/manutencao/enviar-foto-ordem';
 import { persistirFotoAbertura } from '@/lib/manutencao/persistir-foto-ordem';
-import { OrdemLeitura, type ClienteOrdem } from './manutencao-ordem-leitura';
+import { type ClienteOrdem } from './manutencao-ordem-leitura';
+import { SetoresLiberados } from './manutencao-setores-liberados';
 
 const MENSAGEM_ABERTA = 'Ordem aberta.';
 const MENSAGEM_FALHA_ABERTURA = 'Não foi possível abrir a ordem.';
@@ -41,26 +37,16 @@ export async function abrirCorretiva(
   const arquivo = arquivoOpcional(foto);
   if (!arquivo.ok) return arquivo;
   const client = supabaseClientFactory.createServiceRoleClient();
-  const leitura = new OrdemLeitura(client);
   const validacao = new OrdemAbertura().validar(
     entrada,
     await lerMaquina(client, entrada.maquinaId),
     await lerSetor(client, entrada),
-    await setoresParaAbrir(leitura, snap),
+    await new SetoresLiberados(client).paraValidar(snap, usuarioId),
   );
   if (!validacao.ok) return validacao;
   const criada = await inserirCorretiva(client, entrada, validacao, usuarioId);
   if (!criada.ok) return criada;
   return concluir(client, criada.ordem, arquivo.arquivo);
-}
-
-async function setoresParaAbrir(
-  leitura: OrdemLeitura,
-  snap: UsuarioAuthzSnapshot,
-): Promise<string[] | 'todos'> {
-  if (new ManutencaoAcesso().executaOficina(snap)) return 'todos';
-  const codigos = new ManutencaoSetoresPorModulo().codigosElegiveis(snap);
-  return leitura.setoresPorCodigos(codigos);
 }
 
 async function lerMaquina(

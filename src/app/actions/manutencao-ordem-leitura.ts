@@ -26,13 +26,22 @@ type PecaBruta = {
 export class OrdemLeitura {
   constructor(private readonly client: ClienteOrdem) {}
 
+  async setoresOperacionais(): Promise<string[]> {
+    return this.idsOperacionais(null);
+  }
+
   async setoresPorCodigos(codigos: string[]): Promise<string[]> {
     const unicos = [...new Set(codigos.filter(Boolean))];
     if (unicos.length === 0) return [];
-    const { data, error } = await this.client
+    return this.idsOperacionais(unicos);
+  }
+
+  private async idsOperacionais(codigos: string[] | null): Promise<string[]> {
+    const base = this.client
       .from('pessoas_setores' as never)
-      .select('id, nome, tipo, ativo, codigo')
-      .in('codigo', unicos);
+      .select('id, nome, tipo, ativo, codigo');
+    const consulta = codigos ? base.in('codigo', codigos) : base;
+    const { data, error } = await consulta;
     if (error) throw new Error(error.message);
     return new SetorOperacional()
       .filtrar((data ?? []) as SetorLinha[])

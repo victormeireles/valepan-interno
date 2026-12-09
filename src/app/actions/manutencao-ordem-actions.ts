@@ -4,7 +4,6 @@ import {
   ManutencaoAcesso,
   MODULOS_MANUTENCAO_ENTRADA,
 } from '@/domain/manutencao/manutencao-acesso';
-import { ManutencaoSetoresPorModulo } from '@/domain/manutencao/manutencao-setores-por-modulo';
 import { OrdemCancelamento } from '@/domain/manutencao/ordem-cancelamento';
 import { OrdemPermissao } from '@/domain/manutencao/ordem-permissao';
 import {
@@ -19,6 +18,7 @@ import {
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import { FlagsDaOrdem } from './manutencao-ordem-flags';
 import { OrdemLeitura, type ClienteOrdem } from './manutencao-ordem-leitura';
+import { SetoresLiberados } from './manutencao-setores-liberados';
 
 const MENSAGEM_RECEBIDA = 'Ordem recebida.';
 const MENSAGEM_DEVOLVIDA = 'Ordem devolvida.';
@@ -74,8 +74,7 @@ export async function cancelarOrdem(numero: number, motivo: string): Promise<Res
   const client = supabaseClientFactory.createServiceRoleClient();
   const ordem = await lerOrdemAcao(client, numero);
   if (!ordem) return { ok: false, mensagem: MENSAGEM_NAO_ENCONTRADA };
-  const leitura = new OrdemLeitura(client);
-  const preparado = await prepararCancelamento(leitura, ordem, snap, usuarioId, motivo);
+  const preparado = await prepararCancelamento(client, ordem, snap, usuarioId, motivo);
   if ('ok' in preparado) return preparado;
   const gravou = await atualizarOrdem(
     client,
@@ -133,11 +132,6 @@ function mensagemRemocao(error: { code?: string; message: string }): string {
     return 'Não é possível remover esta ordem. Há vínculos que precisam ser removidos antes.';
   }
   return texto || 'Não foi possível remover a ordem.';
-}
-
-function setoresDoSnapshot(leitura: OrdemLeitura, snap: UsuarioAuthzSnapshot): Promise<string[]> {
-  const codigos = new ManutencaoSetoresPorModulo().codigosElegiveis(snap);
-  return leitura.setoresPorCodigos(codigos);
 }
 
 function camposRecebimento(usuarioId: string) {
@@ -200,18 +194,18 @@ function recusaDevolucao(
 }
 
 async function prepararCancelamento(
-  leitura: OrdemLeitura,
+  client: Cliente,
   ordem: OrdemAcao,
   snap: UsuarioAuthzSnapshot,
   usuarioId: string,
   motivo: string,
 ): Promise<Resultado | { exigeMotivo: boolean }> {
-  if (!(await veOrdem(leitura, snap, ordem.setor_id))) {
+  if (!(await veOrdem(client, snap, usuarioId, ordem.setor_id))) {
     return { ok: false, mensagem: MENSAGEM_SEM_PERMISSAO };
   }
   const tipo = tipoOrdem(ordem.tipo);
   if (!tipo) return { ok: false, mensagem: MENSAGEM_NAO_ENCONTRADA };
-  const setores = await new FlagsDaOrdem().setoresDoSolicitante(leitura, snap);
+  const setores = await new FlagsDaOrdem().setoresDoSolicitante(client, snap, usuarioId);
   const decisao = new OrdemCancelamento().permite(
     pedidoCancelamento(ordem, snap, tipo, motivo, setores),
   );
@@ -240,12 +234,15 @@ function pedidoCancelamento(
 }
 
 async function veOrdem(
-  leitura: OrdemLeitura,
+  client: Cliente,
   snap: UsuarioAuthzSnapshot,
+  usuarioId: string,
   setorId: string | null,
 ): Promise<boolean> {
   const acesso = new ManutencaoAcesso();
-  const setores = acesso.veTodas(snap) ? [] : await setoresDoSnapshot(leitura, snap);
+  const setores = acesso.veTodas(snap)
+    ? []
+    : await new SetoresLiberados(client).ids(snap, usuarioId);
   return new OrdemPermissao().veDetalhe(acesso.veTodas(snap), setores, setorId);
 }
 

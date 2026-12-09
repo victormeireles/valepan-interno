@@ -1,9 +1,9 @@
 import { ManutencaoAcesso } from '@/domain/manutencao/manutencao-acesso';
-import { ManutencaoSetoresPorModulo } from '@/domain/manutencao/manutencao-setores-por-modulo';
 import { OrdemCancelamento } from '@/domain/manutencao/ordem-cancelamento';
 import { OrdemPermissao } from '@/domain/manutencao/ordem-permissao';
 import type { UsuarioAuthzSnapshot } from '@/lib/auth/interno-access-manager';
-import { OrdemLeitura } from './manutencao-ordem-leitura';
+import { type ClienteOrdem } from './manutencao-ordem-leitura';
+import { SetoresLiberados } from './manutencao-setores-liberados';
 
 const MOTIVO_SONDA = 'motivo';
 
@@ -26,12 +26,13 @@ export type FlagsOrdem = {
 
 export class FlagsDaOrdem {
   async setoresDoSolicitante(
-    leitura: OrdemLeitura,
+    client: ClienteOrdem,
     snap: UsuarioAuthzSnapshot,
+    usuarioId: string,
   ): Promise<string[]> {
     if (new ManutencaoAcesso().executaOficina(snap)) return [];
-    const codigos = new ManutencaoSetoresPorModulo().codigosElegiveis(snap);
-    return leitura.setoresPorCodigos(codigos);
+    const filtro = await new SetoresLiberados(client).filtro(snap, usuarioId);
+    return filtro.ids ?? [];
   }
 
   calcular(
