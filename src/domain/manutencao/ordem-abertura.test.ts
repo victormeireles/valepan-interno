@@ -65,6 +65,18 @@ describe('OrdemAbertura', () => {
     });
   });
 
+  it('aceita higienização como tipo de problema', () => {
+    expect(
+      abertura.validar(entrada({ tipoProblema: 'higienizacao' }), maquinaAtiva, null, 'todos'),
+    ).toMatchObject({ ok: true, descricao: 'Correia solta' });
+  });
+
+  it('aceita contaminação como urgência', () => {
+    expect(
+      abertura.validar(entrada({ urgencia: 'contaminacao' }), maquinaAtiva, null, 'todos'),
+    ).toMatchObject({ ok: true, descricao: 'Correia solta' });
+  });
+
   it('aceita máquina ativa de qualquer setor quando a visão é todos', () => {
     expect(abertura.validar(entrada(), maquinaAtiva, null, 'todos')).toEqual({
       ok: true,

@@ -4,15 +4,16 @@ const URGENCIAS = new Set([
   'maquina_parou',
   'trabalhando_com_problema',
   'oferecendo_risco',
+  'contaminacao',
 ]);
 
-const TIPOS_PROBLEMA = new Set(['eletrico', 'mecanico', 'ajuste_parametro']);
+const TIPOS_PROBLEMA = new Set(['eletrico', 'mecanico', 'ajuste_parametro', 'higienizacao']);
 
 export type AberturaEntrada = {
   maquinaId: string;
   setorId: string;
-  urgencia: 'maquina_parou' | 'trabalhando_com_problema' | 'oferecendo_risco';
-  tipoProblema: 'eletrico' | 'mecanico' | 'ajuste_parametro';
+  urgencia: 'maquina_parou' | 'trabalhando_com_problema' | 'oferecendo_risco' | 'contaminacao';
+  tipoProblema: 'eletrico' | 'mecanico' | 'ajuste_parametro' | 'higienizacao';
   descricao: string;
 };
 

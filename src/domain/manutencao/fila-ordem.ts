@@ -8,6 +8,7 @@ export type FilaItem = {
 };
 
 const GRUPO_URGENCIA: Record<string, number> = {
+  contaminacao: 0,
   maquina_parou: 0,
   oferecendo_risco: 1,
   trabalhando_com_problema: 2,

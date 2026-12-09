@@ -22,12 +22,14 @@ const URGENCIAS = [
   { value: 'maquina_parou', label: 'Máquina parou' },
   { value: 'trabalhando_com_problema', label: 'Trabalhando com problema' },
   { value: 'oferecendo_risco', label: 'Oferecendo risco' },
+  { value: 'contaminacao', label: 'Contaminação' },
 ] as const;
 
 const PROBLEMAS = [
   { value: 'eletrico', label: 'Elétrico' },
   { value: 'mecanico', label: 'Mecânico' },
   { value: 'ajuste_parametro', label: 'Ajuste de parâmetro' },
+  { value: 'higienizacao', label: 'Higienização' },
 ] as const;
 
 type Urgencia = (typeof URGENCIAS)[number]['value'];

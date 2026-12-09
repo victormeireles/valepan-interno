@@ -4,12 +4,14 @@ const ROTULO_URGENCIA: Record<string, string> = {
   maquina_parou: 'Máquina parou',
   oferecendo_risco: 'Oferecendo risco',
   trabalhando_com_problema: 'Trabalhando com problema',
+  contaminacao: 'Contaminação',
 };
 
 const ROTULO_PROBLEMA: Record<string, string> = {
   eletrico: 'Elétrico',
   mecanico: 'Mecânico',
   ajuste_parametro: 'Ajuste de parâmetro',
+  higienizacao: 'Higienização',
 };
 
 const ROTULO_STATUS: Record<string, string> = {
@@ -31,7 +33,7 @@ export class RotulosFila {
   }
 
   classeUrgencia(valor: string | null): string {
-    if (valor === 'maquina_parou') return 'text-red-700';
+    if (valor === 'maquina_parou' || valor === 'contaminacao') return 'text-red-700';
     if (valor === 'oferecendo_risco') return 'text-amber-800';
     return 'text-stone-700';
   }
