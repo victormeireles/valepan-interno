@@ -35,6 +35,9 @@ export class Tempo10ClimaFonte {
   }
 
   private numero(valor: unknown): number | null {
-    return typeof valor === 'number' && Number.isFinite(valor) ? valor : null;
+    if (typeof valor === 'number') return Number.isFinite(valor) ? valor : null;
+    if (typeof valor !== 'string' || valor.trim() === '') return null;
+    const numero = Number(valor.trim());
+    return Number.isFinite(numero) ? numero : null;
   }
 }

@@ -44,6 +44,21 @@ describe('Tempo10ClimaFonte', () => {
       tempMax: 28,
       chuvaMm: 13.8,
     });
+    expect(
+      fonte.leitura('2026-12-09', url, 200, {
+        yearly: { '2026': { min_temp: '19', max_temp: '29', rain: '5.2' } },
+      }),
+    ).toMatchObject({
+      falhou: false,
+      tempMin: 19,
+      tempMax: 29,
+      chuvaMm: 5.2,
+    });
+    expect(
+      fonte.leitura('2026-12-09', url, 200, {
+        yearly: { '2026': { min_temp: '', max_temp: 'quente', rain: '5.2' } },
+      }),
+    ).toMatchObject({ tempMin: null, tempMax: null, chuvaMm: 5.2, falhou: false });
     expect(fonte.leitura('2026-12-01', url, 200, {}).falhou).toBe(true);
     expect(fonte.leitura('2026-12-01', url, 401, { yearly: {} }).falhou).toBe(true);
   });
