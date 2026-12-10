@@ -24,6 +24,10 @@ export class ControleMofoCalendario {
     return Array.from({ length: 30 }, (_, i) => this.isoDia(hoje, i - 30));
   }
 
+  fimDeSemana(iso: string): boolean {
+    return !this.util(iso);
+  }
+
   private util(iso: string): boolean {
     const semana = new Date(`${iso}T12:00:00Z`).getUTCDay();
     return semana >= 1 && semana <= 5;
