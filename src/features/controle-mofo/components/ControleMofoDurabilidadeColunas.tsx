@@ -26,7 +26,13 @@ export function ControleMofoDurabilidadeColunas({ colunas, escalaMax, fixoId, on
   const rolar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = rolar.current;
-    if (el) el.scrollLeft = el.scrollWidth;
+    if (!el) return;
+    const irAoFim = () => {
+      el.scrollLeft = el.scrollWidth;
+    };
+    irAoFim();
+    const quadro = requestAnimationFrame(irAoFim);
+    return () => cancelAnimationFrame(quadro);
   }, [colunas]);
 
   return (
