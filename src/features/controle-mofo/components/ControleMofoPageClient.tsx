@@ -7,6 +7,7 @@ import { Toolbar } from '@/components/ui/Toolbar';
 import { ANEL_FOCO, controleMofoApresentacao } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { AvisoMofo, ControleMofoTelaDados, PacoteTela } from '@/features/controle-mofo/controle-mofo-tipos';
 import { ControleMofoAbas } from './ControleMofoAbas';
+import { ControleMofoDurabilidadeGrafico } from './ControleMofoDurabilidadeGrafico';
 import { ControleMofoDialogo } from './ControleMofoDialogo';
 import { ControleMofoFila } from './ControleMofoFila';
 import { ControleMofoHistorico } from './ControleMofoHistorico';
@@ -55,6 +56,7 @@ export default function ControleMofoPageClient({ tela }: { tela: ControleMofoTel
           {toast.texto}
         </Toast>
       ) : null}
+      <ControleMofoDurabilidadeGrafico pacotes={tela.pacotes} hoje={tela.hoje} />
       <ControleMofoAbas aba={aba} onChange={ir} />
       <div role="tabpanel" id="painel-mofo-observacao" aria-labelledby="aba-mofo-observacao" hidden={aba !== 'observacao'}>
         <ControleMofoFila
