@@ -4,13 +4,14 @@ import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { AbaMofo } from './use-aba-mofo';
 
 const ABAS: { id: AbaMofo; rotulo: string }[] = [
-  { id: 'fila', rotulo: 'Fila' },
-  { id: 'historico', rotulo: 'Histórico' },
+  { id: 'observacao', rotulo: 'Em observação' },
+  { id: 'nao-conforme', rotulo: 'Não conforme' },
+  { id: 'encerrados', rotulo: 'Encerrados' },
 ];
 
 export function ControleMofoAbas({ aba, onChange }: { aba: AbaMofo; onChange: (aba: AbaMofo) => void }) {
   return (
-    <div role="tablist" aria-label="Controle de lotes" className="inline-flex gap-1 rounded-xl bg-stone-100 p-1">
+    <div role="tablist" aria-label="Controle de lotes" className="inline-flex flex-wrap gap-1 rounded-xl bg-stone-100 p-1">
       {ABAS.map((item) => (
         <button
           key={item.id}

@@ -17,13 +17,7 @@ import {
 import { ControleMofoDataCampo } from './ControleMofoDataCampo';
 
 export function mesmoFiltro(a: FiltroHistoricoMofo, b: FiltroHistoricoMofo): boolean {
-  return (
-    a.situacao === b.situacao
-    && a.tipo === b.tipo
-    && a.produtoId === b.produtoId
-    && a.de === b.de
-    && a.ate === b.ate
-  );
+  return a.tipo === b.tipo && a.produtoId === b.produtoId && a.de === b.de && a.ate === b.ate;
 }
 
 export function opcoesProduto(pacotes: PacoteTela[]): ProdutoMofoOpcao[] {
@@ -38,11 +32,13 @@ export function ControleMofoHistoricoFiltro({
   filtro,
   produtos,
   filtroAtivo,
+  mostrarTipo,
   onChange,
 }: {
   filtro: FiltroHistoricoMofo;
   produtos: ProdutoMofoOpcao[];
   filtroAtivo: boolean;
+  mostrarTipo: boolean;
   onChange: (filtro: FiltroHistoricoMofo) => void;
 }) {
   const [aberto, setAberto] = useState(filtroAtivo);
@@ -61,7 +57,13 @@ export function ControleMofoHistoricoFiltro({
       </Button>
       {aberto ? (
         <div className="mt-3">
-          <FiltrosHistorico filtro={filtro} produtos={produtos} filtroAtivo={filtroAtivo} onChange={onChange} />
+          <FiltrosHistorico
+            filtro={filtro}
+            produtos={produtos}
+            filtroAtivo={filtroAtivo}
+            mostrarTipo={mostrarTipo}
+            onChange={onChange}
+          />
         </div>
       ) : null}
     </div>
@@ -72,39 +74,31 @@ function FiltrosHistorico({
   filtro,
   produtos,
   filtroAtivo,
+  mostrarTipo,
   onChange,
 }: {
   filtro: FiltroHistoricoMofo;
   produtos: ProdutoMofoOpcao[];
   filtroAtivo: boolean;
+  mostrarTipo: boolean;
   onChange: (filtro: FiltroHistoricoMofo) => void;
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-      <Select
-        label="Situação"
-        value={filtro.situacao}
-        onChange={(event) => onChange({ ...filtro, situacao: event.target.value as FiltroHistoricoMofo['situacao'] })}
-        options={[
-          { value: 'fechados', label: 'Não conforme e encerrado' },
-          { value: '', label: 'Todas' },
-          { value: 'mofou', label: 'Não conforme' },
-          { value: 'encerrado', label: 'Encerrado' },
-          { value: 'em_observacao', label: 'Em observação' },
-        ]}
-      />
-      <Select
-        label="Tipo"
-        value={filtro.tipo}
-        onChange={(event) => onChange({ ...filtro, tipo: event.target.value as FiltroHistoricoMofo['tipo'] })}
-        options={[
-          { value: '', label: 'Todos' },
-          ...TIPOS_NAO_CONFORMIDADE.map((tipo) => ({
-            value: tipo,
-            label: ROTULO_TIPO_NAO_CONFORMIDADE[tipo],
-          })),
-        ]}
-      />
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {mostrarTipo ? (
+        <Select
+          label="Tipo"
+          value={filtro.tipo}
+          onChange={(event) => onChange({ ...filtro, tipo: event.target.value as FiltroHistoricoMofo['tipo'] })}
+          options={[
+            { value: '', label: 'Todos' },
+            ...TIPOS_NAO_CONFORMIDADE.map((tipo) => ({
+              value: tipo,
+              label: ROTULO_TIPO_NAO_CONFORMIDADE[tipo],
+            })),
+          ]}
+        />
+      ) : null}
       <Select
         label="Produto"
         value={filtro.produtoId}

@@ -4,6 +4,13 @@ import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import type { ControleMofoRepositorio } from '@/lib/services/controle-mofo-registro';
 import type { Database } from '@/types/database';
 import { ControleMofoConsulta } from './controle-mofo-consulta';
+import {
+  gravarDesfazerNaoConformidade,
+  gravarEncerrado,
+  gravarMofo,
+  gravarNaoConformidade,
+  gravarReabertura,
+} from './controle-mofo-situacao-gravacao';
 
 const PACOTES = 'controle_mofo_pacotes';
 const OLHADAS = 'controle_mofo_olhadas';
@@ -206,20 +213,18 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
     tipo: 'mofo' | 'aspecto_visual' | 'outro';
     local: 'em_cima' | 'lateral' | 'embaixo' | 'dentro' | null;
   }): Promise<void> {
-    const { data, error } = await this.db
-      .from(PACOTES)
-      .update({
-        situacao: 'mofou',
-        data_mofo: entrada.dataMofo,
-        observacao_mofo: entrada.observacao,
-        foto_mofo_path: entrada.fotoPath,
-        nao_conformidade_tipo: entrada.tipo,
-        mofo_local: entrada.local,
-      })
-      .eq('id', entrada.id)
-      .select('id');
-    falhou(error, 'Erro ao marcar mofo');
-    exigiuLinha(data, 'Erro ao marcar mofo: pacote não encontrado.');
+    await gravarMofo(this.db, entrada);
+  }
+
+  async atualizarNaoConformidade(entrada: {
+    id: string;
+    dataMofo: string;
+    observacao: string | null;
+    fotoPath: string | null;
+    tipo: 'mofo' | 'aspecto_visual' | 'outro';
+    local: 'em_cima' | 'lateral' | 'embaixo' | 'dentro' | null;
+  }): Promise<void> {
+    await gravarNaoConformidade(this.db, entrada);
   }
 
   async marcarEncerrado(entrada: {
@@ -227,17 +232,15 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
     motivo: 'nao_localizado' | 'parou_de_acompanhar';
     observacao: string | null;
   }): Promise<void> {
-    const { data, error } = await this.db
-      .from(PACOTES)
-      .update({
-        situacao: 'encerrado',
-        encerramento_motivo: entrada.motivo,
-        observacao_encerramento: entrada.observacao,
-      })
-      .eq('id', entrada.id)
-      .select('id');
-    falhou(error, 'Erro ao encerrar pacote');
-    exigiuLinha(data, 'Erro ao encerrar pacote: pacote não encontrado.');
+    await gravarEncerrado(this.db, entrada);
+  }
+
+  async reabrirPacote(id: string): Promise<void> {
+    await gravarReabertura(this.db, id);
+  }
+
+  async desfazerNaoConformidade(id: string): Promise<void> {
+    await gravarDesfazerNaoConformidade(this.db, id);
   }
 
   async salvarClima(entrada: {

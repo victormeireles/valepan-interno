@@ -129,23 +129,25 @@ export class ControleMofoApresentacao {
     return `Última olhada: ${tipo}, ${ultima.usuarioNome}, ${this.instante(ultima.olhadoEm)}`;
   }
 
-  filtrarHistorico<T extends PacoteFiltravel>(pacotes: T[], filtro: FiltroHistoricoMofo): T[] {
-    return pacotes.filter((pacote) => this.passaFiltro(pacote, filtro));
+  filtrarHistorico<T extends PacoteFiltravel>(
+    pacotes: T[],
+    situacao: SituacaoPacote,
+    filtro: FiltroHistoricoMofo,
+  ): T[] {
+    return pacotes.filter((pacote) => this.passaFiltro(pacote, situacao, filtro));
   }
 
-  private passaFiltro(pacote: PacoteFiltravel, filtro: FiltroHistoricoMofo): boolean {
-    if (!this.situacaoCombina(pacote.situacao, filtro.situacao)) return false;
+  private passaFiltro(
+    pacote: PacoteFiltravel,
+    situacao: SituacaoPacote,
+    filtro: FiltroHistoricoMofo,
+  ): boolean {
+    if (pacote.situacao !== situacao) return false;
     if (filtro.tipo && pacote.naoConformidadeTipo !== filtro.tipo) return false;
     if (filtro.produtoId && pacote.produtoId !== filtro.produtoId) return false;
     if (filtro.de && pacote.dataProducao < filtro.de) return false;
     if (filtro.ate && pacote.dataProducao > filtro.ate) return false;
     return true;
-  }
-
-  private situacaoCombina(situacao: SituacaoPacote, filtro: FiltroHistoricoMofo['situacao']): boolean {
-    if (!filtro) return true;
-    if (filtro === 'fechados') return situacao !== 'em_observacao';
-    return situacao === filtro;
   }
 }
 

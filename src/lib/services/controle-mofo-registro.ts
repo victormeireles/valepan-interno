@@ -76,6 +76,16 @@ export interface ControleMofoRepositorio {
     motivo: MotivoEncerramento;
     observacao: string | null;
   }): Promise<void>;
+  atualizarNaoConformidade(entrada: {
+    id: string;
+    dataMofo: string;
+    observacao: string | null;
+    fotoPath: string | null;
+    tipo: TipoNaoConformidade;
+    local: LocalMofo | null;
+  }): Promise<void>;
+  reabrirPacote(id: string): Promise<void>;
+  desfazerNaoConformidade(id: string): Promise<void>;
   salvarClima(entrada: {
     data: string;
     tempMin: number;
@@ -161,11 +171,8 @@ export class ControleMofoRegistro {
 
   async mofar(entrada: MofoEntrada): Promise<void> {
     const pacote = await this.exigirEmObservacao(entrada.pacoteId);
-    const classificacao = this.naoConformidade.interpretar(entrada.tipo, entrada.local);
-    const hoje = this.calendario.dia(entrada.agora);
-    this.exigirValido(
-      this.durabilidade.validarMofo(entrada.dataMofo, pacote.dataProducao, hoje),
-    );
+    const classificacao = this.classificar(entrada);
+    this.validarMofo(entrada.dataMofo, pacote.dataProducao, entrada.agora);
     const fotoPath = await this.enviarFoto(entrada.foto);
     await this.repositorio.marcarMofo({
       id: entrada.pacoteId,
@@ -191,6 +198,34 @@ export class ControleMofoRegistro {
       entrada.agora,
       'encerramento',
     );
+  }
+
+  async editarNaoConformidade(entrada: MofoEntrada): Promise<{ fotoAntiga: string | null }> {
+    const pacote = await this.exigirMofou(entrada.pacoteId);
+    const classificacao = this.classificar(entrada);
+    this.validarMofo(entrada.dataMofo, pacote.dataProducao, entrada.agora);
+    const fotoPath = await this.enviarFoto(entrada.foto);
+    await this.repositorio.atualizarNaoConformidade({
+      id: entrada.pacoteId,
+      dataMofo: entrada.dataMofo,
+      observacao: entrada.observacao,
+      fotoPath,
+      tipo: classificacao.tipo,
+      local: classificacao.local,
+    });
+    return { fotoAntiga: fotoPath ? pacote.fotoMofoPath : null };
+  }
+
+  async reabrir(pacoteId: string): Promise<void> {
+    const pacote = await this.exigirPacote(pacoteId);
+    if (pacote.situacao !== 'encerrado') throw new Error('Este pacote não está encerrado.');
+    await this.repositorio.reabrirPacote(pacoteId);
+  }
+
+  async desfazerNaoConformidade(pacoteId: string): Promise<{ fotos: string[] }> {
+    const pacote = await this.exigirMofou(pacoteId);
+    await this.repositorio.desfazerNaoConformidade(pacoteId);
+    return { fotos: pacote.fotoMofoPath ? [pacote.fotoMofoPath] : [] };
   }
 
   async editar(entrada: EditarPacote): Promise<{ fotoAntiga: string | null }> {
@@ -249,10 +284,28 @@ export class ControleMofoRegistro {
     return this.fotoStorage.upload(foto);
   }
 
+  private classificar(entrada: MofoEntrada) {
+    return this.naoConformidade.interpretar(entrada.tipo, entrada.local);
+  }
+
+  private validarMofo(dataMofo: string, dataProducao: string, agora: Date): void {
+    this.exigirValido(
+      this.durabilidade.validarMofo(dataMofo, dataProducao, this.calendario.dia(agora)),
+    );
+  }
+
   private async exigirEmObservacao(pacoteId: string) {
     const pacote = await this.repositorio.lerPacote(pacoteId);
     if (!pacote || pacote.situacao !== 'em_observacao') {
       throw new Error('Pacote não está em observação.');
+    }
+    return pacote;
+  }
+
+  private async exigirMofou(pacoteId: string) {
+    const pacote = await this.repositorio.lerPacote(pacoteId);
+    if (!pacote || pacote.situacao !== 'mofou') {
+      throw new Error('Este pacote não está como não conforme.');
     }
     return pacote;
   }

@@ -8,6 +8,7 @@ import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { AvisoMofo, PacoteTela, ProdutoMofoOpcao } from '@/features/controle-mofo/controle-mofo-tipos';
 import { ControleMofoDataCampo } from './ControleMofoDataCampo';
 import { fotoMofoParaEnvio } from '@/features/controle-mofo/controle-mofo-foto-preparador';
+import { ControleMofoFotoAtual } from './ControleMofoFotoExpansivel';
 import { ControleMofoFotoCampo, fotoMofoInvalida } from './ControleMofoFotoCampo';
 import { ControleMofoProdutoBusca } from './ControleMofoProdutoBusca';
 import { useResultadoMofo } from './use-resultado-mofo';
@@ -19,6 +20,7 @@ type Props = {
   pacote: PacoteTela;
   hoje: string;
   produtos: ProdutoMofoOpcao[];
+  fotoUrl: string | null;
   onAviso: AvisoMofo;
   onFechar: () => void;
 };
@@ -27,6 +29,7 @@ export function ControleMofoEditarPacoteForm({
   pacote,
   hoje,
   produtos,
+  fotoUrl,
   onAviso,
   onFechar,
 }: Props) {
@@ -84,9 +87,12 @@ export function ControleMofoEditarPacoteForm({
         Data de produção
         <ControleMofoDataCampo value={dataProducao} onChange={setDataProducao} />
       </label>
+      <ControleMofoFotoAtual url={fotoUrl} temFoto={Boolean(pacote.fotoLancamentoPath)} nome={pacote.produtoNome} />
       <ControleMofoFotoCampo
         inputId={`foto-editar-${pacote.id}`}
-        dica="Opcional. JPG de até 4 MB. A foto nova é reduzida ao salvar. Vazio mantém a atual."
+        dica={pacote.fotoLancamentoPath
+          ? 'Opcional. JPG de até 4 MB. Escolher outra substitui a atual.'
+          : 'Opcional. JPG de até 4 MB. A foto é reduzida ao salvar.'}
         onChange={setFoto}
       />
       <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700" htmlFor={`obs-editar-${pacote.id}`}>

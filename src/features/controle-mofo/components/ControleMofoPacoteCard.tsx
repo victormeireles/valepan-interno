@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { formatISODateBr } from '@/lib/utils/date-utils';
 import { ANEL_FOCO, controleMofoApresentacao } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { AvisoMofo, PacoteTela } from '@/features/controle-mofo/controle-mofo-tipos';
+import { ControleMofoFotoExpansivel, ControleMofoFotoNome } from './ControleMofoFotoExpansivel';
 import { ControleMofoPacoteMenu } from './ControleMofoPacoteMenu';
 import { useResultadoMofo } from './use-resultado-mofo';
 
@@ -34,6 +35,7 @@ export function ControleMofoPacoteCard({
 }: Props) {
   const publicar = useResultadoMofo(onAviso);
   const [conferindo, setConferindo] = useState(false);
+  const [verFoto, setVerFoto] = useState(false);
 
   const conferir = async () => {
     setConferindo(true);
@@ -49,13 +51,12 @@ export function ControleMofoPacoteCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="text-base font-semibold leading-snug text-stone-900">{pacote.produtoNome}</h3>
-            {podeEditar ? (
-              <ControleMofoPacoteMenu
-                rotulo={pacote.produtoNome}
-                onEditar={onEditar}
-                onExcluir={onExcluir}
-              />
-            ) : null}
+            <ControleMofoPacoteMenu
+              rotulo={pacote.produtoNome}
+              onVerFoto={fotoUrl ? () => setVerFoto(true) : undefined}
+              onEditar={podeEditar ? onEditar : undefined}
+              onExcluir={podeEditar ? onExcluir : undefined}
+            />
           </div>
           <p className="mt-1 font-mono text-sm tabular-nums text-stone-700">
             {formatISODateBr(pacote.dataProducao)}
@@ -80,6 +81,9 @@ export function ControleMofoPacoteCard({
           </Button>
         </div>
       ) : null}
+      {verFoto && fotoUrl ? (
+        <ControleMofoFotoNome url={fotoUrl} nome={pacote.produtoNome} onFechar={() => setVerFoto(false)} />
+      ) : null}
     </article>
   );
 }
@@ -96,24 +100,6 @@ function Miniatura({ pacote, fotoUrl }: { pacote: PacoteTela; fotoUrl: string | 
       </span>
     );
   }
-  return (
-    <a
-      href={fotoUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="block h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-stone-200"
-      aria-label={`Abrir foto de ${pacote.produtoNome}`}
-    >
-      {/* URL assinada e temporária; next/image exigiria o host do storage. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={fotoUrl}
-        alt={`Lançamento de ${pacote.produtoNome}`}
-        loading="lazy"
-        decoding="async"
-        fetchPriority="low"
-        className="h-full w-full object-cover"
-      />
-    </a>
-  );
+  return <ControleMofoFotoExpansivel url={fotoUrl} nome={pacote.produtoNome} classe="h-16 w-16 rounded-xl" />;
 }
+

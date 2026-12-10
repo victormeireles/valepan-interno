@@ -69,6 +69,38 @@ class Memoria implements ControleMofoRepositorio {
   async marcarEncerrado(entrada: { id: string; motivo: string; observacao: string | null }) {
     Object.assign(this.pacotes.find((item) => item.id === entrada.id)!, { ...entrada, situacao: 'encerrado', dataMofo: null });
   }
+  async atualizarNaoConformidade(entrada: {
+    id: string;
+    dataMofo: string;
+    observacao: string | null;
+    fotoPath: string | null;
+    tipo: string;
+    local: string | null;
+  }) {
+    const pacote = this.pacotes.find((item) => item.id === entrada.id)!;
+    Object.assign(pacote, {
+      dataMofo: entrada.dataMofo,
+      observacao: entrada.observacao,
+      tipo: entrada.tipo,
+      local: entrada.local,
+      ...(entrada.fotoPath ? { fotoMofoPath: entrada.fotoPath } : {}),
+    });
+  }
+  async reabrirPacote(id: string) {
+    Object.assign(this.pacotes.find((item) => item.id === id)!, {
+      situacao: 'em_observacao',
+      motivo: null,
+    });
+  }
+  async desfazerNaoConformidade(id: string) {
+    Object.assign(this.pacotes.find((item) => item.id === id)!, {
+      situacao: 'em_observacao',
+      dataMofo: null,
+      tipo: null,
+      local: null,
+      fotoMofoPath: null,
+    });
+  }
   async salvarClima(entrada: Record<string, unknown>) { this.clima.push(entrada); }
   async limparClima() { this.clima.push({ limpo: true }); }
   async lerCortes() { return { moderadaMm: 5, forteMm: 25, calorC: 33 }; }
@@ -273,6 +305,62 @@ describe('ControleMofoRegistro', () => {
     expect(resultado).toEqual({ fotos: ['lanc.jpg', 'mofo.jpg'] });
     expect(repo.pacotes).toHaveLength(0);
     expect(repo.olhadas).toHaveLength(0);
+  });
+
+  it('editar não conformidade troca o tipo e devolve a foto antiga', async () => {
+    const repo = new Memoria();
+    const fotos = ['mofo.jpg', 'nova.jpg'];
+    const registro = new ControleMofoRegistro(repo, { upload: async () => fotos.shift() ?? 'extra.jpg' });
+    const id = await registro.lancar({
+      produtoId: 'prod', dataProducao: '2026-11-13', observacao: null, foto: null, usuarioId: 'u', agora,
+    });
+    await registro.mofar({
+      pacoteId: id, dataMofo: '2026-11-20', observacao: 'seco', foto: new Uint8Array([1]), tipo: 'aspecto_visual', local: null, usuarioId: 'u', agora,
+    });
+    const resultado = await registro.editarNaoConformidade({
+      pacoteId: id, dataMofo: '2026-11-21', observacao: 'mofo em cima', foto: new Uint8Array([2]), tipo: 'mofo', local: 'em_cima', usuarioId: 'u', agora,
+    });
+    expect(resultado).toEqual({ fotoAntiga: 'mofo.jpg' });
+    expect(repo.pacotes[0]).toMatchObject({
+      situacao: 'mofou', dataMofo: '2026-11-21', tipo: 'mofo', local: 'em_cima', fotoMofoPath: 'nova.jpg',
+    });
+    expect(repo.olhadas.filter((item) => item.tipo === 'mofo')).toHaveLength(1);
+  });
+
+  it('editar não conformidade de pacote em observação falha', async () => {
+    const repo = new Memoria();
+    const registro = new ControleMofoRegistro(repo, { upload: async () => 'foto.jpg' });
+    const id = await registro.lancar({
+      produtoId: 'prod', dataProducao: '2026-12-01', observacao: null, foto: null, usuarioId: 'u', agora,
+    });
+    await expect(registro.editarNaoConformidade({
+      pacoteId: id, dataMofo: '2026-12-02', observacao: null, foto: null, tipo: 'outro', local: null, usuarioId: 'u', agora,
+    })).rejects.toThrow('Este pacote não está como não conforme.');
+  });
+
+  it('cancelar encerramento devolve o pacote para observação', async () => {
+    const repo = new Memoria();
+    const registro = new ControleMofoRegistro(repo, { upload: async () => 'foto.jpg' });
+    const id = await registro.lancar({
+      produtoId: 'prod', dataProducao: '2026-12-01', observacao: null, foto: null, usuarioId: 'u', agora,
+    });
+    await registro.encerrar({ pacoteId: id, motivo: 'nao_localizado', observacao: null, usuarioId: 'u', agora });
+    await registro.reabrir(id);
+    expect(repo.pacotes[0]).toMatchObject({ situacao: 'em_observacao', motivo: null });
+  });
+
+  it('desfazer não conformidade devolve a foto e volta para observação', async () => {
+    const repo = new Memoria();
+    const registro = new ControleMofoRegistro(repo, { upload: async () => 'mofo.jpg' });
+    const id = await registro.lancar({
+      produtoId: 'prod', dataProducao: '2026-11-13', observacao: null, foto: null, usuarioId: 'u', agora,
+    });
+    await registro.mofar({
+      pacoteId: id, dataMofo: '2026-11-20', observacao: null, foto: new Uint8Array([1]), tipo: 'mofo', local: 'dentro', usuarioId: 'u', agora,
+    });
+    const resultado = await registro.desfazerNaoConformidade(id);
+    expect(resultado).toEqual({ fotos: ['mofo.jpg'] });
+    expect(repo.pacotes[0]).toMatchObject({ situacao: 'em_observacao', dataMofo: null, fotoMofoPath: null });
   });
 
   it('excluir pacote inexistente falha', async () => {

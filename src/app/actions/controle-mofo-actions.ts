@@ -196,6 +196,58 @@ export async function encerrarPacoteMofo(
   }
 }
 
+export async function editarNaoConformidadeMofo(
+  formData: FormData,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  const uploadTracker = new ControleMofoFotoUploadTracker();
+  let registroConcluido = false;
+  try {
+    const pacoteId = texto(formData, 'pacoteId');
+    const resultado = await abrirRegistroComFoto(pacoteId, uploadTracker).editarNaoConformidade({
+      pacoteId,
+      dataMofo: texto(formData, 'dataMofo'),
+      observacao: textoOpcional(formData, 'observacao'),
+      foto: await lerFoto(formData),
+      tipo: texto(formData, 'tipo'),
+      local: textoOpcional(formData, 'local'),
+      usuarioId: await exigirUsuario(),
+      agora: new Date(),
+    });
+    registroConcluido = true;
+    await apagarFotos(resultado.fotoAntiga ? [resultado.fotoAntiga] : []);
+    return ok(null);
+  } catch (error) {
+    if (!registroConcluido) await uploadTracker.removeUploadedPhoto();
+    return { success: false, error: mapError(error, 'Erro ao editar a não conformidade.') };
+  }
+}
+
+export async function reabrirPacoteMofo(
+  pacoteId: string,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  try {
+    await abrirRegistro().reabrir(pacoteId);
+    return ok(null);
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao cancelar o encerramento.') };
+  }
+}
+
+export async function desfazerNaoConformidadeMofo(
+  pacoteId: string,
+): Promise<ControleMofoActionResult<null>> {
+  await requireInternoModulo('interno_controle_mofo', 'editar');
+  try {
+    const resultado = await abrirRegistro().desfazerNaoConformidade(pacoteId);
+    await apagarFotos(resultado.fotos);
+    return ok(null);
+  } catch (error) {
+    return { success: false, error: mapError(error, 'Erro ao desfazer a não conformidade.') };
+  }
+}
+
 export async function editarPacoteMofo(
   formData: FormData,
 ): Promise<ControleMofoActionResult<null>> {

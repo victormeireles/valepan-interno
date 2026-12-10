@@ -41,12 +41,9 @@ export type ClimaDiaTela = {
 
 export type ProdutoMofoOpcao = { id: string; nome: string };
 
-export type SituacaoHistoricoMofo = '' | 'fechados' | SituacaoPacote;
-
 export type FiltroTipoNaoConformidade = '' | TipoNaoConformidade;
 
 export type FiltroHistoricoMofo = {
-  situacao: SituacaoHistoricoMofo;
   tipo: FiltroTipoNaoConformidade;
   produtoId: string;
   de: string;
@@ -54,7 +51,6 @@ export type FiltroHistoricoMofo = {
 };
 
 export const FILTRO_HISTORICO_VAZIO: FiltroHistoricoMofo = {
-  situacao: 'fechados',
   tipo: '',
   produtoId: '',
   de: '',

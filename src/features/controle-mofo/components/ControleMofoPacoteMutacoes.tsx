@@ -10,6 +10,7 @@ type Props = {
   excluindo: PacoteTela | null;
   hoje: string;
   produtos: ProdutoMofoOpcao[];
+  fotos: Record<string, string>;
   onAviso: AvisoMofo;
   onFecharEditar: () => void;
   onFecharExcluir: () => void;
@@ -20,6 +21,7 @@ export function ControleMofoPacoteMutacoes({
   excluindo,
   hoje,
   produtos,
+  fotos,
   onAviso,
   onFecharEditar,
   onFecharExcluir,
@@ -32,6 +34,7 @@ export function ControleMofoPacoteMutacoes({
             pacote={editando}
             hoje={hoje}
             produtos={produtos}
+            fotoUrl={editando.fotoLancamentoPath ? fotos[editando.fotoLancamentoPath] ?? null : null}
             onAviso={onAviso}
             onFechar={onFecharEditar}
           />

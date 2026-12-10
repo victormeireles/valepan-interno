@@ -56,7 +56,7 @@ export default function ControleMofoPageClient({ tela }: { tela: ControleMofoTel
         </Toast>
       ) : null}
       <ControleMofoAbas aba={aba} onChange={ir} />
-      <div role="tabpanel" id="painel-mofo-fila" aria-labelledby="aba-mofo-fila" hidden={aba !== 'fila'}>
+      <div role="tabpanel" id="painel-mofo-observacao" aria-labelledby="aba-mofo-observacao" hidden={aba !== 'observacao'}>
         <ControleMofoFila
           tela={tela}
           onAviso={avisar}
@@ -64,9 +64,22 @@ export default function ControleMofoPageClient({ tela }: { tela: ControleMofoTel
           onExcluir={setExcluindo}
         />
       </div>
-      <div role="tabpanel" id="painel-mofo-historico" aria-labelledby="aba-mofo-historico" hidden={aba !== 'historico'}>
+      <div role="tabpanel" id="painel-mofo-nao-conforme" aria-labelledby="aba-mofo-nao-conforme" hidden={aba !== 'nao-conforme'}>
         <ControleMofoHistorico
           tela={tela}
+          situacao="mofou"
+          titulo="Não conforme"
+          onAviso={avisar}
+          onEditar={setEditando}
+          onExcluir={setExcluindo}
+        />
+      </div>
+      <div role="tabpanel" id="painel-mofo-encerrados" aria-labelledby="aba-mofo-encerrados" hidden={aba !== 'encerrados'}>
+        <ControleMofoHistorico
+          tela={tela}
+          situacao="encerrado"
+          titulo="Encerrados"
+          onAviso={avisar}
           onEditar={setEditando}
           onExcluir={setExcluindo}
         />
@@ -81,6 +94,7 @@ export default function ControleMofoPageClient({ tela }: { tela: ControleMofoTel
         excluindo={excluindo}
         hoje={tela.hoje}
         produtos={tela.produtos}
+        fotos={tela.fotos}
         onAviso={avisar}
         onFecharEditar={() => setEditando(null)}
         onFecharExcluir={() => setExcluindo(null)}
