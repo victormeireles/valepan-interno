@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ChuvaRotulo } from '@/domain/controle-mofo/controle-mofo-clima-rotulo';
 import type { SituacaoPacote, TipoOlhada } from '@/domain/controle-mofo/controle-mofo-fila';
+import { ControleMofoHoraEmbalagem } from '@/domain/controle-mofo/controle-mofo-hora';
 import {
   ControleMofoNaoConformidade,
   type LocalMofo,
@@ -10,11 +11,12 @@ import {
 const PACOTES = 'controle_mofo_pacotes';
 const OLHADAS = 'controle_mofo_olhadas';
 const DIAS = 'controle_mofo_clima_dias';
+const CONTEXTO = 'controle_mofo_dias';
 const CONFIG = 'controle_mofo_clima_config';
 const LOTE = 80;
 
 const SELECT_PACOTE = `
-id, produto_id, data_producao, situacao, foto_lancamento_path, observacao_lancamento,
+id, produto_id, data_producao, hora_embalagem, situacao, foto_lancamento_path, observacao_lancamento,
 data_mofo, foto_mofo_path, observacao_mofo, nao_conformidade_tipo, mofo_local,
 encerramento_motivo, observacao_encerramento,
 created_at, produto:produtos!produto_id(nome)
@@ -27,6 +29,7 @@ export type PacoteMofoLeitura = {
   produtoId: string;
   produtoNome: string;
   dataProducao: string;
+  horaEmbalagem: string | null;
   situacao: SituacaoPacote;
   criadoEm: string;
   fotoLancamentoPath: string | null;
@@ -36,7 +39,7 @@ export type PacoteMofoLeitura = {
   observacaoEncerramento: string | null;
   dataMofo: string | null;
   naoConformidadeTipo: TipoNaoConformidade | null;
-  mofoLocal: LocalMofo | null;
+  mofoLocais: LocalMofo[];
   encerramentoMotivo: MotivoEncerramentoLeitura | null;
 };
 
@@ -49,6 +52,8 @@ export type OlhadaMofoLeitura = {
 };
 
 export type UsuarioNomeLeitura = { id: string; nome: string };
+
+export type ContextoDiaLeitura = { data: string; contexto: string };
 
 export type ClimaDiaLeitura = {
   data: string;
@@ -65,6 +70,7 @@ type PacoteRow = {
   id: string;
   produto_id: string;
   data_producao: string;
+  hora_embalagem: string | null;
   situacao: string;
   foto_lancamento_path: string | null;
   observacao_lancamento: string | null;
@@ -72,7 +78,7 @@ type PacoteRow = {
   foto_mofo_path: string | null;
   observacao_mofo: string | null;
   nao_conformidade_tipo: string | null;
-  mofo_local: string | null;
+  mofo_local: string[] | string | null;
   encerramento_motivo: string | null;
   observacao_encerramento: string | null;
   created_at: string;
@@ -116,13 +122,14 @@ function nomeProduto(join: NomeJoin): string {
   return item?.nome?.trim() || 'Produto';
 }
 
-function classificacaoDe(tipo: string | null, local: string | null): {
+function classificacaoDe(tipo: string | null, local: string[] | string | null): {
   naoConformidadeTipo: TipoNaoConformidade | null;
-  mofoLocal: LocalMofo | null;
+  mofoLocais: LocalMofo[];
 } {
-  if (!tipo) return { naoConformidadeTipo: null, mofoLocal: null };
-  const lido = new ControleMofoNaoConformidade().ler(tipo, local);
-  return { naoConformidadeTipo: lido.tipo, mofoLocal: lido.local };
+  if (!tipo) return { naoConformidadeTipo: null, mofoLocais: [] };
+  const lista = Array.isArray(local) ? local : local ? [local] : [];
+  const lido = new ControleMofoNaoConformidade().ler(tipo, lista);
+  return { naoConformidadeTipo: lido.tipo, mofoLocais: lido.locais };
 }
 
 function situacaoDe(valor: string): SituacaoPacote {
@@ -188,6 +195,10 @@ export class ControleMofoConsulta {
     return emLotes(datas, (parte) => this.climaDoLote(parte));
   }
 
+  async listarContextos(datas: string[]): Promise<ContextoDiaLeitura[]> {
+    return emLotes(datas, (parte) => this.contextoDoLote(parte));
+  }
+
   async lerUltimaBusca(): Promise<string | null> {
     const { data, error } = await this.db
       .from(CONFIG)
@@ -223,6 +234,16 @@ export class ControleMofoConsulta {
     }));
   }
 
+  private async contextoDoLote(datas: string[]): Promise<ContextoDiaLeitura[]> {
+    const { data, error } = await this.db.from(CONTEXTO).select('data, contexto').in('data', datas);
+    falhou(error, 'Erro ao listar o que houve no dia');
+    return linhas<{ data: string; contexto: string }>(data).flatMap((row) => {
+      const contexto = texto(row.contexto);
+      if (!contexto) return [];
+      return [{ data: diaCivil(row.data, 'Data do contexto inválida.'), contexto }];
+    });
+  }
+
   private async climaDoLote(datas: string[]): Promise<ClimaDiaLeitura[]> {
     const { data, error } = await this.db
       .from(DIAS)
@@ -238,6 +259,7 @@ export class ControleMofoConsulta {
       produtoId: row.produto_id,
       produtoNome: nomeProduto(row.produto),
       dataProducao: diaCivil(row.data_producao, 'Data de produção inválida.'),
+      horaEmbalagem: new ControleMofoHoraEmbalagem().canonico(row.hora_embalagem),
       situacao: situacaoDe(row.situacao),
       criadoEm: row.created_at,
       fotoLancamentoPath: texto(row.foto_lancamento_path),

@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { FotoPacoteVista } from '@/features/controle-mofo/controle-mofo-fotos-pacote';
 import { ControleMofoFotoAmpliada } from './ControleMofoFotoAmpliada';
+import { ControleMofoFotoPreview } from './ControleMofoFotoPreview';
+import { useMiniaturaFoto } from './use-miniatura-foto';
 
 type Props = {
   url: string;
@@ -24,21 +25,39 @@ export function ControleMofoFotoNome({
 }
 
 export function ControleMofoFotoExpansivel({ url, nome, classe }: Props) {
-  const [aberta, setAberta] = useState(false);
+  const miniatura = useMiniaturaFoto();
   return (
     <>
       <button
         type="button"
-        className={`${ANEL_FOCO} shrink-0 cursor-pointer overflow-hidden border border-stone-200 bg-white ${classe}`}
+        className={`${ANEL_FOCO} shrink-0 cursor-pointer touch-manipulation select-none overflow-hidden border border-stone-200 bg-white [-webkit-touch-callout:none] ${classe}`}
         aria-label={`Ampliar foto de ${nome}`}
-        onClick={() => setAberta(true)}
+        title="Abrir foto"
+        onMouseEnter={(event) => miniatura.aoEntrar(event.currentTarget)}
+        onMouseLeave={miniatura.aoSair}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(':focus-visible')) miniatura.aoEntrar(event.currentTarget);
+        }}
+        onBlur={miniatura.aoSair}
+        onPointerDown={miniatura.aoPressionar}
+        onPointerMove={miniatura.aoMover}
+        onPointerUp={miniatura.aoSoltar}
+        onPointerCancel={miniatura.aoSoltar}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'mouse') miniatura.aoInterromper();
+        }}
+        onContextMenu={(event) => {
+          if (window.matchMedia('(pointer: coarse)').matches) event.preventDefault();
+        }}
+        onClick={miniatura.aoClicar}
       >
         {/* URL assinada e temporária; next/image exigiria o host do storage. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt="" className="h-full w-full object-cover" />
+        <img src={url} alt="" draggable={false} className="pointer-events-none h-full w-full object-cover" />
       </button>
-      {aberta ? (
-        <ControleMofoFotoNome url={url} nome={nome} onFechar={() => setAberta(false)} />
+      <ControleMofoFotoPreview url={url} posicao={miniatura.preview} />
+      {miniatura.aberta ? (
+        <ControleMofoFotoNome url={url} nome={nome} onFechar={miniatura.fechar} />
       ) : null}
     </>
   );

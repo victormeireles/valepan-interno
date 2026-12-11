@@ -2,10 +2,6 @@
 
 import type { TipoOlhada } from '@/domain/controle-mofo/controle-mofo-fila';
 import {
-  ROTULO_LOCAL_MOFO,
-  ROTULO_TIPO_NAO_CONFORMIDADE,
-} from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
-import {
   ROTULO_MOTIVO,
   ROTULO_TIPO_OLHADA,
   controleMofoApresentacao,
@@ -35,6 +31,11 @@ export function ControleMofoHistoricoDetalhe({ pacote }: Props) {
           ))
         )}
       </ul>
+      {pacote.horaEmbalagem ? (
+        <p className="font-mono text-sm tabular-nums text-stone-700">
+          Embalado às {pacote.horaEmbalagem}
+        </p>
+      ) : null}
       <Classificacao pacote={pacote} />
       {pacote.encerramentoMotivo ? (
         <p className="text-sm text-stone-700">Motivo: {ROTULO_MOTIVO[pacote.encerramentoMotivo]}</p>
@@ -44,15 +45,12 @@ export function ControleMofoHistoricoDetalhe({ pacote }: Props) {
 }
 
 function Classificacao({ pacote }: { pacote: PacoteTela }) {
-  if (!pacote.naoConformidadeTipo) return null;
-  const tipo = ROTULO_TIPO_NAO_CONFORMIDADE[pacote.naoConformidadeTipo];
-  const local = pacote.mofoLocal ? ROTULO_LOCAL_MOFO[pacote.mofoLocal] : null;
-  return (
-    <p className="text-sm text-stone-700">
-      {tipo}
-      {local ? ` · ${local}` : ''}
-    </p>
+  const rotulo = controleMofoApresentacao.rotuloNaoConformidade(
+    pacote.naoConformidadeTipo,
+    pacote.mofoLocais,
   );
+  if (!rotulo) return null;
+  return <p className="text-sm text-stone-700">{rotulo}</p>;
 }
 
 function NotaOlhada({ pacote, tipo }: { pacote: PacoteTela; tipo: TipoOlhada }) {

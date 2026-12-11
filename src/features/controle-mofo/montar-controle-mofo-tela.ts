@@ -6,6 +6,7 @@ import {
 } from '@/data/controle-mofo/ControleMofoRepository';
 import type {
   ClimaDiaLeitura,
+  ContextoDiaLeitura,
   OlhadaMofoLeitura,
   PacoteMofoLeitura,
   UsuarioNomeLeitura,
@@ -31,7 +32,7 @@ export class ControleMofoTelaLoader {
     const agora = new Date();
     const hoje = this.calendario.dia(agora);
     const base = await this.lerBase();
-    const pacotes = this.juntar(base.pacotes, base.olhadas, base.nomes);
+    const pacotes = this.juntar(base.pacotes, base.olhadas, base.nomes, base.contextos);
     return {
       hoje,
       ...permissao,
@@ -49,15 +50,17 @@ export class ControleMofoTelaLoader {
       this.produtos.listProducts(),
     ]);
     const datas = [...new Set(pacotes.map((pacote) => pacote.dataProducao))];
-    const [olhadas, clima] = await Promise.all([
+    const [olhadas, clima, contextos] = await Promise.all([
       this.repositorio.listarOlhadasLeitura(pacotes.map((pacote) => pacote.id)),
       this.repositorio.listarClimaPorDatas(datas),
+      this.repositorio.listarContextos(datas),
     ]);
     const nomes = await this.repositorio.listarNomesUsuarios(olhadas.map((olhada) => olhada.usuarioId));
     return {
       pacotes,
       olhadas,
       clima,
+      contextos,
       nomes,
       produtos: catalogo.map((produto) => ({ id: produto.id, nome: produto.nome })),
     };
@@ -67,10 +70,16 @@ export class ControleMofoTelaLoader {
     pacotes: PacoteMofoLeitura[],
     olhadas: OlhadaMofoLeitura[],
     nomes: UsuarioNomeLeitura[],
+    contextos: ContextoDiaLeitura[],
   ): PacoteTela[] {
     const nomePorId = new Map(nomes.map((nome) => [nome.id, nome.nome]));
     const porPacote = this.olhadasPorPacote(olhadas, nomePorId);
-    return pacotes.map((pacote) => ({ ...pacote, olhadas: porPacote.get(pacote.id) ?? [] }));
+    const contextoPorData = new Map(contextos.map((dia) => [dia.data, dia.contexto]));
+    return pacotes.map((pacote) => ({
+      ...pacote,
+      olhadas: porPacote.get(pacote.id) ?? [],
+      contextoDia: contextoPorData.get(pacote.dataProducao) ?? null,
+    }));
   }
 
   private olhadasPorPacote(

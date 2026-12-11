@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { lancarPacoteMofo } from '@/app/actions/controle-mofo-actions';
 import { Button } from '@/components/ui/Button';
 import { ControleMofoDataCampo } from './ControleMofoDataCampo';
+import { ControleMofoHoraCampo } from './ControleMofoHoraCampo';
 import { ControleMofoDurabilidade } from '@/domain/controle-mofo/controle-mofo-durabilidade';
+import { ControleMofoHoraEmbalagem } from '@/domain/controle-mofo/controle-mofo-hora';
 import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import type { AvisoMofo, ProdutoMofoOpcao } from '@/features/controle-mofo/controle-mofo-tipos';
 import { fotoMofoParaEnvio } from '@/features/controle-mofo/controle-mofo-foto-preparador';
@@ -26,6 +28,7 @@ export function ControleMofoNovoPacoteForm({ hoje, produtos, onAviso }: Props) {
   const [chave, setChave] = useState(0);
   const [produtoId, setProdutoId] = useState('');
   const [dataProducao, setDataProducao] = useState(hoje);
+  const [horaEmbalagem, setHoraEmbalagem] = useState('');
   const [observacao, setObservacao] = useState('');
   const [foto, setFoto] = useState<File | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -36,6 +39,7 @@ export function ControleMofoNovoPacoteForm({ hoje, produtos, onAviso }: Props) {
     setChave((atual) => atual + 1);
     setProdutoId('');
     setDataProducao(hoje);
+    setHoraEmbalagem('');
     setObservacao('');
     setFoto(null);
     setErro(null);
@@ -43,7 +47,7 @@ export function ControleMofoNovoPacoteForm({ hoje, produtos, onAviso }: Props) {
   };
 
   const salvar = async () => {
-    const mensagem = validarNovo(produtoId, dataProducao, foto, hoje);
+    const mensagem = validarNovo(produtoId, dataProducao, horaEmbalagem, foto, hoje);
     if (mensagem) {
       setErro(mensagem);
       return;
@@ -57,7 +61,7 @@ export function ControleMofoNovoPacoteForm({ hoje, produtos, onAviso }: Props) {
       return;
     }
     const resultado = await lancarPacoteMofo(
-      montarNovo(produtoId, dataProducao, observacao, preparada.arquivo),
+      montarNovo(produtoId, dataProducao, horaEmbalagem, observacao, preparada.arquivo),
     );
     setSalvando(false);
     if (!resultado.success) {
@@ -82,6 +86,10 @@ export function ControleMofoNovoPacoteForm({ hoje, produtos, onAviso }: Props) {
         Data de produção
         <ControleMofoDataCampo value={dataProducao} onChange={setDataProducao} />
       </label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700" htmlFor={`hora-novo-${chave}`}>
+        Hora da embalagem
+        <ControleMofoHoraCampo id={`hora-novo-${chave}`} value={horaEmbalagem} onChange={setHoraEmbalagem} />
+      </label>
       <ControleMofoFotoCampo key={`foto-${chave}`} inputId={`foto-novo-${chave}`} onChange={setFoto} />
       <label className="flex flex-col gap-1.5 text-sm font-medium text-stone-700" htmlFor={`obs-novo-${chave}`}>
         Observação
@@ -105,17 +113,32 @@ export function ControleMofoNovoPacoteForm({ hoje, produtos, onAviso }: Props) {
   );
 }
 
-function validarNovo(produtoId: string, data: string, foto: File | null, hoje: string): string | null {
+function validarNovo(
+  produtoId: string,
+  data: string,
+  hora: string,
+  foto: File | null,
+  hoje: string,
+): string | null {
   if (!produtoId) return 'Escolha o produto.';
   const dataErro = new ControleMofoDurabilidade().validarProducao(data, hoje);
   if (dataErro) return dataErro;
+  const horaErro = new ControleMofoHoraEmbalagem().validar(hora, true);
+  if (horaErro) return horaErro;
   return foto ? fotoMofoInvalida(foto) : null;
 }
 
-function montarNovo(produtoId: string, dataProducao: string, observacao: string, foto: File | null): FormData {
+function montarNovo(
+  produtoId: string,
+  dataProducao: string,
+  horaEmbalagem: string,
+  observacao: string,
+  foto: File | null,
+): FormData {
   const dados = new FormData();
   dados.set('produtoId', produtoId);
   dados.set('dataProducao', dataProducao);
+  dados.set('horaEmbalagem', horaEmbalagem);
   dados.set('observacao', observacao);
   if (foto) dados.set('foto', foto);
   return dados;

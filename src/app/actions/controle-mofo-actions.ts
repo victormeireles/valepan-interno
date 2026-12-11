@@ -40,6 +40,14 @@ function textoOpcional(formData: FormData, campo: string): string | null {
   return texto(formData, campo) || null;
 }
 
+function locaisDe(formData: FormData): string[] {
+  return formData.getAll('local').flatMap((valor) => {
+    if (typeof valor !== 'string') return [];
+    const local = valor.trim();
+    return local ? [local] : [];
+  });
+}
+
 async function lerFoto(formData: FormData): Promise<Uint8Array | null> {
   const foto = formData.get('foto');
   if (!(foto instanceof Blob) || foto.size === 0) return null;
@@ -121,6 +129,7 @@ export async function lancarPacoteMofo(
     const id = await abrirRegistroComFoto(randomUUID(), uploadTracker).lancar({
       produtoId: texto(formData, 'produtoId'),
       dataProducao: texto(formData, 'dataProducao'),
+      horaEmbalagem: textoOpcional(formData, 'horaEmbalagem'),
       observacao: textoOpcional(formData, 'observacao'),
       foto: await lerFoto(formData),
       usuarioId: await exigirUsuario(),
@@ -164,7 +173,8 @@ export async function mofarPacote(
       observacao: textoOpcional(formData, 'observacao'),
       foto: await lerFoto(formData),
       tipo: texto(formData, 'tipo'),
-      local: textoOpcional(formData, 'local'),
+      locais: locaisDe(formData),
+      contextoDia: textoOpcional(formData, 'contextoDia'),
       usuarioId: await exigirUsuario(),
       agora: new Date(),
     });
@@ -210,7 +220,8 @@ export async function editarNaoConformidadeMofo(
       observacao: textoOpcional(formData, 'observacao'),
       foto: await lerFoto(formData),
       tipo: texto(formData, 'tipo'),
-      local: textoOpcional(formData, 'local'),
+      locais: locaisDe(formData),
+      contextoDia: textoOpcional(formData, 'contextoDia'),
       usuarioId: await exigirUsuario(),
       agora: new Date(),
     });
@@ -260,6 +271,7 @@ export async function editarPacoteMofo(
       pacoteId,
       produtoId: texto(formData, 'produtoId'),
       dataProducao: texto(formData, 'dataProducao'),
+      horaEmbalagem: textoOpcional(formData, 'horaEmbalagem'),
       observacao: textoOpcional(formData, 'observacao'),
       foto: await lerFoto(formData),
       agora: new Date(),

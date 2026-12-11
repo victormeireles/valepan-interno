@@ -1,17 +1,19 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { ANEL_FOCO, controleMofoApresentacao } from '@/features/controle-mofo/controle-mofo-apresentacao';
+import { controleMofoBuscaTexto } from '@/features/controle-mofo/controle-mofo-busca-texto';
 import type {
   AvisoMofo,
   ControleMofoTelaDados,
   PacoteMofoAcoes,
   PacoteTela,
 } from '@/features/controle-mofo/controle-mofo-tipos';
+import { ControleMofoBuscaCampo } from './ControleMofoBuscaCampo';
 import { ControleMofoDialogo } from './ControleMofoDialogo';
 import { ControleMofoEncerrarForm } from './ControleMofoEncerrarForm';
+import { ControleMofoFilaLista, type ControleMofoFilaLinha } from './ControleMofoFilaLista';
 import { ControleMofoMofoForm } from './ControleMofoMofoForm';
-import { ControleMofoPacoteCard } from './ControleMofoPacoteCard';
 
 type Props = {
   tela: ControleMofoTelaDados;
@@ -19,41 +21,39 @@ type Props = {
 } & PacoteMofoAcoes;
 
 export function ControleMofoFila({ tela, onAviso, onEditar, onExcluir }: Props) {
+  const [busca, setBusca] = useState('');
   const [mofoId, setMofoId] = useState<string | null>(null);
   const [encerrarId, setEncerrarId] = useState<string | null>(null);
-  const porId = new Map(tela.pacotes.map((pacote) => [pacote.id, pacote]));
-  const atrasados = pacotesDaFila(tela.fila.atrasados, porId);
-  const hoje = pacotesDaFila(tela.fila.hoje, porId);
-  const conferidos = pacotesDaFila(tela.fila.conferidosHoje, porId);
+  const porId = useMemo(() => new Map(tela.pacotes.map((pacote) => [pacote.id, pacote])), [tela.pacotes]);
+  const listas = useMemo(() => listasDaFila(tela, busca), [tela, busca]);
+  const buscaAtiva = busca.trim().length > 0;
   const mofo = mofoId ? porId.get(mofoId) ?? null : null;
   const encerrar = encerrarId ? porId.get(encerrarId) ?? null : null;
-
-  const card = (pacote: PacoteTela) => (
-    <ControleMofoPacoteCard
-      key={pacote.id}
-      pacote={pacote}
-      hoje={tela.hoje}
-      fotoUrl={pacote.fotoLancamentoPath ? tela.fotos[pacote.fotoLancamentoPath] : undefined}
-      podeEditar={tela.podeEditar}
-      onMofo={() => setMofoId(pacote.id)}
-      onEncerrar={() => setEncerrarId(pacote.id)}
-      onEditar={() => onEditar(pacote)}
-      onExcluir={() => onExcluir(pacote)}
-      onAviso={onAviso}
-    />
-  );
+  const linha: ControleMofoFilaLinha = {
+    hoje: tela.hoje,
+    climaPorData: tela.climaPorData,
+    fotos: tela.fotos,
+    podeEditar: tela.podeEditar,
+    onMofo: setMofoId,
+    onEncerrar: setEncerrarId,
+    onEditar,
+    onExcluir,
+    onAviso,
+  };
+  const total = listas.atrasados.length + listas.hoje.length + listas.conferidos.length;
 
   return (
     <div className="flex flex-col gap-4">
-      {filaVazia(atrasados, hoje, conferidos) ? (
-        <ResumoVazio atrasados={atrasados.length} hoje={hoje.length} conferidos={conferidos.length} />
-      ) : (
-        <>
-          <GrupoAtrasados pacotes={atrasados} card={card} />
-          <GrupoHoje pacotes={hoje} card={card} />
-          <SecaoConferidos pacotes={conferidos} card={card} />
-        </>
-      )}
+      {listas.totalBruto > 0 ? (
+        <ControleMofoBuscaCampo valor={busca} quantidade={buscaAtiva ? total : null} onChange={setBusca} />
+      ) : null}
+      <ConteudoFila
+        atrasados={listas.atrasados}
+        hoje={listas.hoje}
+        conferidos={listas.conferidos}
+        buscaAtiva={buscaAtiva}
+        linha={linha}
+      />
       <DialogosFila
         mofo={mofo}
         encerrar={encerrar}
@@ -97,8 +97,54 @@ function DialogosFila({
   );
 }
 
-function filaVazia(atrasados: PacoteTela[], hoje: PacoteTela[], conferidos: PacoteTela[]): boolean {
-  return atrasados.length + hoje.length + conferidos.length === 0;
+function listasDaFila(tela: ControleMofoTelaDados, busca: string) {
+  const porId = new Map(tela.pacotes.map((pacote) => [pacote.id, pacote]));
+  const brutoAtrasados = pacotesDaFila(tela.fila.atrasados, porId);
+  const brutoHoje = pacotesDaFila(tela.fila.hoje, porId);
+  const brutoConferidos = pacotesDaFila(tela.fila.conferidosHoje, porId);
+  return {
+    atrasados: controleMofoBuscaTexto.filtrar(brutoAtrasados, busca),
+    hoje: controleMofoBuscaTexto.filtrar(brutoHoje, busca),
+    conferidos: controleMofoBuscaTexto.filtrar(brutoConferidos, busca),
+    totalBruto: brutoAtrasados.length + brutoHoje.length + brutoConferidos.length,
+  };
+}
+
+function ConteudoFila({
+  atrasados,
+  hoje,
+  conferidos,
+  buscaAtiva,
+  linha,
+}: {
+  atrasados: PacoteTela[];
+  hoje: PacoteTela[];
+  conferidos: PacoteTela[];
+  buscaAtiva: boolean;
+  linha: ControleMofoFilaLinha;
+}) {
+  const vazio = atrasados.length + hoje.length + conferidos.length === 0;
+  if (buscaAtiva && vazio) return <BuscaVazia />;
+  if (!buscaAtiva && vazio) {
+    return <ResumoVazio atrasados={atrasados.length} hoje={hoje.length} conferidos={conferidos.length} />;
+  }
+  return (
+    <>
+      <GrupoAtrasados pacotes={atrasados} ocultarVazio={buscaAtiva} linha={linha} />
+      <GrupoHoje pacotes={hoje} ocultarVazio={buscaAtiva} linha={linha} />
+      {buscaAtiva && conferidos.length === 0 ? null : (
+        <SecaoConferidos pacotes={conferidos} aberto={buscaAtiva} linha={linha} />
+      )}
+    </>
+  );
+}
+
+function BuscaVazia() {
+  return (
+    <p className="rounded-xl border border-stone-200 bg-white px-4 py-4 text-sm leading-6 text-stone-700 shadow-control" aria-live="polite">
+      {controleMofoBuscaTexto.textoVazio()}
+    </p>
+  );
 }
 
 function ResumoVazio({ atrasados, hoje, conferidos }: { atrasados: number; hoje: number; conferidos: number }) {
@@ -109,14 +155,30 @@ function ResumoVazio({ atrasados, hoje, conferidos }: { atrasados: number; hoje:
   );
 }
 
-function GrupoAtrasados({ pacotes, card }: { pacotes: PacoteTela[]; card: (pacote: PacoteTela) => ReactNode }) {
-  if (pacotes.length === 0) return <LinhaVazia texto="Nenhum atraso." />;
-  return <SecaoAberta titulo="Atrasados" pacotes={pacotes} destaque card={card} />;
+function GrupoAtrasados({
+  pacotes,
+  ocultarVazio,
+  linha,
+}: {
+  pacotes: PacoteTela[];
+  ocultarVazio: boolean;
+  linha: ControleMofoFilaLinha;
+}) {
+  if (pacotes.length === 0) return ocultarVazio ? null : <LinhaVazia texto="Nenhum atraso." />;
+  return <SecaoAberta titulo="Atrasados" pacotes={pacotes} destaque linha={linha} />;
 }
 
-function GrupoHoje({ pacotes, card }: { pacotes: PacoteTela[]; card: (pacote: PacoteTela) => ReactNode }) {
-  if (pacotes.length === 0) return <LinhaVazia texto="Nada para olhar hoje." />;
-  return <SecaoAberta titulo="Para hoje" pacotes={pacotes} card={card} />;
+function GrupoHoje({
+  pacotes,
+  ocultarVazio,
+  linha,
+}: {
+  pacotes: PacoteTela[];
+  ocultarVazio: boolean;
+  linha: ControleMofoFilaLinha;
+}) {
+  if (pacotes.length === 0) return ocultarVazio ? null : <LinhaVazia texto="Nada para olhar hoje." />;
+  return <SecaoAberta titulo="Para hoje" pacotes={pacotes} linha={linha} />;
 }
 
 function LinhaVazia({ texto }: { texto: string }) {
@@ -134,12 +196,12 @@ function SecaoAberta({
   titulo,
   pacotes,
   destaque = false,
-  card,
+  linha,
 }: {
   titulo: string;
   pacotes: PacoteTela[];
   destaque?: boolean;
-  card: (pacote: PacoteTela) => ReactNode;
+  linha: ControleMofoFilaLinha;
 }) {
   return (
     <section className={`rounded-xl border border-stone-200 bg-white shadow-control ${destaque ? 'border-l-4 border-l-amber-600' : ''}`}>
@@ -149,18 +211,21 @@ function SecaoAberta({
           {pacotes.length}
         </span>
       </header>
-      <ListaPacotes pacotes={pacotes} card={card} />
+      <ListaPacotes pacotes={pacotes} linha={linha} />
     </section>
   );
 }
 
 function SecaoConferidos({
   pacotes,
-  card,
+  aberto = false,
+  linha,
 }: {
   pacotes: PacoteTela[];
-  card: (pacote: PacoteTela) => ReactNode;
+  aberto?: boolean;
+  linha: ControleMofoFilaLinha;
 }) {
+  if (aberto) return <SecaoAberta titulo="Conferidos hoje" pacotes={pacotes} linha={linha} />;
   return (
     <details className="group rounded-xl border border-stone-200 bg-white shadow-control">
       <summary
@@ -175,21 +240,15 @@ function SecaoConferidos({
         </span>
       </summary>
       <div className="border-t border-stone-100">
-        <ListaPacotes pacotes={pacotes} card={card} />
+        <ListaPacotes pacotes={pacotes} linha={linha} />
       </div>
     </details>
   );
 }
 
-function ListaPacotes({
-  pacotes,
-  card,
-}: {
-  pacotes: PacoteTela[];
-  card: (pacote: PacoteTela) => ReactNode;
-}) {
+function ListaPacotes({ pacotes, linha }: { pacotes: PacoteTela[]; linha: ControleMofoFilaLinha }) {
   if (pacotes.length === 0) {
-    return <p className="px-4 py-4 text-sm text-stone-500">Nenhum pacote.</p>;
+    return <p className="px-4 py-4 text-sm text-stone-600">Nenhum pacote.</p>;
   }
-  return <div className="flex flex-col gap-3 p-3">{pacotes.map(card)}</div>;
+  return <ControleMofoFilaLista pacotes={pacotes} linha={linha} />;
 }

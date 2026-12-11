@@ -6,6 +6,8 @@ import {
   indiceFotoPacote,
   type FotoPacoteVista,
 } from '@/features/controle-mofo/controle-mofo-fotos-pacote';
+import { ControleMofoFotoBotao } from './ControleMofoFotoBotao';
+import { ControleMofoFotoZoom } from './ControleMofoFotoZoom';
 
 type FotoComUrl = FotoPacoteVista & { url: string };
 
@@ -71,16 +73,24 @@ function PainelFoto({
       role="dialog"
       aria-modal="true"
       aria-label={foto.rotulo}
-      className="fixed inset-0 z-[80] bg-stone-900/80"
+      className="fixed inset-0 z-[80] flex flex-col bg-stone-900/80"
       onClick={onFechar}
     >
-      <div className="absolute right-3 top-3 z-10">
-        <BotaoFoto icon="close" label="Fechar foto" onClick={onFechar} />
+      <div className="flex justify-end p-3">
+        <ControleMofoFotoBotao icon="close" label="Fechar foto" onClick={onFechar} />
       </div>
-      <div className="flex h-full items-center justify-center gap-2 px-3 sm:gap-4 sm:px-8">
-        {total > 1 ? <BotaoFoto icon="chevron_left" label="Foto anterior" onClick={() => onIr(-1)} /> : null}
+      <div className="flex min-h-0 flex-1 items-stretch justify-center gap-2 px-3 pb-3 sm:gap-4 sm:px-8">
+        {total > 1 ? (
+          <span className="self-center">
+            <ControleMofoFotoBotao icon="chevron_left" label="Foto anterior" onClick={() => onIr(-1)} />
+          </span>
+        ) : null}
         <FiguraFoto foto={foto} indice={indice} total={total} />
-        {total > 1 ? <BotaoFoto icon="chevron_right" label="Próxima foto" onClick={() => onIr(1)} /> : null}
+        {total > 1 ? (
+          <span className="self-center">
+            <ControleMofoFotoBotao icon="chevron_right" label="Próxima foto" onClick={() => onIr(1)} />
+          </span>
+        ) : null}
       </div>
     </div>
   );
@@ -89,32 +99,14 @@ function PainelFoto({
 function FiguraFoto({ foto, indice, total }: { foto: FotoComUrl; indice: number; total: number }) {
   return (
     <figure
-      className="flex max-w-[min(100%,calc(100vw-8.5rem))] flex-col items-center gap-3 sm:max-w-[min(52rem,calc(100vw-11rem))]"
+      className="flex h-full min-h-0 w-full min-w-0 max-w-[52rem] flex-1 flex-col items-center gap-3"
       onClick={(event) => event.stopPropagation()}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={foto.url} alt={foto.rotulo} className="max-h-[72dvh] w-full rounded-xl object-contain" />
-      <figcaption className="rounded-full bg-[rgb(28_25_23/0.72)] px-3 py-1 text-sm text-stone-50 ring-1 ring-white/15">
+      <ControleMofoFotoZoom key={foto.path} url={foto.url} alt={foto.rotulo} />
+      <figcaption className="shrink-0 rounded-full bg-[rgb(28_25_23/0.72)] px-3 py-1 text-sm text-stone-50 ring-1 ring-white/15">
         {foto.rotulo}
         {total > 1 ? <span className="ml-2 font-mono tabular-nums">{indice + 1}/{total}</span> : null}
       </figcaption>
     </figure>
-  );
-}
-
-function BotaoFoto({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={(event) => {
-        event.stopPropagation();
-        onClick();
-      }}
-      className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[rgb(28_25_23/0.72)] text-stone-50 ring-1 ring-white/15 transition-[background-color] duration-150 hover:bg-[rgb(28_25_23/0.9)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-900"
-    >
-      <span className="material-icons text-[22px]" aria-hidden="true">{icon}</span>
-    </button>
   );
 }

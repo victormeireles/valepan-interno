@@ -16,6 +16,7 @@ export type PacoteTela = {
   produtoId: string;
   produtoNome: string;
   dataProducao: string;
+  horaEmbalagem: string | null;
   situacao: SituacaoPacote;
   criadoEm: string;
   fotoLancamentoPath: string | null;
@@ -25,7 +26,8 @@ export type PacoteTela = {
   observacaoEncerramento: string | null;
   dataMofo: string | null;
   naoConformidadeTipo: TipoNaoConformidade | null;
-  mofoLocal: LocalMofo | null;
+  mofoLocais: LocalMofo[];
+  contextoDia: string | null;
   encerramentoMotivo: MotivoEncerramentoTela | null;
   olhadas: OlhadaTela[];
 };

@@ -4,6 +4,8 @@ import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import type { ControleMofoRepositorio } from '@/lib/services/controle-mofo-registro';
 import type { Database } from '@/types/database';
 import { ControleMofoConsulta } from './controle-mofo-consulta';
+import { gravarClimaJob, linhaClima } from './controle-mofo-clima-job-gravacao';
+import { gravarContextoDia } from './controle-mofo-dia-gravacao';
 import {
   gravarDesfazerNaoConformidade,
   gravarEncerrado,
@@ -21,7 +23,6 @@ const UUID =
 
 const SITUACOES = ['em_observacao', 'mofou', 'encerrado'] as const;
 type SituacaoPacote = (typeof SITUACOES)[number];
-type OrigemClima = 'nutricao' | 'job';
 type ErroDb = { message: string; code?: string } | null;
 
 export type ClimaMofoJob = {
@@ -52,7 +53,6 @@ type CortesRow = {
   forte_mm: number | string;
   calor_c: number | string;
 };
-type DiaRow = { temp_min: number | string | null };
 
 function falhou(error: ErroDb, mensagem: string): void {
   if (error) throw new Error(`${mensagem}: ${error.message}`);
@@ -86,24 +86,6 @@ function situacaoDe(valor: string): SituacaoPacote {
   throw new Error('Situação do pacote inválida.');
 }
 
-function preenchido(row: DiaRow): boolean {
-  return row.temp_min != null && row.temp_min !== '';
-}
-
-function linhaClima(entrada: ClimaMofoJob, origem: OrigemClima, usuarioId: string | null) {
-  return {
-    data: entrada.data,
-    temp_min: entrada.tempMin,
-    temp_max: entrada.tempMax,
-    chuva_mm: entrada.chuvaMm,
-    chuva_rotulo: entrada.chuvaRotulo,
-    calor_forte: entrada.calorForte,
-    origem,
-    atualizado_por: usuarioId,
-    atualizado_em: new Date().toISOString(),
-  };
-}
-
 export class ControleMofoRepository implements ControleMofoRepositorio {
   constructor(private readonly supabase?: SupabaseClient<Database>) {}
 
@@ -115,6 +97,7 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
   async inserirPacote(entrada: {
     produtoId: string;
     dataProducao: string;
+    horaEmbalagem: string | null;
     observacao: string | null;
     fotoPath: string | null;
     criadoPor: string;
@@ -127,6 +110,7 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
         ...(id ? { id } : {}),
         produto_id: entrada.produtoId,
         data_producao: entrada.dataProducao,
+        hora_embalagem: entrada.horaEmbalagem,
         observacao_lancamento: entrada.observacao,
         foto_lancamento_path: entrada.fotoPath,
         criado_por: entrada.criadoPor,
@@ -182,6 +166,7 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
     id: string;
     produtoId: string;
     dataProducao: string;
+    horaEmbalagem: string | null;
     observacao: string | null;
     fotoPath: string | null;
   }): Promise<void> {
@@ -190,6 +175,7 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
       .update({
         produto_id: entrada.produtoId,
         data_producao: entrada.dataProducao,
+        hora_embalagem: entrada.horaEmbalagem,
         observacao_lancamento: entrada.observacao,
         ...(entrada.fotoPath ? { foto_lancamento_path: entrada.fotoPath } : {}),
       })
@@ -211,7 +197,7 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
     observacao: string | null;
     fotoPath: string | null;
     tipo: 'mofo' | 'aspecto_visual' | 'outro';
-    local: 'em_cima' | 'lateral' | 'embaixo' | 'dentro' | null;
+    locais: Array<'em_cima' | 'lateral' | 'embaixo' | 'dentro'> | null;
   }): Promise<void> {
     await gravarMofo(this.db, entrada);
   }
@@ -222,9 +208,13 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
     observacao: string | null;
     fotoPath: string | null;
     tipo: 'mofo' | 'aspecto_visual' | 'outro';
-    local: 'em_cima' | 'lateral' | 'embaixo' | 'dentro' | null;
+    locais: Array<'em_cima' | 'lateral' | 'embaixo' | 'dentro'> | null;
   }): Promise<void> {
     await gravarNaoConformidade(this.db, entrada);
+  }
+
+  async salvarContextoDia(entrada: { data: string; contexto: string | null; usuarioId: string }): Promise<void> {
+    await gravarContextoDia(this.db, entrada);
   }
 
   async marcarEncerrado(entrada: {
@@ -325,46 +315,7 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
   }
 
   async salvarClimaJob(entrada: ClimaMofoJob): Promise<void> {
-    if (await this.preencherDiaVazio(entrada)) return;
-    const dia = await this.lerDia(entrada.data);
-    if (!dia) {
-      await this.inserirClimaJob(entrada);
-      return;
-    }
-    if (!preenchido(dia)) await this.preencherDiaVazio(entrada);
-  }
-
-  private async preencherDiaVazio(entrada: ClimaMofoJob): Promise<boolean> {
-    const { data, error } = await this.db
-      .from(DIAS)
-      .update(linhaClima(entrada, 'job', null))
-      .eq('data', entrada.data)
-      .is('temp_min', null)
-      .is('temp_max', null)
-      .is('chuva_mm', null)
-      .select('data');
-    falhou(error, 'Erro ao preencher clima do job');
-    return linhas(data).length > 0;
-  }
-
-  private async lerDia(data: string): Promise<DiaRow | null> {
-    const { data: row, error } = await this.db
-      .from(DIAS)
-      .select('temp_min')
-      .eq('data', data)
-      .maybeSingle();
-    falhou(error, 'Erro ao ler clima');
-    return (row as DiaRow | null) ?? null;
-  }
-
-  private async inserirClimaJob(entrada: ClimaMofoJob): Promise<void> {
-    const { error } = await this.db.from(DIAS).insert(linhaClima(entrada, 'job', null));
-    if (!error) return;
-    if (error.code === '23505') {
-      await this.preencherDiaVazio(entrada);
-      return;
-    }
-    falhou(error, 'Erro ao gravar clima do job');
+    await gravarClimaJob(this.db, entrada);
   }
 
   private consulta(): ControleMofoConsulta {
@@ -385,6 +336,10 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
 
   listarClimaPorDatas(datas: string[]) {
     return this.consulta().listarClima(datas);
+  }
+
+  listarContextos(datas: string[]) {
+    return this.consulta().listarContextos(datas);
   }
 
   lerUltimaBuscaEm() {

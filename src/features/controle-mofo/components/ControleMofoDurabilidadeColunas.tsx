@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type FocusEvent, type MouseEvent, type PointerEvent } from 'react';
 import type { BarraDurabilidade, ColunaDurabilidade, ResultadoDurabilidade } from '@/domain/controle-mofo/controle-mofo-durabilidade-serie';
 import { ANEL_FOCO } from '@/features/controle-mofo/controle-mofo-apresentacao';
 import { ControleMofoDurabilidadeDetalhe } from '@/features/controle-mofo/controle-mofo-durabilidade-detalhe';
@@ -8,7 +8,7 @@ import { ControleMofoDurabilidadeDetalhe } from '@/features/controle-mofo/contro
 const detalhe = new ControleMofoDurabilidadeDetalhe();
 
 const PINTURA: Record<ResultadoDurabilidade, string> = {
-  conforme: 'border border-dashed border-stone-400 bg-transparent',
+  conforme: 'border border-dashed border-stone-500 bg-transparent',
   mofo: 'bg-rose-600',
   aspecto_visual: 'bg-amber-600',
   outro: 'bg-stone-500',
@@ -18,8 +18,8 @@ type Props = {
   colunas: ColunaDurabilidade[];
   escalaMax: number;
   fixoId: string | null;
-  onAlternar: (id: string) => void;
-  onHover: (id: string | null) => void;
+  onAlternar: (id: string, elemento: HTMLElement) => void;
+  onHover: (id: string | null, elemento: HTMLElement | null) => void;
 };
 
 export function ControleMofoDurabilidadeColunas({ colunas, escalaMax, fixoId, onAlternar, onHover }: Props) {
@@ -38,7 +38,7 @@ export function ControleMofoDurabilidadeColunas({ colunas, escalaMax, fixoId, on
   return (
     <div className="mt-3 flex gap-2">
       <Eixo escalaMax={escalaMax} />
-      <div ref={rolar} className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto" aria-label="Durabilidade dos últimos 30 dias">
+      <div ref={rolar} className="flex min-w-0 flex-1 items-end gap-3 overflow-x-auto" aria-label="Durabilidade dos últimos 30 dias">
         {colunas.map((coluna) => (
           <Coluna key={coluna.data} coluna={coluna} escalaMax={escalaMax} fixoId={fixoId} onAlternar={onAlternar} onHover={onHover} />
         ))}
@@ -62,8 +62,8 @@ function Eixo({ escalaMax }: { escalaMax: number }) {
 function Coluna({ coluna, escalaMax, fixoId, onAlternar, onHover }: Omit<Props, 'colunas'> & { coluna: ColunaDurabilidade }) {
   return (
     <div className="flex shrink-0 flex-col items-center gap-1">
-      <div className="flex h-40 items-end gap-0.5">
-        {coluna.barras.length === 0 ? <span className="w-8" /> : coluna.barras.map((barra) => (
+      <div className="flex items-end gap-0.5">
+        {coluna.barras.map((barra) => (
           <Barra key={barra.pacoteId} barra={barra} escalaMax={escalaMax} fixa={fixoId === barra.pacoteId} onAlternar={onAlternar} onHover={onHover} />
         ))}
       </div>
@@ -82,28 +82,83 @@ function Barra({
   barra: BarraDurabilidade;
   escalaMax: number;
   fixa: boolean;
-  onAlternar: (id: string) => void;
-  onHover: (id: string | null) => void;
+  onAlternar: (id: string, elemento: HTMLElement) => void;
+  onHover: (id: string | null, elemento: HTMLElement | null) => void;
 }) {
+  const ponteiro = useRef('mouse');
   const anel = fixa ? 'ring-2 ring-amber-500 ring-offset-2' : '';
   return (
     <button
       type="button"
+      data-durabilidade-barra=""
       aria-label={detalhe.frase(barra)}
       aria-pressed={fixa}
-      className={`${ANEL_FOCO} relative h-40 w-11 ${anel}`}
-      onClick={() => onAlternar(barra.pacoteId)}
-      onPointerEnter={(evento) => { if (evento.pointerType === 'mouse') onHover(barra.pacoteId); }}
-      onPointerLeave={(evento) => { if (evento.pointerType === 'mouse') onHover(null); }}
+      className={`${ANEL_FOCO} relative h-40 w-6 touch-manipulation ${anel}`}
+      {...eventosBarra(ponteiro, barra.pacoteId, onAlternar, onHover)}
     >
-      <span className={`absolute bottom-0 left-1/2 w-5 -translate-x-1/2 ${PINTURA[barra.resultado]}`} style={{ height: altura(barra.dias, escalaMax) }} />
+      <span className={`absolute bottom-0 left-0 w-full ${PINTURA[barra.resultado]}`} style={{ height: alturaPx(barra.dias, escalaMax) }} />
+      <RotuloBarra barra={barra} escalaMax={escalaMax} />
     </button>
   );
 }
 
-function altura(dias: number, escalaMax: number): string {
-  if (dias === 0) return '4px';
-  return `${(dias / escalaMax) * 100}%`;
+function eventosBarra(
+  ponteiro: { current: string },
+  id: string,
+  onAlternar: (id: string, elemento: HTMLElement) => void,
+  onHover: (id: string | null, elemento: HTMLElement | null) => void,
+) {
+  return {
+    onPointerDown(evento: PointerEvent<HTMLButtonElement>) {
+      ponteiro.current = evento.pointerType;
+    },
+    onPointerEnter(evento: PointerEvent<HTMLButtonElement>) {
+      if (evento.pointerType !== 'mouse') return;
+      onHover(id, evento.currentTarget);
+    },
+    onPointerLeave(evento: PointerEvent<HTMLButtonElement>) {
+      if (evento.pointerType !== 'mouse') return;
+      onHover(null, null);
+    },
+    onFocus(evento: FocusEvent<HTMLButtonElement>) {
+      if (!evento.currentTarget.matches(':focus-visible')) return;
+      onHover(id, evento.currentTarget);
+    },
+    onBlur() {
+      onHover(null, null);
+    },
+    onClick(evento: MouseEvent<HTMLButtonElement>) {
+      if (ponteiro.current === 'mouse') return;
+      onAlternar(id, evento.currentTarget);
+    },
+  };
+}
+
+function RotuloBarra({ barra, escalaMax }: { barra: BarraDurabilidade; escalaMax: number }) {
+  const texto = rotuloDias(barra);
+  if (!texto) return null;
+  const px = alturaPx(barra.dias, escalaMax);
+  const dentro = px + 14 > 160;
+  const cor = dentro && barra.resultado !== 'aspecto_visual' ? 'text-white' : 'text-stone-800';
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute left-1/2 -translate-x-1/2 font-mono text-xs leading-none tabular-nums ${cor}`}
+      style={{ bottom: dentro ? px - 14 : px + 2 }}
+    >
+      {texto}
+    </span>
+  );
+}
+
+function rotuloDias(barra: BarraDurabilidade): string {
+  if (barra.resultado === 'conforme') return '';
+  return String(barra.dias);
+}
+
+function alturaPx(dias: number, escalaMax: number): number {
+  if (dias === 0) return 4;
+  return Math.round((dias / escalaMax) * 160);
 }
 
 function rotuloDia(iso: string): string {

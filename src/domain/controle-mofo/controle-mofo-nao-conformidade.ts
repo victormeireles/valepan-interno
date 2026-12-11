@@ -24,27 +24,26 @@ const LOCAL_SO_MOFO = 'Local só vale quando o tipo é mofo.';
 export class ControleMofoNaoConformidade {
   interpretar(
     tipo: string,
-    local: string | null,
-  ): { tipo: TipoNaoConformidade; local: LocalMofo | null } {
-    const lido = this.ler(tipo, local);
+    locais: readonly string[],
+  ): { tipo: TipoNaoConformidade; locais: LocalMofo[] } {
+    const lido = this.ler(tipo, locais);
     if (!lido.tipo) throw new Error(TIPO);
-    if (lido.tipo === 'mofo' && !lido.local) throw new Error(LOCAL);
-    return { tipo: lido.tipo, local: lido.local };
+    if (lido.tipo === 'mofo' && lido.locais.length === 0) throw new Error(LOCAL);
+    return { tipo: lido.tipo, locais: lido.locais };
   }
 
   ler(
     tipo: string | null,
-    local: string | null,
-  ): { tipo: TipoNaoConformidade | null; local: LocalMofo | null } {
-    if (!tipo) return { tipo: null, local: null };
+    locais: readonly string[] | null,
+  ): { tipo: TipoNaoConformidade | null; locais: LocalMofo[] } {
+    if (!tipo) return { tipo: null, locais: [] };
     if (!this.tipo(tipo)) throw new Error(TIPO);
+    const lista = this.ordenar(locais ?? []);
     if (tipo !== 'mofo') {
-      if (local) throw new Error(LOCAL_SO_MOFO);
-      return { tipo, local: null };
+      if (lista.length > 0) throw new Error(LOCAL_SO_MOFO);
+      return { tipo, locais: [] };
     }
-    if (!local) return { tipo, local: null };
-    if (!this.local(local)) throw new Error(LOCAL);
-    return { tipo, local };
+    return { tipo, locais: lista };
   }
 
   tipo(valor: string): valor is TipoNaoConformidade {
@@ -53,5 +52,15 @@ export class ControleMofoNaoConformidade {
 
   local(valor: string): valor is LocalMofo {
     return (LOCAIS_MOFO as readonly string[]).includes(valor);
+  }
+
+  private ordenar(locais: readonly string[]): LocalMofo[] {
+    const vistos = new Set<LocalMofo>();
+    for (const valor of locais) {
+      if (!valor) continue;
+      if (!this.local(valor)) throw new Error(LOCAL);
+      vistos.add(valor);
+    }
+    return LOCAIS_MOFO.filter((local) => vistos.has(local));
   }
 }

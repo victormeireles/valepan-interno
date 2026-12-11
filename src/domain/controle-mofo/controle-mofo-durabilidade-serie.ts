@@ -60,8 +60,7 @@ export class ControleMofoDurabilidadeSerie {
   }
 
   private visivel(data: string, porData: Map<string, BarraDurabilidade[]>): boolean {
-    const barras = porData.get(data) ?? [];
-    return barras.length > 0 || !this.calendario.fimDeSemana(data);
+    return (porData.get(data) ?? []).length > 0;
   }
 
   private agrupar(

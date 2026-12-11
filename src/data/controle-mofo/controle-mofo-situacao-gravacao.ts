@@ -11,7 +11,7 @@ export type GravacaoMofo = {
   observacao: string | null;
   fotoPath: string | null;
   tipo: TipoNaoConformidade;
-  local: LocalMofo | null;
+  locais: LocalMofo[] | null;
 };
 
 export async function gravarMofo(db: SupabaseClient, entrada: GravacaoMofo): Promise<void> {
@@ -23,7 +23,7 @@ export async function gravarMofo(db: SupabaseClient, entrada: GravacaoMofo): Pro
       observacao_mofo: entrada.observacao,
       foto_mofo_path: entrada.fotoPath,
       nao_conformidade_tipo: entrada.tipo,
-      mofo_local: entrada.local,
+      mofo_local: entrada.locais,
     })
     .eq('id', entrada.id)
     .select('id');
@@ -37,7 +37,7 @@ export async function gravarNaoConformidade(db: SupabaseClient, entrada: Gravaca
       data_mofo: entrada.dataMofo,
       observacao_mofo: entrada.observacao,
       nao_conformidade_tipo: entrada.tipo,
-      mofo_local: entrada.local,
+      mofo_local: entrada.locais,
       ...(entrada.fotoPath ? { foto_mofo_path: entrada.fotoPath } : {}),
     })
     .eq('id', entrada.id)

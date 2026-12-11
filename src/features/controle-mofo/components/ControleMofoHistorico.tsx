@@ -3,9 +3,9 @@
 import { useMemo, useState } from 'react';
 import { IconButton } from '@/components/ui/IconButton';
 import { formatISODateBr } from '@/lib/utils/date-utils';
-import { ROTULO_TIPO_NAO_CONFORMIDADE } from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
 import type { SituacaoPacote } from '@/domain/controle-mofo/controle-mofo-fila';
 import { ANEL_FOCO, controleMofoApresentacao } from '@/features/controle-mofo/controle-mofo-apresentacao';
+import { controleMofoBuscaTexto } from '@/features/controle-mofo/controle-mofo-busca-texto';
 import {
   FILTRO_HISTORICO_VAZIO,
   type AvisoMofo,
@@ -15,7 +15,10 @@ import {
   type PacoteMofoAcoes,
   type PacoteTela,
 } from '@/features/controle-mofo/controle-mofo-tipos';
+import { ControleMofoBuscaCampo } from './ControleMofoBuscaCampo';
 import { ControleMofoHistoricoCorrecoes } from './ControleMofoHistoricoCorrecoes';
+import { ControleMofoClimaMarcador } from './ControleMofoClimaMarcador';
+import { ControleMofoDataProducao, ControleMofoDiaPacote, ControleMofoNotaPacote } from './ControleMofoNota';
 import { ControleMofoHistoricoDetalhe } from './ControleMofoHistoricoDetalhe';
 import {
   FotoNaoConformidade,
@@ -33,7 +36,6 @@ type ResumoLinha = {
   producao: string;
   tipo: string | null;
   dias: number | null;
-  clima: string;
 };
 
 const VAZIO_POR_SITUACAO: Record<SituacaoPacote, string> = {
@@ -56,6 +58,7 @@ export function ControleMofoHistorico({
   onAviso: AvisoMofo;
 } & PacoteMofoAcoes) {
   const [filtro, setFiltro] = useState<FiltroHistoricoMofo>(FILTRO_HISTORICO_VAZIO);
+  const [busca, setBusca] = useState('');
   const [corrigindo, setCorrigindo] = useState<PacoteTela | null>(null);
   const [desfazendo, setDesfazendo] = useState<PacoteTela | null>(null);
   const [reabrindo, setReabrindo] = useState<PacoteTela | null>(null);
@@ -70,18 +73,31 @@ export function ControleMofoHistorico({
   );
   const produtos = useMemo(() => opcoesProduto(daSituacao), [daSituacao]);
   const linhas = useMemo(() => {
-    const filtrados = controleMofoApresentacao.filtrarHistorico(tela.pacotes, situacao, filtro);
+    const filtrados = controleMofoBuscaTexto.filtrar(
+      controleMofoApresentacao.filtrarHistorico(tela.pacotes, situacao, filtro),
+      busca,
+    );
     return [...filtrados].sort(
       (a, b) => b.dataProducao.localeCompare(a.dataProducao) || b.criadoEm.localeCompare(a.criadoEm),
     );
-  }, [tela.pacotes, situacao, filtro]);
+  }, [tela.pacotes, situacao, filtro, busca]);
   const filtroAtivo = filtro !== FILTRO_HISTORICO_VAZIO && !mesmoFiltro(filtro, FILTRO_HISTORICO_VAZIO);
+  const buscaAtiva = busca.trim().length > 0;
 
   return (
     <section className="rounded-xl border border-stone-200 bg-white shadow-control" aria-label={titulo}>
       <header className="flex min-h-11 items-center border-b border-stone-100 px-4 py-3">
         <h2 className="font-semibold text-stone-900">{titulo}</h2>
       </header>
+      {daSituacao.length > 0 ? (
+        <div className="border-b border-stone-100 px-4 py-4">
+          <ControleMofoBuscaCampo
+            valor={busca}
+            quantidade={buscaAtiva ? linhas.length : null}
+            onChange={setBusca}
+          />
+        </div>
+      ) : null}
       {daSituacao.length > 0 ? (
         <ControleMofoHistoricoFiltro
           filtro={filtro}
@@ -92,8 +108,8 @@ export function ControleMofoHistorico({
         />
       ) : null}
       {linhas.length === 0 ? (
-        <p className="px-4 py-8 text-sm text-stone-500">
-          {filtroAtivo ? 'Nenhum pacote nesse filtro.' : VAZIO_POR_SITUACAO[situacao]}
+        <p className="px-4 py-8 text-sm leading-6 text-stone-600" aria-live={buscaAtiva ? 'polite' : undefined}>
+          {mensagemVazia(situacao, filtroAtivo, buscaAtiva)}
         </p>
       ) : (
         <>
@@ -141,12 +157,13 @@ export function ControleMofoHistorico({
   );
 }
 
-function resumoDe(pacote: PacoteTela, hoje: string, climaPorData: Record<string, ClimaDiaTela>): ResumoLinha {
+function resumoDe(pacote: PacoteTela, hoje: string): ResumoLinha {
   return {
-    producao: formatISODateBr(pacote.dataProducao),
+    producao: pacote.horaEmbalagem
+      ? `${formatISODateBr(pacote.dataProducao)} · ${pacote.horaEmbalagem}`
+      : formatISODateBr(pacote.dataProducao),
     tipo: rotuloTipo(pacote),
     dias: controleMofoApresentacao.diasHistorico(pacote.situacao, pacote.dataProducao, pacote.dataMofo, hoje),
-    clima: controleMofoApresentacao.rotuloClima(climaPorData[pacote.dataProducao]),
   };
 }
 
@@ -217,17 +234,24 @@ function LinhaTabela({
   correcoes: CorrecoesHistorico;
 } & PacoteMofoAcoes) {
   const [aberto, setAberto] = useState(false);
-  const resumo = resumoDe(pacote, hoje, climaPorData);
+  const resumo = resumoDe(pacote, hoje);
   return (
     <>
       <tr className="border-b border-stone-100 even:bg-stone-50 hover:bg-amber-50">
         <td className="px-3 py-2 font-medium text-stone-900">
-          <NomeComFoto pacote={pacote} fotos={fotos} />
+          <div className="flex items-center gap-1">
+            <NomeComFoto pacote={pacote} fotos={fotos} />
+            <ControleMofoNotaPacote pacote={pacote} />
+          </div>
         </td>
-        <td className="px-3 py-2 font-mono tabular-nums text-stone-700">{resumo.producao}</td>
-        <td className="px-3 py-2 text-stone-700">{resumo.tipo}</td>
+        <td className="whitespace-nowrap px-3 py-2 text-stone-700">
+          <ControleMofoDataProducao pacote={pacote} texto={resumo.producao} />
+        </td>
+        <td className="whitespace-nowrap px-3 py-2 text-stone-700">{resumo.tipo}</td>
         <td className="px-3 py-2 text-right"><CelulaDias dias={resumo.dias} /></td>
-        <td className="px-3 py-2"><TextoClima clima={resumo.clima} /></td>
+        <td className="px-3 py-2">
+          <ControleMofoClimaMarcador dia={climaPorData[pacote.dataProducao]} />
+        </td>
         <td className="px-3 py-2">
           <BotaoOlhadas aberto={aberto} onClick={() => setAberto((valor) => !valor)} />
         </td>
@@ -271,7 +295,7 @@ function CartaoHistorico({
   correcoes: CorrecoesHistorico;
 } & PacoteMofoAcoes) {
   const [aberto, setAberto] = useState(false);
-  const resumo = resumoDe(pacote, hoje, climaPorData);
+  const resumo = resumoDe(pacote, hoje);
   return (
     <article className="border-b border-stone-100 even:bg-stone-50">
       <div className="flex items-start gap-2 px-4 py-3">
@@ -288,8 +312,10 @@ function CartaoHistorico({
           <span className="text-sm text-stone-700">
             Dias <CelulaDias dias={resumo.dias} />
           </span>
-          <TextoClima clima={resumo.clima} />
         </button>
+        <ControleMofoClimaMarcador dia={climaPorData[pacote.dataProducao]} />
+        <ControleMofoNotaPacote pacote={pacote} />
+        <ControleMofoDiaPacote pacote={pacote} />
         <MenuHistorico
           pacote={pacote}
           fotos={fotos}
@@ -304,9 +330,15 @@ function CartaoHistorico({
   );
 }
 
+function mensagemVazia(situacao: SituacaoPacote, filtroAtivo: boolean, buscaAtiva: boolean): string {
+  if (buscaAtiva) return controleMofoBuscaTexto.textoVazio();
+  if (filtroAtivo) return 'Nenhum pacote nesse filtro.';
+  return VAZIO_POR_SITUACAO[situacao];
+}
+
 function rotuloTipo(pacote: PacoteTela): string | null {
-  if (pacote.situacao !== 'mofou' || !pacote.naoConformidadeTipo) return null;
-  return ROTULO_TIPO_NAO_CONFORMIDADE[pacote.naoConformidadeTipo];
+  if (pacote.situacao !== 'mofou') return null;
+  return controleMofoApresentacao.rotuloNaoConformidade(pacote.naoConformidadeTipo, pacote.mofoLocais);
 }
 
 function BotaoOlhadas({ aberto, onClick }: { aberto: boolean; onClick: () => void }) {
@@ -327,7 +359,3 @@ function CelulaDias({ dias }: { dias: number | null }) {
   return <span className="font-mono tabular-nums text-stone-800">{dias}</span>;
 }
 
-function TextoClima({ clima }: { clima: string }) {
-  const sem = clima === 'sem clima';
-  return <span className={sem ? 'text-stone-500' : 'text-stone-800'}>{clima}</span>;
-}

@@ -2,10 +2,17 @@ import type { BarraDurabilidade } from '@/domain/controle-mofo/controle-mofo-dur
 import { ROTULO_TIPO_NAO_CONFORMIDADE } from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
 
 export class ControleMofoDurabilidadeDetalhe {
+  partes(barra: BarraDurabilidade): { produto: string; data: string; miolo: string } {
+    return {
+      produto: barra.produtoNome,
+      data: this.data(barra.dataProducao),
+      miolo: barra.resultado === 'conforme' ? this.conforme(barra.dias) : this.fechado(barra),
+    };
+  }
+
   frase(barra: BarraDurabilidade): string {
-    const data = this.data(barra.dataProducao);
-    const miolo = barra.resultado === 'conforme' ? this.conforme(barra.dias) : this.fechado(barra);
-    return `${barra.produtoNome} · ${data} · ${miolo}`;
+    const { produto, data, miolo } = this.partes(barra);
+    return `${produto} · ${data} · ${miolo}`;
   }
 
   private conforme(dias: number): string {

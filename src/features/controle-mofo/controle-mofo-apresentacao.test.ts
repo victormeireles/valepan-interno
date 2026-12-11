@@ -25,10 +25,48 @@ describe('ControleMofoApresentacao', () => {
     expect(tela.diasHistorico('mofou', '2026-12-01', '2026-12-06', '2026-12-10')).toBe(5);
   });
 
+  it('junta o mofo ao lugar na coluna de tipo', () => {
+    expect(tela.rotuloNaoConformidade('mofo', ['em_cima'])).toBe('Mofo em cima');
+    expect(tela.rotuloNaoConformidade('mofo', ['lateral'])).toBe('Mofo na lateral');
+    expect(tela.rotuloNaoConformidade('mofo', ['embaixo'])).toBe('Mofo embaixo');
+    expect(tela.rotuloNaoConformidade('mofo', ['dentro'])).toBe('Mofo dentro');
+    expect(tela.rotuloNaoConformidade('mofo', ['em_cima', 'lateral'])).toBe('Mofo em cima e na lateral');
+    expect(tela.rotuloNaoConformidade('mofo', ['em_cima', 'lateral', 'dentro'])).toBe(
+      'Mofo em cima, na lateral e dentro',
+    );
+    expect(tela.rotuloNaoConformidade('mofo', [])).toBe('Mofo');
+    expect(tela.rotuloNaoConformidade('aspecto_visual', [])).toBe('Aspecto visual');
+    expect(tela.rotuloNaoConformidade(null, [])).toBeNull();
+  });
+
   it('rotula o clima da produção ou marca sem clima', () => {
     expect(tela.rotuloClima(undefined)).toBe('sem clima');
     expect(tela.rotuloClima({ ...diaCheio, tempMin: null })).toBe('sem clima');
     expect(tela.rotuloClima(diaCheio)).toBe('Sem chuva, calor forte');
+  });
+
+  it('escolhe o ícone da chuva e a legenda com mínima, máxima e milímetros', () => {
+    expect(tela.marcadorClima(undefined)).toMatchObject({ icone: 'vazio', rotulo: 'Sem clima' });
+    expect(tela.marcadorClima(diaCheio)).toMatchObject({
+      icone: 'sol',
+      calor: true,
+      rotulo: 'Sem chuva, calor forte',
+      minima: '18 °C',
+      maxima: '34 °C',
+      milimetros: '0 mm',
+    });
+    const moderada = tela.marcadorClima({
+      ...diaCheio,
+      chuvaRotulo: 'moderada',
+      calorForte: false,
+      chuvaMm: 13.8,
+      tempMin: 21,
+      tempMax: 28,
+    });
+    expect(moderada.icone).toBe('moderada');
+    expect(tela.legendaClima(moderada)).toBe('Chuva moderada. Mínima 21 °C, máxima 28 °C, chuva 13,8 mm.');
+    expect(tela.marcadorClima({ ...diaCheio, chuvaRotulo: 'forte', calorForte: false }).icone).toBe('forte');
+    expect(tela.legendaClima(tela.marcadorClima(undefined))).toBe('Sem clima');
   });
 
   it('lista só os dias da janela sem os três números', () => {

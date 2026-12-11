@@ -1,13 +1,38 @@
 import { ControleMofoDurabilidade } from '@/domain/controle-mofo/controle-mofo-durabilidade';
 import type { SituacaoPacote, TipoOlhada } from '@/domain/controle-mofo/controle-mofo-fila';
 import type { ChuvaRotulo } from '@/domain/controle-mofo/controle-mofo-clima-rotulo';
-import type { TipoNaoConformidade } from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
+import {
+  ROTULO_TIPO_NAO_CONFORMIDADE,
+  type LocalMofo,
+  type TipoNaoConformidade,
+} from '@/domain/controle-mofo/controle-mofo-nao-conformidade';
 import type { ClimaDiaTela, FiltroHistoricoMofo, OlhadaTela } from './controle-mofo-tipos';
+import { controleMofoNumero } from './controle-mofo-numero';
 
 const ROTULO_CHUVA: Record<ChuvaRotulo, string> = {
   sem_chuva: 'Sem chuva',
   moderada: 'Chuva moderada',
   forte: 'Chuva forte',
+};
+
+export type IconeClima = 'vazio' | 'sol' | 'moderada' | 'forte';
+
+export type MarcadorClima = {
+  icone: IconeClima;
+  calor: boolean;
+  rotulo: string;
+  minima: string | null;
+  maxima: string | null;
+  milimetros: string | null;
+};
+
+const MARCADOR_SEM_CLIMA: MarcadorClima = {
+  icone: 'vazio',
+  calor: false,
+  rotulo: 'Sem clima',
+  minima: null,
+  maxima: null,
+  milimetros: null,
 };
 
 export const ROTULO_SITUACAO: Record<SituacaoPacote, string> = {
@@ -21,6 +46,13 @@ export const ROTULO_TIPO_OLHADA: Record<TipoOlhada, string> = {
   conforme: 'Conforme',
   mofo: 'Não conforme',
   encerramento: 'Encerramento',
+};
+
+const FRASE_LOCAL_MOFO: Record<LocalMofo, string> = {
+  em_cima: 'em cima',
+  lateral: 'na lateral',
+  embaixo: 'embaixo',
+  dentro: 'dentro',
 };
 
 export const ROTULO_MOTIVO = {
@@ -57,8 +89,14 @@ export class ControleMofoApresentacao {
     return this.durabilidade.idade(dataProducao, hoje);
   }
 
-  preenchido(dia: ClimaDiaTela | undefined): boolean {
+  preenchido(dia: ClimaDiaTela | undefined): dia is ClimaDiaPreenchido {
     return dia != null && dia.tempMin != null && dia.tempMax != null && dia.chuvaMm != null;
+  }
+
+  rotuloNaoConformidade(tipo: TipoNaoConformidade | null, locais: readonly LocalMofo[]): string | null {
+    if (!tipo) return null;
+    if (tipo !== 'mofo' || locais.length === 0) return ROTULO_TIPO_NAO_CONFORMIDADE[tipo];
+    return `Mofo ${juntarLocais(locais.map((local) => FRASE_LOCAL_MOFO[local]))}`;
   }
 
   rotuloClima(dia: ClimaDiaTela | undefined): string {
@@ -66,6 +104,24 @@ export class ControleMofoApresentacao {
     if (!dia.chuvaRotulo) return 'sem rótulo';
     const chuva = ROTULO_CHUVA[dia.chuvaRotulo];
     return dia.calorForte ? `${chuva}, calor forte` : chuva;
+  }
+
+  marcadorClima(dia: ClimaDiaTela | undefined): MarcadorClima {
+    if (!this.preenchido(dia)) return MARCADOR_SEM_CLIMA;
+    return {
+      icone: iconeDaChuva(dia.chuvaRotulo),
+      calor: dia.calorForte === true,
+      rotulo: rotuloVisivel(this.rotuloClima(dia)),
+      minima: medidaClima(dia.tempMin, '°C'),
+      maxima: medidaClima(dia.tempMax, '°C'),
+      milimetros: medidaClima(dia.chuvaMm, 'mm'),
+    };
+  }
+
+  legendaClima(marcador: MarcadorClima): string {
+    const { rotulo, minima, maxima, milimetros } = marcador;
+    if (minima == null || maxima == null || milimetros == null) return rotulo;
+    return `${rotulo}. Mínima ${minima}, máxima ${maxima}, chuva ${milimetros}.`;
   }
 
   diasSemClima(janela: readonly string[], climaPorData: Record<string, ClimaDiaTela | undefined>): string[] {
@@ -149,6 +205,36 @@ export class ControleMofoApresentacao {
     if (filtro.ate && pacote.dataProducao > filtro.ate) return false;
     return true;
   }
+}
+
+type ClimaDiaPreenchido = ClimaDiaTela & {
+  tempMin: number;
+  tempMax: number;
+  chuvaMm: number;
+};
+
+function iconeDaChuva(rotulo: ChuvaRotulo | null): IconeClima {
+  if (rotulo === 'forte') return 'forte';
+  if (rotulo === 'moderada') return 'moderada';
+  if (rotulo === 'sem_chuva') return 'sol';
+  return 'vazio';
+}
+
+function rotuloVisivel(rotulo: string): string {
+  if (rotulo === 'sem clima') return 'Sem clima';
+  if (rotulo === 'sem rótulo') return 'Sem rótulo';
+  return rotulo;
+}
+
+function medidaClima(valor: number | null, unidade: string): string | null {
+  if (valor == null) return null;
+  return `${controleMofoNumero.exibir(valor)} ${unidade}`;
+}
+
+function juntarLocais(frases: string[]): string {
+  if (frases.length <= 1) return frases[0] ?? '';
+  const ultima = frases[frases.length - 1];
+  return `${frases.slice(0, -1).join(', ')} e ${ultima}`;
 }
 
 export const controleMofoApresentacao = new ControleMofoApresentacao();

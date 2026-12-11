@@ -21,26 +21,12 @@ function pacote(
 }
 
 describe('ControleMofoDurabilidadeSerie', () => {
-  it('fica nos 22 dias de semana da janela e corta o dia anterior', () => {
-    const resultado = serie.montar([], HOJE);
-    const datas = resultado.colunas.map((coluna) => coluna.data);
-    expect(resultado.vazia).toBe(true);
-    expect(resultado.escalaMax).toBe(1);
-    expect(datas).toHaveLength(22);
-    expect(datas[0]).toBe('2026-11-11');
-    expect(datas[21]).toBe('2026-12-10');
-    expect(datas).not.toContain('2026-11-10');
-    expect(datas).not.toContain('2026-12-05');
-    expect(datas).not.toContain('2026-12-06');
-    expect(datas).toContain('2026-12-04');
-    expect(datas).toContain('2026-12-07');
-  });
-
-  it('deixa o dia de semana vazio e omite o fim de semana vazio', () => {
-    const resultado = serie.montar([], HOJE);
-    const sexta = resultado.colunas.find((coluna) => coluna.data === '2026-12-04');
-    expect(sexta?.barras).toEqual([]);
-    expect(resultado.colunas.some((coluna) => coluna.data === '2026-12-06')).toBe(false);
+  it('não cria coluna em dia sem pacote', () => {
+    const resultado = serie.montar(
+      [pacote({ id: 'vivo', dataProducao: '2026-12-02', situacao: 'em_observacao' })],
+      HOJE,
+    );
+    expect(resultado.colunas.map((coluna) => coluna.data)).toEqual(['2026-12-02']);
   });
 
   it('mostra o fim de semana que tem pacote', () => {
@@ -60,9 +46,8 @@ describe('ControleMofoDurabilidadeSerie', () => {
       ],
       HOJE,
     );
-    const sexta = resultado.colunas.find((coluna) => coluna.data === '2026-12-04');
-    expect(sexta?.barras).toEqual([]);
-    expect(resultado.colunas.some((coluna) => coluna.data === '2026-12-05')).toBe(false);
+    expect(resultado.colunas).toEqual([]);
+    expect(resultado.vazia).toBe(true);
   });
 
   it('usa idade no conforme e durabilidade com o tipo no não conforme', () => {

@@ -5,6 +5,7 @@ import {
   type CortesClima,
 } from '../../domain/controle-mofo/controle-mofo-clima-rotulo';
 import { ControleMofoDurabilidade } from '../../domain/controle-mofo/controle-mofo-durabilidade';
+import { ControleMofoHoraEmbalagem } from '../../domain/controle-mofo/controle-mofo-hora';
 import {
   ControleMofoNaoConformidade,
   type LocalMofo,
@@ -18,6 +19,7 @@ type MotivoEncerramento = 'nao_localizado' | 'parou_de_acompanhar';
 export interface NovoPacote {
   produtoId: string;
   dataProducao: string;
+  horaEmbalagem: string | null;
   observacao: string | null;
   foto: Uint8Array | null;
   usuarioId: string;
@@ -28,6 +30,7 @@ export interface EditarPacote {
   pacoteId: string;
   produtoId: string;
   dataProducao: string;
+  horaEmbalagem: string | null;
   observacao: string | null;
   foto: Uint8Array | null;
   agora: Date;
@@ -37,6 +40,7 @@ export interface ControleMofoRepositorio {
   inserirPacote(entrada: {
     produtoId: string;
     dataProducao: string;
+    horaEmbalagem: string | null;
     observacao: string | null;
     fotoPath: string | null;
     criadoPor: string;
@@ -59,6 +63,7 @@ export interface ControleMofoRepositorio {
     id: string;
     produtoId: string;
     dataProducao: string;
+    horaEmbalagem: string | null;
     observacao: string | null;
     fotoPath: string | null;
   }): Promise<void>;
@@ -69,7 +74,7 @@ export interface ControleMofoRepositorio {
     observacao: string | null;
     fotoPath: string | null;
     tipo: TipoNaoConformidade;
-    local: LocalMofo | null;
+    locais: LocalMofo[] | null;
   }): Promise<void>;
   marcarEncerrado(entrada: {
     id: string;
@@ -82,8 +87,9 @@ export interface ControleMofoRepositorio {
     observacao: string | null;
     fotoPath: string | null;
     tipo: TipoNaoConformidade;
-    local: LocalMofo | null;
+    locais: LocalMofo[] | null;
   }): Promise<void>;
+  salvarContextoDia(entrada: { data: string; contexto: string | null; usuarioId: string }): Promise<void>;
   reabrirPacote(id: string): Promise<void>;
   desfazerNaoConformidade(id: string): Promise<void>;
   salvarClima(entrada: {
@@ -118,7 +124,8 @@ interface MofoEntrada extends OlhadaEntrada {
   observacao: string | null;
   foto: Uint8Array | null;
   tipo: string;
-  local: string | null;
+  locais: readonly string[];
+  contextoDia: string | null;
 }
 
 interface EncerramentoEntrada extends OlhadaEntrada {
@@ -136,6 +143,7 @@ interface ClimaEntrada {
 
 export class ControleMofoRegistro {
   private readonly durabilidade = new ControleMofoDurabilidade();
+  private readonly horaEmbalagem = new ControleMofoHoraEmbalagem();
   private readonly naoConformidade = new ControleMofoNaoConformidade();
   private readonly calendario = new ControleMofoCalendario();
   private readonly climaRotulo = new ControleMofoClimaRotulo();
@@ -147,10 +155,12 @@ export class ControleMofoRegistro {
 
   async lancar(entrada: NovoPacote): Promise<string> {
     this.validarProducao(entrada.dataProducao, entrada.agora);
+    const horaEmbalagem = this.horaDe(entrada.horaEmbalagem, true);
     const fotoPath = await this.enviarFoto(entrada.foto);
     const pacote = await this.repositorio.inserirPacote({
       produtoId: entrada.produtoId,
       dataProducao: entrada.dataProducao,
+      horaEmbalagem,
       observacao: entrada.observacao,
       fotoPath,
       criadoPor: entrada.usuarioId,
@@ -180,8 +190,9 @@ export class ControleMofoRegistro {
       observacao: entrada.observacao,
       fotoPath,
       tipo: classificacao.tipo,
-      local: classificacao.local,
+      locais: this.locaisDe(classificacao),
     });
+    await this.salvarDia(pacote.dataProducao, entrada);
     await this.registrarOlhada(entrada.pacoteId, entrada.usuarioId, entrada.agora, 'mofo');
   }
 
@@ -211,8 +222,9 @@ export class ControleMofoRegistro {
       observacao: entrada.observacao,
       fotoPath,
       tipo: classificacao.tipo,
-      local: classificacao.local,
+      locais: this.locaisDe(classificacao),
     });
+    await this.salvarDia(pacote.dataProducao, entrada);
     return { fotoAntiga: fotoPath ? pacote.fotoMofoPath : null };
   }
 
@@ -232,11 +244,13 @@ export class ControleMofoRegistro {
     const pacote = await this.exigirPacote(entrada.pacoteId);
     this.validarProducao(entrada.dataProducao, entrada.agora);
     this.validarDataComMofo(entrada.dataProducao, pacote.dataMofo, entrada.agora);
+    const horaEmbalagem = this.horaDe(entrada.horaEmbalagem, false);
     const fotoPath = await this.enviarFoto(entrada.foto);
     await this.repositorio.atualizarLancamento({
       id: entrada.pacoteId,
       produtoId: entrada.produtoId,
       dataProducao: entrada.dataProducao,
+      horaEmbalagem,
       observacao: entrada.observacao,
       fotoPath,
     });
@@ -273,6 +287,11 @@ export class ControleMofoRegistro {
     await this.repositorio.salvarClima({ ...entrada, ...rotulo });
   }
 
+  private horaDe(valor: string | null, obrigatoria: boolean): string | null {
+    this.exigirValido(this.horaEmbalagem.validar(valor, obrigatoria));
+    return this.horaEmbalagem.canonico(valor);
+  }
+
   private validarProducao(dataProducao: string, agora: Date): void {
     const hoje = this.calendario.dia(agora);
     this.exigirValido(this.durabilidade.validarProducao(dataProducao, hoje));
@@ -285,7 +304,19 @@ export class ControleMofoRegistro {
   }
 
   private classificar(entrada: MofoEntrada) {
-    return this.naoConformidade.interpretar(entrada.tipo, entrada.local);
+    return this.naoConformidade.interpretar(entrada.tipo, entrada.locais);
+  }
+
+  private locaisDe(classificacao: { tipo: TipoNaoConformidade; locais: LocalMofo[] }): LocalMofo[] | null {
+    return classificacao.tipo === 'mofo' ? classificacao.locais : null;
+  }
+
+  private async salvarDia(data: string, entrada: MofoEntrada): Promise<void> {
+    await this.repositorio.salvarContextoDia({
+      data,
+      contexto: entrada.contextoDia,
+      usuarioId: entrada.usuarioId,
+    });
   }
 
   private validarMofo(dataMofo: string, dataProducao: string, agora: Date): void {
