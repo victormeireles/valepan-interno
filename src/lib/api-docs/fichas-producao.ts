@@ -54,9 +54,11 @@ export const FICHAS_PRODUCAO: ApiRotaFicha[] = [
     metodo: 'POST',
     caminho: '/api/producao/forno/ordem/[ordemId]/lote',
     resumo: 'Abre um lote de forno na ordem e avisa a etapa.',
-    entrada: LOTE_ETAPA,
-    resposta: 'JSON com message, loteId e insumoConsumo.',
-    erros: '400 turno ausente, quantidade negativa ou turno não cadastrado. 404 ordem inexistente. 500.',
+    entrada: `${LOTE_ETAPA} Opcionais destinoConfirmado e somenteVerificar.`,
+    resposta:
+      'Lote criado com message, loteId e insumoConsumo, ou { seguir: true } quando somenteVerificar não acha ordem antiga.',
+    erros:
+      '400 turno ausente, quantidade negativa ou turno não cadastrado. 404 ordem inexistente. 409 code ordem-anterior com cartoes. 400 Não deu para reabrir. 500 A etapa reabriu, mas o lote não entrou. 500.',
   },
   {
     area: 'producao',
