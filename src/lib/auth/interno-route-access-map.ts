@@ -125,6 +125,11 @@ const ROUTE_RULES: RouteRule[] = [
   },
   {
     match: 'prefix',
+    prefix: '/painel/evolucao-producao',
+    requirement: modulo('interno_painel', 'ler'),
+  },
+  {
+    match: 'prefix',
     prefix: '/ordens-producao',
     requirement: modulo('interno_ordens', 'ler'),
   },

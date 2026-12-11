@@ -70,6 +70,26 @@ export const FICHAS_PAINEIS: ApiRotaFicha[] = [
   {
     area: 'paineis',
     metodo: 'GET',
+    caminho: '/api/painel/evolucao-producao',
+    resumo: 'Volume produzido no período, sem o rendimento.',
+    entrada:
+      'Query opcional inicio e fim em YYYY-MM-DD, os dois juntos. familiaId e produtoId filtram. Sem datas, usa o mês até ontem.',
+    resposta: 'JSON com cartões, semanas, dias e origem da embalagem. rendimento vem nulo.',
+    erros: '400 período inválido. 500.',
+  },
+  {
+    area: 'paineis',
+    metodo: 'GET',
+    caminho: '/api/painel/evolucao-producao/rendimento',
+    resumo: 'Ordens do período que não fecham. A tela só chama esta rota ao abrir a aba.',
+    entrada:
+      'Mesma query de /api/painel/evolucao-producao. A unidade LT, CX ou UN fica no cliente.',
+    resposta: 'JSON { furos } com boleado, assado, embalado e idade, nas três medidas.',
+    erros: '400 período inválido. 500.',
+  },
+  {
+    area: 'paineis',
+    metodo: 'GET',
     caminho: '/api/painel/fluxo-processo/carga',
     resumo: 'Carga do fluxo hora a hora. Pode preferir a última data com movimento.',
     entrada: `${DATA_OPCIONAL} preferUltima=1 usa a última data com dados.`,

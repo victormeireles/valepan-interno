@@ -240,6 +240,7 @@ describe('MAIN_NAV_ENTRIES', () => {
     expect(groupHrefs('paineis')).toEqual([
       '/realizado/painel-producao',
       '/realizado/fluxo-processo',
+      '/painel/evolucao-producao',
       '/painel/fermentacao',
       '/painel/forno',
       '/painel/embalagem',

@@ -142,6 +142,7 @@ export const PAINEIS_NAV_GROUP: MainNavGroup = {
   match: (pathname) =>
     pathname.startsWith('/realizado/painel-producao') ||
     pathname.startsWith('/realizado/fluxo-processo') ||
+    pathname.startsWith('/painel/evolucao-producao') ||
     pathname.startsWith('/painel/fermentacao') ||
     pathname.startsWith('/painel/forno') ||
     pathname.startsWith('/painel/embalagem') ||
@@ -163,6 +164,14 @@ export const PAINEIS_NAV_GROUP: MainNavGroup = {
       icon: 'timeline',
       moduloId: 'interno_painel',
       match: navPathStartsWith('/realizado/fluxo-processo'),
+    },
+    {
+      type: 'link',
+      href: '/painel/evolucao-producao',
+      label: 'Evolução',
+      icon: 'insights',
+      moduloId: 'interno_painel',
+      match: navPathStartsWith('/painel/evolucao-producao'),
     },
     {
       type: 'link',

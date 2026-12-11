@@ -108,6 +108,13 @@ export const HUB_PAINEIS_ITEMS: HubNavItem[] = [
     moduloId: 'interno_painel',
   },
   {
+    href: '/painel/evolucao-producao',
+    title: 'Evolução',
+    description: 'Volume do período e rendimento por origem',
+    icon: 'insights',
+    moduloId: 'interno_painel',
+  },
+  {
     href: '/painel/fermentacao',
     title: 'Quadro fermentação',
     description: 'Monitor da fermentação na TV',

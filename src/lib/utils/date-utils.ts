@@ -252,16 +252,23 @@ export function brazilSevenAmUtcMs(isoDate: string): number {
   return brazilClockUtcMs(isoDate, '07:00');
 }
 
+const DATA_BRASIL = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const HORA_BRASIL = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'America/Sao_Paulo',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
 /** Rótulo tipo `8h40` para instante no fuso BR. */
 export function formatBrazilHourMinuteLabel(d: Date): string {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'America/Sao_Paulo',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(d);
-  const hour = parseInt(parts.find((p) => p.type === 'hour')?.value ?? '0', 10);
-  const minute = parseInt(parts.find((p) => p.type === 'minute')?.value ?? '0', 10);
+  const { hour, minute } = horaBrasil(d);
   return `${hour}h${String(minute).padStart(2, '0')}`;
 }
 
@@ -271,20 +278,15 @@ export function getBrazilCalendarDateTimeFromInstant(d: Date): {
   hour: number;
   minute: number;
 } {
-  const dateISO = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(d);
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'America/Sao_Paulo',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(d);
-  const hour = parseInt(parts.find((p) => p.type === 'hour')?.value ?? '0', 10);
-  const minute = parseInt(parts.find((p) => p.type === 'minute')?.value ?? '0', 10);
-  return { dateISO, hour, minute };
+  const { hour, minute } = horaBrasil(d);
+  return { dateISO: DATA_BRASIL.format(d), hour, minute };
+}
+
+function horaBrasil(d: Date): { hour: number; minute: number } {
+  const parts = HORA_BRASIL.formatToParts(d);
+  return {
+    hour: parseInt(parts.find((parte) => parte.type === 'hour')?.value ?? '0', 10),
+    minute: parseInt(parts.find((parte) => parte.type === 'minute')?.value ?? '0', 10),
+  };
 }
 

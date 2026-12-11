@@ -117,6 +117,7 @@ describe('HUB_SECTIONS', () => {
     expect(HUB_PAINEIS_ITEMS.map((item) => item.href)).toEqual([
       '/realizado/painel-producao',
       '/realizado/fluxo-processo',
+      '/painel/evolucao-producao',
       '/painel/fermentacao',
       '/painel/forno',
       '/painel/embalagem',
@@ -167,6 +168,7 @@ describe('filterHubNavItems', () => {
     ).toEqual([
       '/realizado/painel-producao',
       '/realizado/fluxo-processo',
+      '/painel/evolucao-producao',
       '/painel/fermentacao',
       '/painel/forno',
       '/painel/embalagem',

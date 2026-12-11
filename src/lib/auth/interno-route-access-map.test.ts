@@ -315,6 +315,24 @@ describe('InternoRouteAccessMap', () => {
     });
   });
 
+  it('evolução da produção exige leitura do painel', () => {
+    expect(map.resolve('/painel/evolucao-producao')).toEqual({
+      kind: 'modulo',
+      modulo: 'interno_painel',
+      minimo: 'ler',
+    });
+    expect(map.resolve('/api/painel/evolucao-producao')).toEqual({
+      kind: 'modulo',
+      modulo: 'interno_painel',
+      minimo: 'ler',
+    });
+    expect(map.resolve('/api/painel/evolucao-producao/rendimento')).toEqual({
+      kind: 'modulo',
+      modulo: 'interno_painel',
+      minimo: 'ler',
+    });
+  });
+
   it('página Fluxo continua só interno_painel', () => {
     expect(map.resolve('/realizado/fluxo-processo')).toEqual({
       kind: 'modulo',

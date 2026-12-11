@@ -57,6 +57,7 @@ describe('filterMainNavEntries', () => {
     expect(paineis?.type === 'group' ? paineis.children.flatMap(childHrefs) : []).toEqual([
       '/realizado/painel-producao',
       '/realizado/fluxo-processo',
+      '/painel/evolucao-producao',
       '/painel/fermentacao',
       '/painel/forno',
       '/painel/embalagem',

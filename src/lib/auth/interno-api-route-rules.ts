@@ -140,6 +140,11 @@ export const INTERNO_API_ROUTE_RULES: InternoApiRouteRule[] = [
   },
   {
     match: 'prefix',
+    prefix: '/api/painel/evolucao-producao',
+    requirement: modulo('interno_painel', 'ler'),
+  },
+  {
+    match: 'prefix',
     prefix: '/api/painel/fluxo-processo',
     requirement: anyModulo(
       [
