@@ -102,10 +102,11 @@ export const FICHAS_PRODUCAO: ApiRotaFicha[] = [
     caminho: '/api/producao/embalagem/pedido/[pedidoEmbalagemId]/lote',
     resumo: 'Lança um lote embalado no pedido, movimenta estoque e pode avisar no WhatsApp.',
     entrada:
-      'JSON com turno e quantidades caixas, pacotes, unidades e kg. Opcionais: obsEmbalagem e fotos de pacote, etiqueta e pallet.',
-    resposta: 'JSON com message, loteId e insumoConsumo.',
+      'JSON com turno e quantidades caixas, pacotes, unidades e kg. Opcionais: obsEmbalagem, fotos de pacote, etiqueta e pallet, destinoConfirmado e somenteVerificar.',
+    resposta:
+      'JSON com message, loteId e insumoConsumo, ou { seguir: true } quando somenteVerificar não acha ordem antiga.',
     erros:
-      '400 turno ausente, quantidade negativa, cliente ou produto inexistente, ou erro de estoque. 404 pedido inexistente. 500.',
+      '400 turno ausente, quantidade negativa, cliente ou produto inexistente, ou erro de estoque. 404 pedido inexistente. 409 code ordem-anterior com cartoes. 400 Não deu para reabrir. 500 A etapa reabriu, mas o lote não entrou. 500.',
   },
   {
     area: 'producao',
