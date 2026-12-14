@@ -1,3 +1,4 @@
+import { OrdemAnteriorAcao } from '@/domain/producao-etapa/ordem-anterior-lancamento';
 import type { OrdemProducaoRecord } from '@/domain/types/ordem-producao';
 import type { AvaliarOrdemAnteriorConsulta } from './ordem-anterior-lancamento-consulta';
 
@@ -36,18 +37,29 @@ export type RespostaGravacaoForno<T> =
 
 class GravacaoFornoDecisor {
   async decidir<T>(input: EntradaGravacaoForno<T>): Promise<RespostaGravacaoForno<T>> {
-    const avaliacao = await input.consulta.avaliar({
-      etapa: 'forno',
-      ordem: input.ordem,
-      agora: input.agora,
-      destinoConfirmado: input.destinoConfirmado,
-      somenteVerificar: input.somenteVerificar,
-    });
+    const avaliacao = await this.avaliarOuSeguir(input);
     if (avaliacao.tipo === 'perguntar') {
       return { status: 409, body: { code: 'ordem-anterior', cartoes: avaliacao.cartoes } };
     }
     if (avaliacao.tipo === 'seguir') return { status: 200, body: { seguir: true } };
     return this.gravar(input);
+  }
+
+  private async avaliarOuSeguir<T>(
+    input: EntradaGravacaoForno<T>,
+  ): Promise<AvaliacaoGravacaoForno> {
+    try {
+      return await input.consulta.avaliar({
+        etapa: 'forno',
+        ordem: input.ordem,
+        agora: input.agora,
+        destinoConfirmado: input.destinoConfirmado,
+        somenteVerificar: input.somenteVerificar,
+      });
+    } catch {
+      const tipo = new OrdemAnteriorAcao().seConsultaFalhar(input.somenteVerificar);
+      return tipo === 'seguir' ? { tipo: 'seguir' } : { tipo: 'gravar' };
+    }
   }
 
   private async gravar<T>(input: EntradaGravacaoForno<T>): Promise<RespostaGravacaoForno<T>> {

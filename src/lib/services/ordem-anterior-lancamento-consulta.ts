@@ -1,13 +1,7 @@
-import { embalagemLoteRepository } from '@/data/embalagem/EmbalagemLoteRepository';
-import { ordemProducaoRepository } from '@/data/producao/OrdemProducaoRepository';
-import { fermentacaoLoteRepository } from '@/data/producao-etapa/FermentacaoLoteRepository';
-import { fornoLoteRepository } from '@/data/producao-etapa/FornoLoteRepository';
-import { assadeiraResolver } from '@/domain/assadeiras/assadeira-resolver';
-import { loadAssadeiraCtxByProdutoId } from '@/domain/embalagem/painel-embalagem-enrichment';
+import { FonteProducao } from './ordem-anterior-fonte-producao';
 import {
   derivarUnidadePrincipal,
   resolverExibicaoCardEmbalagem,
-  somarQuantidades,
 } from '@/domain/embalagem/painel-quantidade';
 import {
   OrdemAnteriorAcao,
@@ -20,13 +14,10 @@ import type { AssadeiraMetaContext } from '@/domain/producao-etapa/etapa-meta-re
 import {
   derivarEscalarEtapa,
   resolveModoQuantidadeEtapa,
-  somarLotesEtapa,
   type EtapaQuantidade,
 } from '@/domain/producao-etapa/etapa-quantidade';
 import type { Quantidade } from '@/domain/types/inventario';
 import type { OrdemProducaoRecord } from '@/domain/types/ordem-producao';
-import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
-import { SupabaseProductService } from '@/lib/services/products/supabase-product-service';
 import { metaEmbalagemDoCartao, metaFornoDoCartao } from './ordem-anterior-meta-cartao';
 
 const JANELA_MS = 6 * 60 * 60 * 1000;
@@ -79,7 +70,11 @@ type MedidasEntrada = Pick<
 
 type FonteDaEtapa = (etapa: EtapaConsulta) => OrdemAnteriorFonte;
 
-type AssadeiraRow = { id: string; nome: string; cor_hex: string | null };
+const APRESENTACAO_FILTRO: ApresentacaoOrdemAnterior = {
+  produto: '',
+  temMultiplasAssadeirasCadastradas: false,
+  assadeiraCtx: null,
+};
 
 function resolverFonte(
   origem: OrdemAnteriorFonte | FonteDaEtapa,
@@ -153,7 +148,7 @@ function medidasEmbalagem(
   qtd: QuantidadesOrdemAnterior,
   assadeiraCtx: AssadeiraMetaContext | null,
 ): MedidasEntrada {
-  const produzido = somarQuantidades([qtd.embalagem]);
+  const produzido = qtd.embalagem;
   const pedidoUnidade = derivarUnidadePrincipal(ordem.quantidade);
   const produzidoUnidade = derivarUnidadePrincipal(produzido);
   const exibicao = resolverExibicaoCardEmbalagem({
@@ -200,17 +195,17 @@ function identidadeEntrada(
   };
 }
 
-async function montarEntrada(
-  fonte: OrdemAnteriorFonte,
+function montarEntrada(
   etapa: EtapaConsulta,
   ordem: OrdemProducaoRecord,
   qtd: QuantidadesOrdemAnterior,
   ultimoLoteAnteriorEm: string | null,
-): Promise<OrdemAnteriorEntrada> {
-  const apresentacao = await fonte.apresentacao(ordem);
-  const medidas = etapa === 'forno'
-    ? medidasForno(ordem, qtd)
-    : medidasEmbalagem(ordem, qtd, apresentacao.assadeiraCtx);
+  apresentacao: ApresentacaoOrdemAnterior,
+): OrdemAnteriorEntrada {
+  const medidas =
+    etapa === 'forno'
+      ? medidasForno(ordem, qtd)
+      : medidasEmbalagem(ordem, qtd, apresentacao.assadeiraCtx);
   return { ...identidadeEntrada(ordem, apresentacao, ultimoLoteAnteriorEm), ...medidas };
 }
 
@@ -233,112 +228,34 @@ function exigirAberta(entradas: OrdemAnteriorEntrada[], ordemId: string): OrdemA
   return aberta;
 }
 
-function mapaQuantidades(
-  ids: string[],
-  montar: (id: string) => QuantidadesOrdemAnterior,
-): Map<string, QuantidadesOrdemAnterior> {
-  return new Map(ids.map((id) => [id, montar(id)]));
+type MontagemEntradas = {
+  etapa: EtapaConsulta;
+  selecionadas: OrdemProducaoRecord[];
+  quantidades: Map<string, QuantidadesOrdemAnterior>;
+  ultimos: Map<string, string>;
+  apresentacao: Map<string, ApresentacaoOrdemAnterior>;
+};
+
+function montarEntradas(input: MontagemEntradas): OrdemAnteriorEntrada[] {
+  return input.selecionadas.map((ordem) =>
+    montarEntrada(
+      input.etapa,
+      ordem,
+      input.quantidades.get(ordem.id) ?? quantidadeVazia(),
+      input.ultimos.get(ordem.id) ?? null,
+      input.apresentacao.get(ordem.id) ?? APRESENTACAO_FILTRO,
+    ),
+  );
 }
 
-async function quantidadesForno(ordemIds: string[]): Promise<Map<string, QuantidadesOrdemAnterior>> {
-  const [fermentacao, forno] = await Promise.all([
-    fermentacaoLoteRepository.listByOrdemProducaoIds(ordemIds),
-    fornoLoteRepository.listByOrdemProducaoIds(ordemIds),
-  ]);
-  return mapaQuantidades(ordemIds, (id) => ({
-    anterior: somarLotesEtapa(fermentacao.get(id) ?? []),
-    atualForno: somarLotesEtapa(forno.get(id) ?? []),
-    embalagem: quantidadeVazia().embalagem,
-  }));
-}
-
-async function quantidadesEmbalagem(
-  ordemIds: string[],
-): Promise<Map<string, QuantidadesOrdemAnterior>> {
-  const [forno, embalagem] = await Promise.all([
-    fornoLoteRepository.listByOrdemProducaoIds(ordemIds),
-    embalagemLoteRepository.listByPedidoEmbalagemIds(ordemIds),
-  ]);
-  return mapaQuantidades(ordemIds, (id) => {
-    const fornoSoma = somarLotesEtapa(forno.get(id) ?? []);
-    const lotes = embalagem.get(id) ?? [];
-    return {
-      anterior: { ...fornoSoma },
-      atualForno: { ...fornoSoma },
-      embalagem: somarQuantidades(lotes.map((lote) => lote.quantidade)),
-    };
-  });
-}
-
-async function contextoAssadeira(ordem: OrdemProducaoRecord): Promise<AssadeiraMetaContext | null> {
-  if (!ordem.assadeiraId) return null;
-  const mapa = await loadAssadeiraCtxByProdutoId([ordem.produtoId]);
-  return mapa.get(ordem.produtoId) ?? null;
-}
-
-async function carregarAssadeiras(ids: string[]): Promise<AssadeiraRow[]> {
-  if (ids.length === 0) return [];
-  const supabase = supabaseClientFactory.createServiceRoleClient();
-  const { data, error } = await supabase.from('assadeiras').select('id, nome, cor_hex').in('id', ids);
-  if (error) throw new Error(`Erro ao buscar assadeiras: ${error.message}`);
-  return (data ?? []) as AssadeiraRow[];
-}
-
-async function apresentarOrdem(
-  produtos: SupabaseProductService,
-  ordem: OrdemProducaoRecord,
-): Promise<ApresentacaoOrdemAnterior> {
-  const assadeiraIds = ordem.assadeiraId ? [ordem.assadeiraId] : [];
-  const [produtoLista, assadeiras, opcoes, assadeiraCtx] = await Promise.all([
-    produtos.findByIds([ordem.produtoId]),
-    carregarAssadeiras(assadeiraIds),
-    assadeiraResolver.countOpcoesByProdutoIds([ordem.produtoId]),
-    contextoAssadeira(ordem),
-  ]);
-  const produtoNome = new Map(produtoLista.map((produto) => [produto.id, produto.nome]));
-  const assadeiraNome = new Map(assadeiras.map((item) => [item.id, item.nome]));
-  const assadeiraCor = new Map(assadeiras.map((item) => [item.id, item.cor_hex ?? '']));
-  return {
-    produto: produtoNome.get(ordem.produtoId) ?? 'Desconhecido',
-    assadeiraNome: ordem.assadeiraId ? assadeiraNome.get(ordem.assadeiraId) : undefined,
-    assadeiraCorHex: ordem.assadeiraId ? assadeiraCor.get(ordem.assadeiraId)?.trim() || undefined : undefined,
-    temMultiplasAssadeirasCadastradas: (opcoes.get(ordem.produtoId) ?? 0) > 1,
-    assadeiraCtx,
-  };
-}
-
-class FonteProducao implements OrdemAnteriorFonte {
-  private readonly produtos = new SupabaseProductService();
-
-  constructor(private readonly etapa: EtapaConsulta) {}
-
-  async lotesAnteriores(desdeIso: string, ateExclusiveIso: string): Promise<LoteAnteriorRef[]> {
-    const lotes = await this.listarJanela(desdeIso, ateExclusiveIso);
-    return lotes.map((lote) => ({
-      ordemProducaoId: lote.ordemProducaoId,
-      produzidoEm: lote.produzidoEm,
-    }));
-  }
-
-  quantidades(ordemIds: string[]): Promise<Map<string, QuantidadesOrdemAnterior>> {
-    if (this.etapa === 'forno') return quantidadesForno(ordemIds);
-    return quantidadesEmbalagem(ordemIds);
-  }
-
-  ordens(ids: string[]): Promise<OrdemProducaoRecord[]> {
-    return ordemProducaoRepository.findByIds(ids);
-  }
-
-  apresentacao(ordem: OrdemProducaoRecord): Promise<ApresentacaoOrdemAnterior> {
-    return apresentarOrdem(this.produtos, ordem);
-  }
-
-  private listarJanela(desdeIso: string, ateExclusiveIso: string) {
-    if (this.etapa === 'forno') {
-      return fermentacaoLoteRepository.listByProduzidoEmRange(desdeIso, ateExclusiveIso);
-    }
-    return fornoLoteRepository.listByProduzidoEmRange(desdeIso, ateExclusiveIso);
-  }
+async function mapaApresentacao(
+  fonte: OrdemAnteriorFonte,
+  ordens: OrdemProducaoRecord[],
+): Promise<Map<string, ApresentacaoOrdemAnterior>> {
+  const pares = await Promise.all(
+    ordens.map(async (ordem) => [ordem.id, await fonte.apresentacao(ordem)] as const),
+  );
+  return new Map(pares);
 }
 
 export class OrdemAnteriorLancamentoConsulta {
@@ -358,39 +275,66 @@ export class OrdemAnteriorLancamentoConsulta {
     const janela = janelaIso(input.agora);
     const lotes = await fonte.lotesAnteriores(janela.desde, janela.ate);
     const ids = idsDaConsulta(lotes, input.ordem.id);
-    const entradas = await this.lerEntradas(fonte, input, ids, lotes);
-    const cartoes = new OrdemAnteriorLancamento().avaliar({
-      etapa: input.etapa,
-      agora: input.agora,
-      aberta: exigirAberta(entradas, input.ordem.id),
-      candidatas: entradas,
-    });
-    return resultadoDaAcao(cartoes, input);
-  }
-
-  private async lerEntradas(
-    fonte: OrdemAnteriorFonte,
-    input: AvaliarOrdemAnteriorConsulta,
-    ids: string[],
-    lotes: LoteAnteriorRef[],
-  ): Promise<OrdemAnteriorEntrada[]> {
     const [ordens, quantidades] = await Promise.all([
       fonte.ordens([...ids]),
       fonte.quantidades([...ids]),
     ]);
-    const ultimos = ultimoLotePorOrdem(lotes);
     const selecionadas = selecionarOrdens(ids, ordens, input.ordem);
-    return Promise.all(
-      selecionadas.map((ordem) =>
-        montarEntrada(
-          fonte,
-          input.etapa,
-          ordem,
-          quantidades.get(ordem.id) ?? quantidadeVazia(),
-          ultimos.get(ordem.id) ?? null,
-        ),
-      ),
+    const ultimos = ultimoLotePorOrdem(lotes);
+    const apresentacaoFiltro =
+      input.etapa === 'embalagem' ? await mapaApresentacao(fonte, selecionadas) : new Map();
+    const filtro = montarEntradas({
+      etapa: input.etapa,
+      selecionadas,
+      quantidades,
+      ultimos,
+      apresentacao: apresentacaoFiltro,
+    });
+    const lancamento = new OrdemAnteriorLancamento();
+    const contexto = {
+      etapa: input.etapa,
+      agora: input.agora,
+      aberta: exigirAberta(filtro, input.ordem.id),
+      candidatas: filtro,
+    };
+    const antigas = lancamento.candidatas(contexto);
+    if (antigas.length === 0) return resultadoDaAcao([], input);
+    const apresentacaoCartoes = await this.apresentacaoCartoes(
+      fonte,
+      input.etapa,
+      selecionadas,
+      antigas,
+      input.ordem.id,
+      apresentacaoFiltro,
     );
+    const entradasCartao = montarEntradas({
+      etapa: input.etapa,
+      selecionadas,
+      quantidades,
+      ultimos,
+      apresentacao: apresentacaoCartoes,
+    });
+    const cartoes = lancamento.avaliar({
+      etapa: input.etapa,
+      agora: input.agora,
+      aberta: exigirAberta(entradasCartao, input.ordem.id),
+      candidatas: entradasCartao,
+    });
+    return resultadoDaAcao(cartoes, input);
+  }
+
+  private async apresentacaoCartoes(
+    fonte: OrdemAnteriorFonte,
+    etapa: EtapaConsulta,
+    selecionadas: OrdemProducaoRecord[],
+    antigas: OrdemAnteriorEntrada[],
+    ordemAbertaId: string,
+    jaCarregada: Map<string, ApresentacaoOrdemAnterior>,
+  ): Promise<Map<string, ApresentacaoOrdemAnterior>> {
+    if (etapa === 'embalagem') return jaCarregada;
+    const ids = new Set([...antigas.map((entrada) => entrada.ordemProducaoId), ordemAbertaId]);
+    const ordens = selecionadas.filter((ordem) => ids.has(ordem.id));
+    return mapaApresentacao(fonte, ordens);
   }
 }
 
