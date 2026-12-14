@@ -72,6 +72,23 @@ describe('OrdemAnteriorLoteNovoCoordenador', () => {
     expect(chamadas[1]?.body).not.toHaveProperty('somenteVerificar');
   });
 
+  it('chama o fetch com a janela como this', async () => {
+    const buscar = function (this: unknown) {
+      expect(this).toBe(globalThis);
+      return json(200, { loteId: 'l1' });
+    };
+    const cliente = new OrdemAnteriorLoteNovoCoordenador(buscar);
+
+    await expect(
+      cliente.postar({
+        mode: 'forno',
+        ordemAbertaId: 'aberta',
+        pedido: pedidoDestinoConfirmado('aberta'),
+        corpo: { turno: 1 },
+      }),
+    ).resolves.toMatchObject({ http: { tipo: 'gravado' } });
+  });
+
   it('rede caída e corpo que não é json viram falha da fase', async () => {
     const rede = new OrdemAnteriorLoteNovoCoordenador(async () => {
       throw new Error('offline');

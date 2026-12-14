@@ -101,7 +101,7 @@ export class OrdemAnteriorLoteNovoCoordenador {
 
   async postar(input: EntradaPost): Promise<LeituraOrdemAnterior> {
     try {
-      const resposta = await this.buscarRede(urlDoLote(input), opcoesPost(input));
+      const resposta = await this.buscarRede.call(globalThis, urlDoLote(input), opcoesPost(input));
       return await lerRespostaHttp(this.fluxo, input.pedido.fase, resposta);
     } catch {
       return leituraRede(this.fluxo, input.pedido.fase);
