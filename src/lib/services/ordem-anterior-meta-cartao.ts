@@ -1,4 +1,3 @@
-import { deriveQuantidadesFromAssadeiras } from '@/domain/producao/ordem-derivados';
 import {
   resolveMetaEfetiva,
   type AssadeiraMetaContext,
@@ -17,32 +16,8 @@ export function metaEmbalagemDoCartao(
   unidade: UnidadeCartaoEmbalagem,
   metaDaExibicao: number,
 ): number {
-  if (unidade === 'cx') {
-    return resolveMetaEfetiva('embalagem', ordem, assadeiraCtx ?? undefined);
-  }
-  return metaConfirmadaNaUnidade(ordem, assadeiraCtx, unidade) ?? metaDaExibicao;
-}
-
-function metaConfirmadaNaUnidade(
-  ordem: OrdemProducaoRecord,
-  assadeiraCtx: AssadeiraMetaContext | null,
-  unidade: UnidadeCartaoEmbalagem,
-): number | null {
-  const latas = ordem.fornoMetaConfirmada ?? ordem.fermentacaoMetaConfirmada;
-  if (latas == null) return null;
-  if (!assadeiraCtx) return unidade === 'un' ? latas : null;
-  return escalarDerivado(latas, assadeiraCtx, unidade);
-}
-
-function escalarDerivado(
-  latas: number,
-  assadeiraCtx: AssadeiraMetaContext,
-  unidade: UnidadeCartaoEmbalagem,
-): number | null {
-  if (unidade !== 'un') return null;
-  return deriveQuantidadesFromAssadeiras({
-    assadeiras: latas,
-    unidadesPorAssadeira: assadeiraCtx.unidadesPorAssadeira,
-    boxUnits: assadeiraCtx.boxUnits,
-  }).unidades;
+  const confirmada = ordem.fornoMetaConfirmada ?? ordem.fermentacaoMetaConfirmada;
+  if (confirmada == null) return metaDaExibicao;
+  if (!assadeiraCtx) return unidade === 'un' ? confirmada : metaDaExibicao;
+  return resolveMetaEfetiva('embalagem', ordem, assadeiraCtx);
 }

@@ -25,12 +25,37 @@ describe('metaEmbalagemDoCartao', () => {
     expect(metaEmbalagemDoCartao(atual, ctx, 'cx', 350)).toBe(325);
   });
 
-  it('pedido em unidades converte as latas confirmadas com o mesmo derivado da tela', () => {
+  it('pedido em unidades com forno confirmado usa o aProduzir da tela', () => {
     const atual = ordem({
       quantidade: { caixas: 0, pacotes: 0, unidades: 700, kg: 0 },
       fornoMetaConfirmada: 650,
     });
-    expect(metaEmbalagemDoCartao(atual, ctx, 'un', 700)).toBe(650);
+    expect(metaEmbalagemDoCartao(atual, ctx, 'un', 700)).toBe(
+      resolveMetaEfetiva('embalagem', atual, ctx),
+    );
+    expect(metaEmbalagemDoCartao(atual, ctx, 'un', 700)).toBe(325);
+  });
+
+  it('pedido em pacotes com forno confirmado usa o aProduzir da tela', () => {
+    const atual = ordem({
+      quantidade: { caixas: 0, pacotes: 40, unidades: 0, kg: 0 },
+      fornoMetaConfirmada: 650,
+    });
+    expect(metaEmbalagemDoCartao(atual, ctx, 'pct', 40)).toBe(
+      resolveMetaEfetiva('embalagem', atual, ctx),
+    );
+    expect(metaEmbalagemDoCartao(atual, ctx, 'pct', 40)).toBe(325);
+  });
+
+  it('pedido em kg com forno confirmado usa o aProduzir da tela', () => {
+    const atual = ordem({
+      quantidade: { caixas: 0, pacotes: 0, unidades: 0, kg: 12 },
+      fornoMetaConfirmada: 650,
+    });
+    expect(metaEmbalagemDoCartao(atual, ctx, 'kg', 12)).toBe(
+      resolveMetaEfetiva('embalagem', atual, ctx),
+    );
+    expect(metaEmbalagemDoCartao(atual, ctx, 'kg', 12)).toBe(325);
   });
 
   it('ordem sem assadeira mantém a meta confirmada já em unidades', () => {
