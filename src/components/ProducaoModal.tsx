@@ -29,7 +29,10 @@ import ProducaoLoteAtalhosButtons from './FormControls/ProducaoLoteAtalhosButton
 import EtapaLoteQuantidadePreview from './Realizado/etapa/EtapaLoteQuantidadePreview';
 import EtapaLoteModalFooter from './Realizado/etapa/EtapaLoteModalFooter';
 import EtapaContinuidadeConfirmDialog from './Realizado/etapa/EtapaContinuidadeConfirmDialog';
+import OrdemAnteriorEscolhaDialog from './Realizado/etapa/OrdemAnteriorEscolhaDialog';
+import type { IntentSalvarLote } from './Realizado/etapa/ordem-anterior-lote-novo-coordenador';
 import { useEtapaLoteSubmit } from './Realizado/etapa/useEtapaLoteSubmit';
+import { useOrdemAnteriorLoteNovo } from './Realizado/etapa/useOrdemAnteriorLoteNovo';
 
 
 interface ProducaoModalProps {
@@ -76,6 +79,80 @@ interface ProducaoModalProps {
   metaPlanejada?: number;
   produzidoAtual?: number;
   etapaUnidade?: string;
+}
+
+type MensagemLote = { type: 'success' | 'error'; text: string } | null;
+
+type FermentacaoLoteInput = {
+  ordemProducaoId?: string;
+  formData: ProducaoData;
+  loteTurno: ProducaoTurnoNumero | null | undefined;
+  continuaProduzindo: boolean;
+  totalQtyVisivel: (data: ProducaoData) => number;
+  sanitizeQuantidades: (data: ProducaoData) => ProducaoData;
+  setMessage: (message: MensagemLote) => void;
+  setIsSubmitting: (value: boolean) => void;
+  setPhotoLoading: (value: boolean) => void;
+  concluir: (data: { loteId?: string; insumoConsumo?: { avisos?: string[] } }) => Promise<void>;
+};
+
+const TEXTO_QUANTIDADE_LOTE =
+  'Informe ao menos uma quantidade maior que zero (cx, pct, un ou kg).';
+
+function bloqueioFermentacao(input: FermentacaoLoteInput): string | null | 'silencio' {
+  if (!input.ordemProducaoId) return 'silencio';
+  if (input.totalQtyVisivel(input.formData) <= 0) return TEXTO_QUANTIDADE_LOTE;
+  if (input.loteTurno == null) return TURNO_INFORME_MESSAGE;
+  return null;
+}
+
+async function salvarLoteFermentacao(input: FermentacaoLoteInput): Promise<void> {
+  const bloqueio = bloqueioFermentacao(input);
+  if (bloqueio === 'silencio') return;
+  if (bloqueio) {
+    input.setMessage({ type: 'error', text: bloqueio });
+    return;
+  }
+  await postarLoteFermentacao(input);
+}
+
+async function postarLoteFermentacao(input: FermentacaoLoteInput): Promise<void> {
+  input.setIsSubmitting(true);
+  input.setMessage(null);
+  try {
+    await input.concluir(await criarLoteFermentacao(input));
+  } catch (error) {
+    input.setPhotoLoading(false);
+    input.setMessage({
+      type: 'error',
+      text: error instanceof Error ? error.message : 'Erro ao salvar novo lote',
+    });
+  } finally {
+    input.setIsSubmitting(false);
+  }
+}
+
+async function criarLoteFermentacao(input: FermentacaoLoteInput) {
+  const ordemProducaoId = input.ordemProducaoId;
+  if (!ordemProducaoId) throw new Error('Erro ao criar lote');
+  const payload = input.sanitizeQuantidades(input.formData);
+  const res = await fetch(`/api/producao/fermentacao/ordem/${ordemProducaoId}/lote`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      assadeiras: payload.caixas,
+      unidades: payload.unidades,
+      continuaProduzindo: input.continuaProduzindo,
+      turno: input.loteTurno,
+    }),
+  });
+  const data = (await res.json()) as {
+    error?: string;
+    loteId?: string;
+    insumoConsumo?: { avisos?: string[] };
+  };
+  if (!res.ok) throw new Error(data.error || 'Erro ao criar lote');
+  return data;
 }
 
 export default function ProducaoModal({
@@ -135,6 +212,9 @@ export default function ProducaoModal({
   >(null);
   const [pendingContinuaProduzindo, setPendingContinuaProduzindo] = useState<boolean | null>(null);
   const baselineRef = useRef<ProducaoData | null>(null);
+  const enviarComEscolhaRef = useRef<(continuaProduzindo: boolean) => Promise<unknown>>(async () => {});
+  const dispararSalvarRef = useRef<(intent: IntentSalvarLote) => Promise<void>>(async () => {});
+  const cancelarPedidoOrdemRef = useRef<() => void>(() => {});
 
   const isEtapaMode = mode === 'forno' || mode === 'fermentacao';
   const isSalvarFinalizarMode = isEtapaMode || mode === 'embalagem';
@@ -331,99 +411,61 @@ export default function ProducaoModal({
     [photoFiles, mode],
   );
 
-  const executeSaveNovoLote = useCallback(async (continuaProduzindo = true) => {
-    const podeCriarLote =
-      mode === 'embalagem' ? Boolean(pedidoEmbalagemId) : Boolean(ordemProducaoId);
-    if (!podeCriarLote) return;
-
-    if (totalQtyVisivel(formData) <= 0) {
-      setMessage({
-        type: 'error',
-        text: 'Informe ao menos uma quantidade maior que zero (cx, pct, un ou kg).',
-      });
-      return;
-    }
-
-    if (loteTurno == null) {
-      setMessage({ type: 'error', text: TURNO_INFORME_MESSAGE });
-      return;
-    }
-
-    const payload = sanitizeQuantidades(formData);
-
-    try {
-      setIsSubmitting(true);
-      setMessage(null);
-
-      const endpoint =
-        mode === 'embalagem'
-          ? `/api/producao/embalagem/pedido/${pedidoEmbalagemId}/lote`
-          : `/api/producao/${mode}/ordem/${ordemProducaoId}/lote`;
-      const body =
-        mode === 'embalagem'
-          ? {
-              ...buildLotePayload(payload),
-              continuaProduzindo,
-              turno: loteTurno,
-            }
-          : {
-              assadeiras: payload.caixas,
-              unidades: payload.unidades,
-              continuaProduzindo,
-              turno: loteTurno,
-            };
-
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erro ao criar lote');
-
-      const createdLoteId = data.loteId as string | undefined;
+  const concluirNovoLoteCriado = useCallback(
+    async (data: { loteId?: string; insumoConsumo?: { avisos?: string[] } }) => {
       if (data.insumoConsumo?.avisos?.length) {
-        onInsumoConsumoAviso?.(data.insumoConsumo.avisos as string[]);
+        onInsumoConsumoAviso?.(data.insumoConsumo.avisos);
       }
-      if (createdLoteId) {
-        await uploadPendingPhotos({ loteId: createdLoteId });
-      }
-
+      if (data.loteId) await uploadPendingPhotos({ loteId: data.loteId });
       onLoteTurnoPersist?.();
       if (onSaveSuccess) await onSaveSuccess();
       setFormData({ caixas: 0, pacotes: 0, unidades: 0, kg: 0, obsEmbalagem: '' });
       setPhotoFiles({ pacote: null, etiqueta: null, pallet: null });
       setMessage(null);
       onClose();
-    } catch (error) {
-      setPhotoLoading(false);
-      setMessage({
-        type: 'error',
-        text: error instanceof Error ? error.message : 'Erro ao salvar novo lote',
-      });
-    } finally {
-      setIsSubmitting(false);
+    },
+    [onInsumoConsumoAviso, uploadPendingPhotos, onLoteTurnoPersist, onSaveSuccess, onClose],
+  );
+
+  const falhaGravacaoNovoLote = useCallback((error: unknown) => {
+    setPhotoLoading(false);
+    setMessage({
+      type: 'error',
+      text: error instanceof Error ? error.message : 'Erro ao salvar novo lote',
+    });
+  }, []);
+
+  const executeSaveNovoLote = useCallback(async (continuaProduzindo = true) => {
+    if (mode === 'forno' || mode === 'embalagem') {
+      await enviarComEscolhaRef.current(continuaProduzindo);
+      return;
     }
+    await salvarLoteFermentacao({
+      ordemProducaoId,
+      formData,
+      loteTurno,
+      continuaProduzindo,
+      totalQtyVisivel,
+      sanitizeQuantidades,
+      setMessage,
+      setIsSubmitting,
+      setPhotoLoading,
+      concluir: concluirNovoLoteCriado,
+    });
   }, [
-    pedidoEmbalagemId,
-    ordemProducaoId,
     mode,
+    ordemProducaoId,
     formData,
     loteTurno,
-    buildLotePayload,
-    uploadPendingPhotos,
-    onLoteTurnoPersist,
-    onSaveSuccess,
-    onInsumoConsumoAviso,
-    onClose,
     totalQtyVisivel,
     sanitizeQuantidades,
+    concluirNovoLoteCriado,
   ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-    await handleEtapaSalvar();
+    await dispararSalvarRef.current('salvar');
   };
 
   const executeSubmit = async (continuaProduzindo = true) => {
@@ -540,21 +582,24 @@ export default function ProducaoModal({
     }
   };
 
-  const handleEtapaSubmitAction = async (continuaProduzindo: boolean) => {
-    if (isSubmitting) return;
+  const fotosEmbalagemPendentes = (continuaProduzindo: boolean): boolean => {
+    const validationResult = new PhotoValidator(formData, photoFiles, cliente).validate();
+    if (validationResult.isValid || !validationResult.errorMessage) return false;
+    setPhotoWarningMessage(validationResult.errorMessage);
+    setShowPhotoWarning(true);
+    setPendingContinuaProduzindo(continuaProduzindo);
+    return true;
+  };
 
-    if (mode === 'embalagem') {
-      const validator = new PhotoValidator(formData, photoFiles, cliente);
-      const validationResult = validator.validate();
-      if (!validationResult.isValid && validationResult.errorMessage) {
-        setPhotoWarningMessage(validationResult.errorMessage);
-        setShowPhotoWarning(true);
-        setPendingContinuaProduzindo(continuaProduzindo);
-        return;
-      }
-    }
-
+  const solicitarGravacao = async (continuaProduzindo: boolean): Promise<'aviso' | 'seguiu'> => {
+    if (isSubmitting) return 'seguiu';
+    if (mode === 'embalagem' && fotosEmbalagemPendentes(continuaProduzindo)) return 'aviso';
     await executeSubmit(continuaProduzindo);
+    return 'seguiu';
+  };
+
+  const handleEtapaSubmitAction = async (continuaProduzindo: boolean) => {
+    await solicitarGravacao(continuaProduzindo);
   };
 
   const {
@@ -571,6 +616,47 @@ export default function ProducaoModal({
     unidade: etapaUnidadeNorm,
     onSubmit: handleEtapaSubmitAction,
   });
+
+  const quantidadesLote = sanitizeQuantidades(formData);
+  const montarCorpoNovoLote = (continuaProduzindo: boolean): Record<string, unknown> => {
+    const payload = sanitizeQuantidades(formData);
+    if (mode === 'embalagem') {
+      return { ...buildLotePayload(payload), continuaProduzindo, turno: loteTurno };
+    }
+    return {
+      assadeiras: payload.caixas,
+      unidades: payload.unidades,
+      continuaProduzindo,
+      turno: loteTurno,
+    };
+  };
+  const ordemAnterior = useOrdemAnteriorLoteNovo({
+    ativo: isNewLote && (mode === 'forno' || mode === 'embalagem'),
+    isOpen,
+    isSubmitting,
+    mode,
+    modoQuantidade,
+    continuidade,
+    ordemAbertaId: mode === 'embalagem' ? (pedidoEmbalagemId ?? null) : (ordemProducaoId ?? null),
+    quantidades: {
+      caixas: quantidadesLote.caixas || 0,
+      pacotes: quantidadesLote.pacotes || 0,
+      unidades: quantidadesLote.unidades || 0,
+      kg: quantidadesLote.kg || 0,
+    },
+    loteTurno: loteTurno ?? null,
+    totalQtyVisivel: () => totalQtyVisivel(formData),
+    montarCorpo: montarCorpoNovoLote,
+    setIsSubmitting,
+    setMessage,
+    onGravado: concluirNovoLoteCriado,
+    onFalhaGravacao: falhaGravacaoNovoLote,
+    onSolicitarGravacao: solicitarGravacao,
+  });
+  enviarComEscolhaRef.current = (continuaProduzindo) => ordemAnterior.enviar(continuaProduzindo);
+  dispararSalvarRef.current = (intent) =>
+    ordemAnterior.aoClicar(intent, intent === 'salvar' ? handleEtapaSalvar : handleEtapaSalvarEFinalizar);
+  cancelarPedidoOrdemRef.current = ordemAnterior.cancelarPedido;
 
   const handlePhotoSelect = (file: File, photoType: 'pacote' | 'etiqueta' | 'pallet') => {
     setPhotoFiles(prev => ({
@@ -667,6 +753,7 @@ export default function ProducaoModal({
   };
 
   const handlePhotoWarningBack = () => {
+    cancelarPedidoOrdemRef.current();
     setShowPhotoWarning(false);
     setPendingContinuaProduzindo(null);
     setPhotoWarningMessage('');
@@ -834,8 +921,8 @@ export default function ProducaoModal({
           onRemovePhotoConfirm={() => void handleRemovePhotoConfirm()}
           onRemovePhotoCancel={handleRemovePhotoCancel}
           onSubmit={handleSubmit}
-          onSalvar={() => void handleEtapaSalvar()}
-          onSalvarEFinalizar={() => void handleEtapaSalvarEFinalizar()}
+          onSalvar={() => void dispararSalvarRef.current('salvar')}
+          onSalvarEFinalizar={() => void dispararSalvarRef.current('salvar-finalizar')}
           turnoField={turnoField}
         />
       ) : (
@@ -1007,8 +1094,8 @@ export default function ProducaoModal({
                 usualContinuaProduzindo={continuidade.usualContinuaProduzindo}
                 busy={loading || isSubmitting || photoLoading}
                 onCancel={requestClose}
-                onSalvar={() => void handleEtapaSalvar()}
-                onSalvarEFinalizar={() => void handleEtapaSalvarEFinalizar()}
+                onSalvar={() => void dispararSalvarRef.current('salvar')}
+                onSalvarEFinalizar={() => void dispararSalvarRef.current('salvar-finalizar')}
               />
             ) : (
               <div className="flex justify-end space-x-4 pt-6">
@@ -1075,6 +1162,34 @@ export default function ProducaoModal({
           onConfirmar={() => void handleEtapaConfirmContinue()}
         />
       )}
+      {ordemAnterior.cartoes ? (
+        <OrdemAnteriorEscolhaDialog
+          cartoes={ordemAnterior.cartoes}
+          rotuloLote={ordemAnterior.rotuloLote}
+          marcadoId={ordemAnterior.marcadoId}
+          onMarcar={ordemAnterior.onMarcar}
+          onLancar={() => void ordemAnterior.onLancar()}
+          onVoltar={ordemAnterior.onVoltar}
+          lancando={isSubmitting}
+        />
+      ) : null}
+      {ordemAnterior.cartoes && message?.type === 'error' ? (
+        <div
+          className="fixed inset-x-4 top-4 z-[70] rounded-md border border-red-200 bg-red-100 p-4 text-red-800"
+          role="alert"
+        >
+          <div className="whitespace-pre-line">{message.text}</div>
+        </div>
+      ) : null}
+      <EtapaContinuidadeConfirmDialog
+        open={ordemAnterior.dialogo.open}
+        titulo={ordemAnterior.dialogo.titulo}
+        mensagem={ordemAnterior.dialogo.mensagem}
+        textoConfirmar={ordemAnterior.dialogo.textoConfirmar}
+        resumo={ordemAnterior.dialogo.resumo}
+        onVoltar={ordemAnterior.onVoltarDialogo}
+        onConfirmar={() => void ordemAnterior.onConfirmarDialogo()}
+      />
     </div>
   );
 }
