@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveMetaEfetiva } from '@/domain/producao-etapa/etapa-meta-referencia-resolver';
 import type { OrdemProducaoRecord } from '@/domain/types/ordem-producao';
 import {
   OrdemAnteriorLancamentoConsulta,
@@ -166,4 +167,82 @@ describe('OrdemAnteriorLancamentoConsulta', () => {
     });
     expect(resultado.tipo).toBe('perguntar');
   });
+
+  it('forno mostra 680 LT quando a fermentação confirmou, e não os 700 do plano', async () => {
+    const aberta = ordem({ id: 'hoje', assadeiras: 700 });
+    const antiga = ordem({
+      id: 'ontem',
+      dataProducao: '2026-12-10',
+      assadeiras: 700,
+      fermentacaoMetaConfirmada: 680,
+    });
+    const cartao = await cartaoAntigo('forno', aberta, antiga, {
+      anterior: { assadeiras: 700, unidades: 0 },
+      atualForno: { assadeiras: 20, unidades: 0 },
+      embalagem: { caixas: 0, pacotes: 0, unidades: 0, kg: 0 },
+    });
+    expect(cartao.produzido).toBe(20);
+    expect(cartao.unidade).toBe('lt');
+    expect(cartao.meta).toBe(resolveMetaEfetiva('forno', antiga));
+    expect(cartao.meta).toBe(680);
+  });
+
+  it('embalagem mostra as caixas da meta efetiva do forno, na unidade do card', async () => {
+    const plano = { caixas: 350, pacotes: 0, unidades: 700, kg: 0 };
+    const ctx = { unidadesPorAssadeira: 1, boxUnits: 2 };
+    const aberta = ordem({ id: 'hoje', assadeiras: 700, quantidade: plano });
+    const antiga = ordem({
+      id: 'ontem',
+      dataProducao: '2026-12-10',
+      assadeiras: 700,
+      quantidade: plano,
+      fornoMetaConfirmada: 650,
+    });
+    const cartao = await cartaoAntigo('embalagem', aberta, antiga, {
+      anterior: { assadeiras: 260, unidades: 0 },
+      atualForno: { assadeiras: 260, unidades: 0 },
+      embalagem: { caixas: 100, pacotes: 0, unidades: 0, kg: 0 },
+    }, ctx);
+    expect(cartao.produzido).toBe(100);
+    expect(cartao.unidade).toBe('cx');
+    expect(cartao.meta).toBe(resolveMetaEfetiva('embalagem', antiga, ctx));
+    expect(cartao.meta).toBe(325);
+  });
 });
+
+async function cartaoAntigo(
+  etapa: 'forno' | 'embalagem',
+  aberta: OrdemProducaoRecord,
+  antiga: OrdemProducaoRecord,
+  quantidades: {
+    anterior: { assadeiras: number; unidades: number };
+    atualForno: { assadeiras: number; unidades: number };
+    embalagem: { caixas: number; pacotes: number; unidades: number; kg: number };
+  },
+  assadeiraCtx: { unidadesPorAssadeira: number; boxUnits: number } | null = null,
+) {
+  const resultado = await new OrdemAnteriorLancamentoConsulta(fonte({
+    async lotesAnteriores() {
+      return [{ ordemProducaoId: 'ontem', produzidoEm: new Date(agora.getTime() - 60_000).toISOString() }];
+    },
+    async ordens() {
+      return [aberta, antiga];
+    },
+    async quantidades() {
+      return new Map([['ontem', quantidades]]);
+    },
+    async apresentacao() {
+      return { produto: 'HB Brioche 60g', temMultiplasAssadeirasCadastradas: false, assadeiraCtx };
+    },
+  })).avaliar({
+    etapa,
+    ordem: aberta,
+    agora,
+    destinoConfirmado: false,
+    somenteVerificar: false,
+  });
+  if (resultado.tipo !== 'perguntar') throw new Error('esperava perguntar');
+  const cartao = resultado.cartoes.find((item) => item.ordemProducaoId === 'ontem');
+  if (!cartao) throw new Error('cartão antigo ausente');
+  return cartao;
+}

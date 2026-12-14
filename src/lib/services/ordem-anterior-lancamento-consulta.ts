@@ -27,6 +27,7 @@ import type { Quantidade } from '@/domain/types/inventario';
 import type { OrdemProducaoRecord } from '@/domain/types/ordem-producao';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import { SupabaseProductService } from '@/lib/services/products/supabase-product-service';
+import { metaEmbalagemDoCartao, metaFornoDoCartao } from './ordem-anterior-meta-cartao';
 
 const JANELA_MS = 6 * 60 * 60 * 1000;
 
@@ -139,7 +140,7 @@ function medidasForno(ordem: OrdemProducaoRecord, qtd: QuantidadesOrdemAnterior)
   const realizado = new OrdemAnteriorRealizado().forno(modo, qtd.anterior, qtd.atualForno);
   return {
     produzido: escalar.produzido,
-    meta: escalar.aProduzir,
+    meta: metaFornoDoCartao(ordem),
     unidade: escalar.unidade,
     realizadoAnterior: realizado.anterior,
     realizadoAtual: realizado.atual,
@@ -171,7 +172,7 @@ function medidasEmbalagem(
   });
   return {
     produzido: exibicao.produzido,
-    meta: exibicao.meta,
+    meta: metaEmbalagemDoCartao(ordem, assadeiraCtx, exibicao.unidade, exibicao.meta),
     unidade: exibicao.unidade,
     realizadoAnterior: realizado.anterior,
     realizadoAtual: realizado.atual,

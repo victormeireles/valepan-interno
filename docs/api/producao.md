@@ -62,7 +62,7 @@ Lança um lote embalado no pedido, movimenta estoque e pode avisar no WhatsApp.
 
 **Resposta.** JSON com message, loteId e insumoConsumo, ou { seguir: true } quando somenteVerificar não acha ordem antiga.
 
-**Erros.** 400 turno ausente, quantidade negativa, cliente ou produto inexistente, ou erro de estoque. 404 pedido inexistente. 409 code ordem-anterior com cartoes. 400 Não deu para reabrir. 500 A etapa reabriu, mas o lote não entrou. 500.
+**Erros.** 400 turno ausente, quantidade negativa, cliente ou produto inexistente, ou erro de estoque com a etapa já aberta. 404 pedido inexistente. 409 code ordem-anterior com cartoes. 400 Não deu para reabrir. 500 A etapa reabriu, mas o lote não entrou, também se o estoque falhar depois e o lote for compensado. 500.
 
 ## POST `/api/producao/embalagem/pedido/[pedidoEmbalagemId]/reabrir`
 

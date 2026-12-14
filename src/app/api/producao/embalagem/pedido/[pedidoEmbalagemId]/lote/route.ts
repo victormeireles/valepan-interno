@@ -20,6 +20,7 @@ import {
 import { estoqueLoteService } from '@/lib/services/estoque-lote-service';
 import { estoqueService } from '@/lib/services/estoque-service';
 import { etapaReabrirService } from '@/lib/services/etapa-reabrir-service';
+import { escolherFalhaEstoqueEmbalagem } from '@/lib/services/ordem-anterior-falha-estoque-embalagem';
 import {
   decidirGravacaoEmbalagem,
   type RespostaGravacaoEmbalagem,
@@ -196,12 +197,36 @@ async function gravarLoteEmbalagem(pedido: PedidoLoteEmbalagem): Promise<NextRes
     loteId = criado.id;
     return await responderLoteEmbalagemCriado(pedido, criado);
   } catch (error) {
-    await compensarLoteSeCriado(loteId);
-    if (error instanceof EstoqueResolverError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-    throw error;
+    return responderFalhaDoLote(pedido, loteId, error);
   }
+}
+
+async function responderFalhaDoLote(
+  pedido: PedidoLoteEmbalagem,
+  loteId: string | undefined,
+  error: unknown,
+): Promise<NextResponse> {
+  const loteCompensado = await compensarLoteSeCriado(loteId);
+  const escolha = escolherFalhaEstoqueEmbalagem({
+    etapaReaberta: pedido.ordem.embalagemFinalizada,
+    loteCompensado,
+    erroEstoque: descreverErroEstoque(error),
+  });
+  if (escolha.origem === 'reabertura') {
+    return NextResponse.json({ error: escolha.error }, { status: escolha.status });
+  }
+  if (error instanceof EstoqueResolverError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  throw error;
+}
+
+function descreverErroEstoque(error: unknown): { status: number; error: string } {
+  if (error instanceof EstoqueResolverError) {
+    return { status: 400, error: error.message };
+  }
+  const mensagem = error instanceof Error ? error.message : 'Erro desconhecido';
+  return { status: 500, error: mensagem };
 }
 
 async function decidirECriarLoteEmbalagem(
@@ -299,9 +324,14 @@ function embalagemParcial(pedido: PedidoLoteEmbalagem): boolean {
   );
 }
 
-async function compensarLoteSeCriado(loteId: string | undefined): Promise<void> {
-  if (!loteId) return;
-  await embalagemLoteService.compensarLote(loteId).catch(() => undefined);
+async function compensarLoteSeCriado(loteId: string | undefined): Promise<boolean> {
+  if (!loteId) return false;
+  try {
+    await embalagemLoteService.compensarLote(loteId);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function responderErroLoteEmbalagem(error: unknown) {

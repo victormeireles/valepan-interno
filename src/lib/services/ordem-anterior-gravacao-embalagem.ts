@@ -2,7 +2,7 @@ import type { OrdemProducaoRecord } from '@/domain/types/ordem-producao';
 import type { AvaliarOrdemAnteriorConsulta } from './ordem-anterior-lancamento-consulta';
 
 const ERRO_REABRIR = 'Não deu para reabrir.' as const;
-const ERRO_LOTE_APOS_REABRIR =
+export const ERRO_LOTE_APOS_REABRIR =
   'A etapa reabriu, mas o lote não entrou. Finalize de novo ao concluir.' as const;
 
 type CartaoPerguntaEmbalagem = {
