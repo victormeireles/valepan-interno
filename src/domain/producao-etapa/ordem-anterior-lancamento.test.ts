@@ -200,6 +200,8 @@ describe('OrdemAnteriorAcao', () => {
     expect(acao.decidir({ cartoes: cartao, destinoConfirmado: false, somenteVerificar: false })).toBe('perguntar');
     expect(acao.decidir({ cartoes: [], destinoConfirmado: false, somenteVerificar: true })).toBe('seguir');
     expect(acao.decidir({ cartoes: [], destinoConfirmado: false, somenteVerificar: false })).toBe('gravar');
+    expect(acao.seConsultaFalhar(true)).toBe('seguir');
+    expect(acao.seConsultaFalhar(false)).toBe('gravar');
   });
 });
 

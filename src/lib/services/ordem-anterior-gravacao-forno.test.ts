@@ -87,6 +87,44 @@ describe('decidirGravacaoForno', () => {
     expect(criar).not.toHaveBeenCalled();
   });
 
+  it('consulta que falha grava na ordem aberta', async () => {
+    const criar = vi.fn(async () => ({ loteId: 'l1' }));
+    const resultado = await decidirGravacaoForno({
+      ordem: ordem(false),
+      agora,
+      destinoConfirmado: false,
+      somenteVerificar: false,
+      consulta: {
+        avaliar: async () => {
+          throw new Error('timeout');
+        },
+      },
+      reabrir: vi.fn(),
+      criar,
+    });
+    expect(resultado).toEqual({ status: 200, body: { loteId: 'l1' } });
+    expect(criar).toHaveBeenCalled();
+  });
+
+  it('consulta que falha na verificação só segue', async () => {
+    const criar = vi.fn();
+    const resultado = await decidirGravacaoForno({
+      ordem: ordem(false),
+      agora,
+      destinoConfirmado: false,
+      somenteVerificar: true,
+      consulta: {
+        avaliar: async () => {
+          throw new Error('timeout');
+        },
+      },
+      reabrir: vi.fn(),
+      criar,
+    });
+    expect(resultado).toEqual({ status: 200, body: { seguir: true } });
+    expect(criar).not.toHaveBeenCalled();
+  });
+
   it('reabriu e o lote falhou', async () => {
     const resultado = await decidirGravacaoForno({
       ordem: ordem(true),

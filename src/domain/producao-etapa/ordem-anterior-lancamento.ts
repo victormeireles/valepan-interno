@@ -67,8 +67,12 @@ type RotuloQuantidadeLote = {
 };
 
 export class OrdemAnteriorLancamento {
+  candidatas(input: AvaliarOrdemAnterior): OrdemAnteriorEntrada[] {
+    return filtrarAntigas(input);
+  }
+
   avaliar(input: AvaliarOrdemAnterior): OrdemAnteriorCartao[] {
-    const antigas = filtrarAntigas(input);
+    const antigas = this.candidatas(input);
     if (antigas.length === 0) return [];
     return montarCartoes(input.etapa, antigas, input.aberta);
   }
@@ -84,6 +88,10 @@ export class OrdemAnteriorAcao {
     if (input.cartoes.length > 0) return 'perguntar';
     if (input.somenteVerificar) return 'seguir';
     return 'gravar';
+  }
+
+  seConsultaFalhar(somenteVerificar: boolean): 'seguir' | 'gravar' {
+    return somenteVerificar ? 'seguir' : 'gravar';
   }
 }
 

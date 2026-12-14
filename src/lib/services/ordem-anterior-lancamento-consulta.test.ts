@@ -168,6 +168,38 @@ describe('OrdemAnteriorLancamentoConsulta', () => {
     expect(resultado.tipo).toBe('perguntar');
   });
 
+  it('sem ordem antiga do mesmo pão não lê apresentação no forno', async () => {
+    const aberta = ordem({ id: 'hoje' });
+    let apresentacoes = 0;
+    const f = fonte({
+      async lotesAnteriores() {
+        return [{ ordemProducaoId: 'outro', produzidoEm: new Date(agora.getTime() - 60_000).toISOString() }];
+      },
+      async ordens() {
+        return [aberta, ordem({ id: 'outro', produtoId: 'outro-pao' })];
+      },
+      async quantidades() {
+        return new Map([
+          ['hoje', { anterior: { assadeiras: 10, unidades: 0 }, atualForno: { assadeiras: 0, unidades: 0 }, embalagem: { caixas: 0, pacotes: 0, unidades: 0, kg: 0 } }],
+          ['outro', { anterior: { assadeiras: 10, unidades: 0 }, atualForno: { assadeiras: 0, unidades: 0 }, embalagem: { caixas: 0, pacotes: 0, unidades: 0, kg: 0 } }],
+        ]);
+      },
+      async apresentacao() {
+        apresentacoes += 1;
+        return { produto: 'x', temMultiplasAssadeirasCadastradas: false, assadeiraCtx: null };
+      },
+    });
+    const resultado = await new OrdemAnteriorLancamentoConsulta(f).avaliar({
+      etapa: 'forno',
+      ordem: aberta,
+      agora,
+      destinoConfirmado: false,
+      somenteVerificar: false,
+    });
+    expect(resultado).toEqual({ tipo: 'gravar' });
+    expect(apresentacoes).toBe(0);
+  });
+
   it('forno mostra 680 LT quando a fermentação confirmou, e não os 700 do plano', async () => {
     const aberta = ordem({ id: 'hoje', assadeiras: 700 });
     const antiga = ordem({
