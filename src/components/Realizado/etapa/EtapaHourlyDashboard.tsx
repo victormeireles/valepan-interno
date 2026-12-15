@@ -1,6 +1,10 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
+import {
+  QuantidadeHoraComProdutos,
+  RotuloHoraComProdutos,
+} from '@/components/Realizado/dashboard/QuantidadeHoraComProdutos';
 import { belowEtapaToolbarStickyTop } from '@/components/ui/page-shell';
 import EtapaRitmoMediaCard from '@/components/Realizado/etapa/EtapaRitmoMediaCard';
 import type { EtapaDashboardItem } from '@/domain/types/painel-etapa';
@@ -9,6 +13,7 @@ import {
   realizadoRitmoMediaBuilder,
   ritmoEndCapMs,
 } from '@/domain/realizado/realizado-ritmo-media';
+import { buildHourlyTrocaMap } from '@/domain/realizado/hourly-distinct-products';
 import {
   buildHourlyQuantityMap,
   countQuantityWithoutValidHour,
@@ -35,44 +40,16 @@ type EtapaHourlyDashboardProps = {
 function itemsToHourlyEntries(items: EtapaDashboardItem[]) {
   return items
     .filter((item) => item.assadeiras > 0)
-    .map((item) => ({ quantity: item.assadeiras, timestamp: item.produzidoEm }));
-}
-
-function HourAccumSplitColumns({
-  left,
-  right,
-  inline = false,
-}: {
-  left: ReactNode;
-  right: ReactNode;
-  inline?: boolean;
-}) {
-  if (inline) {
-    return (
-      <span className="whitespace-nowrap align-baseline tabular-nums">
-        <span className="border-r border-stone-200 pr-1">{left}</span>
-        <span className="pl-1">{right}</span>
-      </span>
-    );
-  }
-
-  return (
-    <div className="flex w-full min-w-0 items-baseline whitespace-nowrap tabular-nums">
-      <div className="min-w-0 flex-1 basis-0 border-r border-stone-200 pr-2 text-right">{left}</div>
-      <div className="min-w-0 flex-1 basis-0 pl-2 text-left">{right}</div>
-    </div>
-  );
+    .map((item) => ({
+      quantity: item.assadeiras,
+      timestamp: item.produzidoEm,
+      produtoId: item.produtoId,
+    }));
 }
 
 function HourAccumColumnSubheads() {
   const subCls = 'text-[11px] font-normal leading-none text-text-muted sm:text-xs';
-  return (
-    <HourAccumSplitColumns
-      inline
-      left={<span className={subCls}>hora</span>}
-      right={<span className={subCls}>acum.</span>}
-    />
-  );
+  return <RotuloHoraComProdutos className={subCls} />;
 }
 
 function HourColumnHeader({
@@ -83,7 +60,7 @@ function HourColumnHeader({
   emphasis?: 'primary' | 'secondary';
 }) {
   return (
-    <div className="flex flex-col items-end gap-0.5 leading-tight">
+    <div className="flex w-full flex-col items-end gap-0.5 leading-tight">
       <span
         className={[
           'text-[13px] leading-snug sm:text-sm',
@@ -101,28 +78,35 @@ function HourColumnHeader({
 
 function HourAccumPair({
   map,
+  productMap,
   hour,
   emphasis,
   unitLabel,
 }: {
   map: Map<number, number>;
+  productMap: Map<number, number>;
   hour: number;
   emphasis: 'primary' | 'secondary';
   unitLabel: string;
 }) {
   const qtyHour = getQuantityForHour(map, hour);
   const qtyAccum = cumulativeQuantityUntilHour(map, hour);
+  const trocas = productMap.get(hour) ?? 0;
   const hourClass =
     emphasis === 'primary' ? 'font-semibold text-amber-800' : 'font-medium text-stone-700';
   const acumClass = emphasis === 'primary' ? 'text-text-muted' : 'text-stone-400';
+  const trocasLabel = trocas > 0 ? `${trocas} ${trocas === 1 ? 'troca' : 'trocas'}, ` : '';
 
   return (
     <div
-      aria-label={`${qtyHour} ${unitLabel} nesta hora, ${qtyAccum} ${unitLabel} acumulados até este intervalo`}
+      aria-label={`${trocasLabel}${qtyHour} ${unitLabel} nesta hora, ${qtyAccum} ${unitLabel} acumulados até este intervalo`}
     >
-      <HourAccumSplitColumns
-        left={<span className={hourClass}>{formatIntPtBrOrDash(qtyHour)}</span>}
-        right={<span className={acumClass}>{formatIntPtBrOrDash(qtyAccum)}</span>}
+      <QuantidadeHoraComProdutos
+        produtos={trocas}
+        quantidade={qtyHour}
+        acumulado={qtyAccum}
+        quantidadeClassName={hourClass}
+        acumuladoClassName={acumClass}
       />
     </div>
   );
@@ -136,25 +120,28 @@ export default function EtapaHourlyDashboard({
   comparisonPrev,
   comparisonWeek,
 }: EtapaHourlyDashboardProps) {
-  const mapDay = useMemo(() => buildHourlyQuantityMap(itemsToHourlyEntries(items)), [items]);
-  const mapPrev = useMemo(
-    () => buildHourlyQuantityMap(itemsToHourlyEntries(comparisonPrev?.items ?? [])),
+  const entriesDay = useMemo(() => itemsToHourlyEntries(items), [items]);
+  const entriesPrev = useMemo(
+    () => itemsToHourlyEntries(comparisonPrev?.items ?? []),
     [comparisonPrev],
   );
-  const mapWeek = useMemo(
-    () => buildHourlyQuantityMap(itemsToHourlyEntries(comparisonWeek.items)),
+  const entriesWeek = useMemo(
+    () => itemsToHourlyEntries(comparisonWeek.items),
     [comparisonWeek],
   );
+  const mapDay = useMemo(() => buildHourlyQuantityMap(entriesDay), [entriesDay]);
+  const mapPrev = useMemo(() => buildHourlyQuantityMap(entriesPrev), [entriesPrev]);
+  const mapWeek = useMemo(() => buildHourlyQuantityMap(entriesWeek), [entriesWeek]);
+  const productsDay = useMemo(() => buildHourlyTrocaMap(entriesDay), [entriesDay]);
+  const productsPrev = useMemo(() => buildHourlyTrocaMap(entriesPrev), [entriesPrev]);
+  const productsWeek = useMemo(() => buildHourlyTrocaMap(entriesWeek), [entriesWeek]);
 
   const hoursUnion = useMemo(
     () => unionHoursWithQuantity(mapDay, mapPrev, mapWeek),
     [mapDay, mapPrev, mapWeek],
   );
 
-  const semHorario = useMemo(
-    () => countQuantityWithoutValidHour(itemsToHourlyEntries(items)),
-    [items],
-  );
+  const semHorario = useMemo(() => countQuantityWithoutValidHour(entriesDay), [entriesDay]);
 
   const tituloColFiltro = formatWeekdayDayMonthBr(selectedDate);
   const tituloColPrev = comparisonPrev
@@ -211,7 +198,7 @@ export default function EtapaHourlyDashboard({
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[28rem] table-fixed border-collapse text-[13px] leading-snug sm:min-w-[32rem] sm:text-[15px]">
+            <table className="w-full min-w-[34rem] table-fixed border-collapse text-[13px] leading-snug sm:min-w-[40rem] sm:text-[15px]">
               <colgroup>
                 <col className="w-[24%]" />
                 <col className="w-[25%]" />
@@ -259,6 +246,7 @@ export default function EtapaHourlyDashboard({
                       <td className="px-3 py-2 align-middle">
                         <HourAccumPair
                           map={mapDay}
+                          productMap={productsDay}
                           hour={hour}
                           emphasis="primary"
                           unitLabel={unitLabel}
@@ -268,6 +256,7 @@ export default function EtapaHourlyDashboard({
                         {comparisonPrev ? (
                           <HourAccumPair
                             map={mapPrev}
+                            productMap={productsPrev}
                             hour={hour}
                             emphasis="secondary"
                             unitLabel={unitLabel}
@@ -279,6 +268,7 @@ export default function EtapaHourlyDashboard({
                       <td className="px-3 py-2 align-middle">
                         <HourAccumPair
                           map={mapWeek}
+                          productMap={productsWeek}
                           hour={hour}
                           emphasis="secondary"
                           unitLabel={unitLabel}

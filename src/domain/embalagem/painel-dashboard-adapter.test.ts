@@ -78,6 +78,7 @@ describe('lotesEmbToDashboardSnapshots', () => {
         pedidoCaixas: 0,
         pedidoPacotes: 0,
         producaoUpdatedAt: '2026-08-17T13:20:00-03:00',
+        produtoId: 'p1',
       },
     ]);
   });

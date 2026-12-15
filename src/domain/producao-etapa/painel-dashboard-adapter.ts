@@ -63,6 +63,12 @@ export function mapaDataProducaoOrdens(
   return new Map(ordens.map((ordem) => [ordem.id, ordem.dataProducao]));
 }
 
+export function mapaProdutoPorOrdem(
+  ordens: Array<{ id: string; produtoId: string }>,
+): Map<string, string> {
+  return new Map(ordens.map((ordem) => [ordem.id, ordem.produtoId]));
+}
+
 export function lotesDashboardEtapaDia<T extends { ordemProducaoId: string }>(
   lotes: T[],
   visivelOrdemIds: ReadonlySet<string>,
@@ -77,15 +83,20 @@ export function lotesDashboardEtapaDia<T extends { ordemProducaoId: string }>(
 }
 
 export function lotesToDashboardSnapshots(
-  lotes: Array<{ assadeiras: number; produzidoEm: string }>,
+  lotes: Array<{ assadeiras: number; produzidoEm: string; ordemProducaoId?: string }>,
+  produtoPorOrdem: ReadonlyMap<string, string> = new Map(),
 ): EtapaDashboardSnapshot[] {
   const items: EtapaDashboardSnapshot[] = [];
   for (const lote of lotes) {
     if (lote.assadeiras <= 0) continue;
+    const produtoId = lote.ordemProducaoId
+      ? produtoPorOrdem.get(lote.ordemProducaoId)
+      : undefined;
     items.push({
       assadeiras: lote.assadeiras,
       pedidoAssadeiras: 0,
       produzidoEm: lote.produzidoEm,
+      ...(produtoId ? { produtoId } : {}),
     });
   }
   return items;

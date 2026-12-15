@@ -61,6 +61,7 @@ export type DashboardSnapshot = {
   pedidoCaixas: number;
   pedidoPacotes: number;
   producaoUpdatedAt?: string;
+  produtoId?: string;
 };
 
 export type CargaEmbalagemResponse = {

@@ -57,6 +57,7 @@ export type EtapaDashboardSnapshot = {
   assadeiras: number;
   pedidoAssadeiras: number;
   produzidoEm?: string;
+  produtoId?: string;
 };
 
 export type EtapaDashboardItem = EtapaDashboardSnapshot;

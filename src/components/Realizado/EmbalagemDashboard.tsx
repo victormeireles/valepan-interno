@@ -1,6 +1,10 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
+import {
+  QuantidadeHoraComProdutos,
+  RotuloHoraComProdutos,
+} from '@/components/Realizado/dashboard/QuantidadeHoraComProdutos';
 import RitmoCompactCard, {
   type RitmoCompactCardProps,
 } from '@/components/Realizado/embalagem/RitmoCompactCard';
@@ -16,6 +20,7 @@ import {
   hoursRemainingUntilClockTodayBr,
   getBrazilCalendarDateTimeFromInstant,
 } from '@/lib/utils/date-utils';
+import { buildHourlyTrocaMap } from '@/domain/realizado/hourly-distinct-products';
 import {
   entriesFromEmbalagemItems,
   realizadoRitmoMediaBuilder,
@@ -32,6 +37,7 @@ export type EmbalagemDashboardItem = {
   pedidoCaixas?: number;
   pedidoPacotes?: number;
   producaoUpdatedAt?: string;
+  produtoId?: string;
   pacoteFotoUrl?: string;
   etiquetaFotoUrl?: string;
   palletFotoUrl?: string;
@@ -48,6 +54,16 @@ function hourlyCaixasMap(items: EmbalagemDashboardItem[]): Map<number, number> {
     m.set(h, (m.get(h) ?? 0) + cx);
   }
   return m;
+}
+
+function itemsToProductEntries(items: EmbalagemDashboardItem[]) {
+  return items
+    .filter((item) => (item.caixas ?? 0) > 0)
+    .map((item) => ({
+      quantity: item.caixas ?? 0,
+      timestamp: item.producaoUpdatedAt,
+      produtoId: item.produtoId,
+    }));
 }
 
 function getCaixasForHour(map: Map<number, number>, hour: number): number {
@@ -69,41 +85,9 @@ function cumulativeCaixasUntilHour(map: Map<number, number>, hour: number): numb
   return sum;
 }
 
-/** Duas metades: esquerda à direita, direita à esquerda; borda no meio (substitui "|"). */
-function HourAccumSplitColumns({
-  left,
-  right,
-  inline = false,
-}: {
-  left: ReactNode;
-  right: ReactNode;
-  inline?: boolean;
-}) {
-  if (inline) {
-    return (
-      <span className="whitespace-nowrap align-baseline tabular-nums">
-        <span className="border-r border-stone-200 pr-1">{left}</span>
-        <span className="pl-1">{right}</span>
-      </span>
-    );
-  }
-  return (
-    <div className="flex w-full min-w-0 items-baseline whitespace-nowrap tabular-nums">
-      <div className="min-w-0 flex-1 basis-0 border-r border-stone-200 pr-2 text-right">{left}</div>
-      <div className="min-w-0 flex-1 basis-0 pl-2 text-left">{right}</div>
-    </div>
-  );
-}
-
 function HourAccumColumnSubheads() {
   const subCls = 'text-[11px] font-normal leading-none text-text-muted sm:text-xs';
-  return (
-    <HourAccumSplitColumns
-      inline
-      left={<span className={subCls}>hora</span>}
-      right={<span className={subCls}>acum.</span>}
-    />
-  );
+  return <RotuloHoraComProdutos className={subCls} />;
 }
 
 function HourColumnHeader({
@@ -114,7 +98,7 @@ function HourColumnHeader({
   emphasis?: 'primary' | 'secondary';
 }) {
   return (
-    <div className="flex flex-col items-end gap-0.5 leading-tight">
+    <div className="flex w-full flex-col items-end gap-0.5 leading-tight">
       <span
         className={[
           'text-[13px] leading-snug sm:text-sm',
@@ -193,27 +177,34 @@ function StatCompare({
 
 function HourAccumPair({
   map,
+  productMap,
   hour,
   emphasis,
 }: {
   map: Map<number, number>;
+  productMap: Map<number, number>;
   hour: number;
   emphasis: 'primary' | 'secondary';
 }) {
   const cxHora = getCaixasForHour(map, hour);
   const cxAcum = cumulativeCaixasUntilHour(map, hour);
+  const trocas = productMap.get(hour) ?? 0;
   const hourClass =
     emphasis === 'primary'
       ? 'font-semibold text-amber-800'
       : 'font-medium text-stone-700';
   const acumClass = emphasis === 'primary' ? 'text-text-muted' : 'text-stone-400';
+  const trocasLabel = trocas > 0 ? `${trocas} ${trocas === 1 ? 'troca' : 'trocas'}, ` : '';
   return (
     <div
-      aria-label={`${cxHora} caixas nesta hora, ${cxAcum} caixas acumuladas até este intervalo`}
+      aria-label={`${trocasLabel}${cxHora} caixas nesta hora, ${cxAcum} caixas acumuladas até este intervalo`}
     >
-      <HourAccumSplitColumns
-        left={<span className={hourClass}>{formatIntPtBrOrDash(cxHora)}</span>}
-        right={<span className={acumClass}>{formatIntPtBrOrDash(cxAcum)}</span>}
+      <QuantidadeHoraComProdutos
+        produtos={trocas}
+        quantidade={cxHora}
+        acumulado={cxAcum}
+        quantidadeClassName={hourClass}
+        acumuladoClassName={acumClass}
       />
     </div>
   );
@@ -652,6 +643,18 @@ export default function EmbalagemDashboard({
     [comparisonPrev],
   );
   const mapWeek = useMemo(() => hourlyCaixasMap(comparisonWeek.items), [comparisonWeek.items]);
+  const productsDay = useMemo(
+    () => buildHourlyTrocaMap(itemsToProductEntries(items)),
+    [items],
+  );
+  const productsPrev = useMemo(
+    () => buildHourlyTrocaMap(itemsToProductEntries(comparisonPrev?.items ?? [])),
+    [comparisonPrev],
+  );
+  const productsWeek = useMemo(
+    () => buildHourlyTrocaMap(itemsToProductEntries(comparisonWeek.items)),
+    [comparisonWeek],
+  );
 
   /** Horas em que pelo menos um dos três dias (filtro, dia anterior, D-7) teve caixas > 0. */
   const hoursUnion = useMemo(() => {
@@ -911,7 +914,7 @@ export default function EmbalagemDashboard({
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[28rem] table-fixed border-collapse text-[13px] leading-snug sm:min-w-[32rem] sm:text-[15px]">
+            <table className="w-full min-w-[34rem] table-fixed border-collapse text-[13px] leading-snug sm:min-w-[40rem] sm:text-[15px]">
               <colgroup>
                 <col className="w-[24%]" />
                 <col className="w-[25%]" />
@@ -957,17 +960,32 @@ export default function EmbalagemDashboard({
                         {formatIntervaloHoraBr(hour)}
                       </th>
                       <td className="px-3 py-2 align-middle">
-                        <HourAccumPair map={mapD} hour={hour} emphasis="primary" />
+                        <HourAccumPair
+                          map={mapD}
+                          productMap={productsDay}
+                          hour={hour}
+                          emphasis="primary"
+                        />
                       </td>
                       <td className="px-3 py-2 align-middle text-stone-600">
                         {comparisonPrev ? (
-                          <HourAccumPair map={mapPrev} hour={hour} emphasis="secondary" />
+                          <HourAccumPair
+                            map={mapPrev}
+                            productMap={productsPrev}
+                            hour={hour}
+                            emphasis="secondary"
+                          />
                         ) : (
                           <div className="text-right tabular-nums text-stone-400">—</div>
                         )}
                       </td>
                       <td className="px-3 py-2 align-middle">
-                        <HourAccumPair map={mapWeek} hour={hour} emphasis="secondary" />
+                        <HourAccumPair
+                          map={mapWeek}
+                          productMap={productsWeek}
+                          hour={hour}
+                          emphasis="secondary"
+                        />
                       </td>
                     </tr>
                   );

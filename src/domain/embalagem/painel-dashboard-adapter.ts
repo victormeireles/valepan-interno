@@ -99,6 +99,7 @@ export function snapshotsToDashboardItems(
     pedidoCaixas: s.pedidoCaixas,
     pedidoPacotes: s.pedidoPacotes,
     producaoUpdatedAt: s.producaoUpdatedAt,
+    produtoId: s.produtoId,
   }));
 }
 
@@ -115,6 +116,7 @@ export function lotesEmbToDashboardSnapshots(
       pedidoCaixas: 0,
       pedidoPacotes: 0,
       producaoUpdatedAt: lote.produzidoEm,
+      produtoId: lote.produtoId,
     });
   }
   return items;

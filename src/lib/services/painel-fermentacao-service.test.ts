@@ -242,7 +242,12 @@ describe('PainelFermentacaoService.getCargaCompleta', () => {
     expect(result.comparacaoSemana.date).toBe('2026-06-10');
     expect(result.comparacaoAnterior.date).toBe('2026-06-16');
     expect(result.dashboardDia).toEqual([
-      { assadeiras: 3, pedidoAssadeiras: 0, produzidoEm: '2026-06-17T10:00:00Z' },
+      {
+        assadeiras: 3,
+        pedidoAssadeiras: 0,
+        produzidoEm: '2026-06-17T10:00:00Z',
+        produtoId: 'prod-1',
+      },
     ]);
     expect(result.comparacaoSemana.items).toEqual([]);
     expect(result.comparacaoAnterior.items).toEqual([]);
@@ -267,7 +272,12 @@ describe('PainelFermentacaoService.getCargaCompleta', () => {
     const result = await painelFermentacaoService.getCargaCompleta('2026-06-17');
 
     expect(result.dashboardDia).toEqual([
-      { assadeiras: 1, pedidoAssadeiras: 0, produzidoEm: '2026-06-17T10:00:00Z' },
+      {
+        assadeiras: 1,
+        pedidoAssadeiras: 0,
+        produzidoEm: '2026-06-17T10:00:00Z',
+        produtoId: 'prod-1',
+      },
     ]);
   });
 });

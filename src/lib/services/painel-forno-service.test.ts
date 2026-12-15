@@ -248,7 +248,12 @@ describe('PainelFornoService.getCargaCompleta', () => {
     expect(result.comparacaoAnterior.date).toBe('2026-06-16');
     expect(result.ordens).toHaveLength(1);
     expect(result.dashboardDia).toEqual([
-      { assadeiras: 3, pedidoAssadeiras: 0, produzidoEm: '2026-06-17T10:00:00Z' },
+      {
+        assadeiras: 3,
+        pedidoAssadeiras: 0,
+        produzidoEm: '2026-06-17T10:00:00Z',
+        produtoId: 'prod-1',
+      },
     ]);
     expect(result.turnos).toEqual([{ numero: 1, inicio: '07:00', fim: '18:00' }]);
     expect(result).not.toHaveProperty('turnoAtivo');

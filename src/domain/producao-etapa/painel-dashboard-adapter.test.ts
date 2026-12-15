@@ -4,6 +4,7 @@ import {
   isOrdemContaAssadeirasDashboard,
   lotesDaDataOp,
   lotesToDashboardSnapshots,
+  mapaProdutoPorOrdem,
   ordensToDashboardItems,
   ordensToDashboardSnapshots,
 } from './painel-dashboard-adapter';
@@ -105,6 +106,28 @@ describe('lotesToDashboardSnapshots', () => {
     ]);
     expect(snaps).toEqual([
       { assadeiras: 12, pedidoAssadeiras: 0, produzidoEm: '2026-08-17T10:00:00-03:00' },
+    ]);
+  });
+
+  it('anexa o produto da ordem para contar produtos distintos por hora', () => {
+    const snaps = lotesToDashboardSnapshots(
+      [
+        {
+          assadeiras: 4,
+          produzidoEm: '2026-06-18T14:30:00Z',
+          ordemProducaoId: 'op-1',
+        },
+      ],
+      mapaProdutoPorOrdem([{ id: 'op-1', produtoId: 'prod-9' }]),
+    );
+
+    expect(snaps).toEqual([
+      {
+        assadeiras: 4,
+        pedidoAssadeiras: 0,
+        produzidoEm: '2026-06-18T14:30:00Z',
+        produtoId: 'prod-9',
+      },
     ]);
   });
 

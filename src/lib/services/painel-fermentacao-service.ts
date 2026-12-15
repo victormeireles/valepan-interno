@@ -4,6 +4,7 @@ import {
   lotesDashboardEtapaDia,
   lotesToDashboardSnapshots,
   mapaDataProducaoOrdens,
+  mapaProdutoPorOrdem,
 } from '@/domain/producao-etapa/painel-dashboard-adapter';
 import { sortOrdensPorPlanejamento } from '@/domain/realizado/etapa-painel-adapter';
 import type {
@@ -70,7 +71,9 @@ export class PainelFermentacaoService {
       ...lotesAnterior,
     ]);
     const visivelOrdemIds = recorte.visivelOrdemIds;
-    const dataPorOp = mapaDataProducaoOrdens([...ordens, ...recorte.extraOrdens]);
+    const ordensDoRecorte = [...ordens, ...recorte.extraOrdens];
+    const dataPorOp = mapaDataProducaoOrdens(ordensDoRecorte);
+    const produtoPorOrdem = mapaProdutoPorOrdem(ordensDoRecorte);
     const ordensMain = await this.buildOrdensPainel(ordens, lotesByOrdem, visivelOrdemIds);
 
     return attachTurnoCarga('fermentacao', {
@@ -79,11 +82,13 @@ export class PainelFermentacaoService {
       ordens: ordensMain,
       dashboardDia: lotesToDashboardSnapshots(
         lotesDashboardEtapaDia(lotesDia, visivelOrdemIds, dataPorOp, date),
+        produtoPorOrdem,
       ),
       comparacaoSemana: {
         date: dateSemana,
         items: lotesToDashboardSnapshots(
           lotesDashboardEtapaDia(lotesSemana, visivelOrdemIds, dataPorOp, dateSemana),
+          produtoPorOrdem,
         ),
       },
       comparacaoAnterior: {
@@ -92,6 +97,7 @@ export class PainelFermentacaoService {
           dateAnterior
             ? lotesDashboardEtapaDia(lotesAnterior, visivelOrdemIds, dataPorOp, dateAnterior)
             : [],
+          produtoPorOrdem,
         ),
       },
     });
