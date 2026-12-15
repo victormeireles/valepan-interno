@@ -19,6 +19,7 @@ import { QuadroOcupacao } from '@/domain/pessoas/quadro-ocupacao';
 import { QuadroSetoresVisiveis } from '@/domain/pessoas/quadro-setores-visiveis';
 import { QuadroTotais, type QuadroTotaisModo } from '@/domain/pessoas/quadro-totais';
 import { TurnoRemocao } from '@/domain/pessoas/turno-remocao';
+import { FaltaDatasMarca } from './FaltaDatasMarca';
 import { MenuPessoa } from './MenuPessoa';
 import { SeloFerias } from './SeloFerias';
 import { QuadroContagem } from './QuadroContagem';
@@ -187,6 +188,15 @@ function situacaoDoPapel(papel: QuadroPessoa['papel']): ColaboradorListaItem['si
   return 'ativo';
 }
 
+function LegendaPessoa({ pessoa }: { pessoa: QuadroPessoa }) {
+  return (
+    <>
+      {pessoa.codigo} · {rotuloPapel(pessoa)}
+      <FaltaDatasMarca periodos={pessoa.faltas ?? []} />
+    </>
+  );
+}
+
 function rotuloPapel(pessoa: QuadroPessoa): string {
   const saida = aviso.rotulo(pessoa);
   if (pessoa.papel === 'reserva') return saida ? `${saida} · A entrar` : 'A entrar';
@@ -250,7 +260,8 @@ function TurnoDetalhe({
               <ListRow
                 even={index % 2 === 1}
                 title={pessoa.nome}
-                subtitle={`${pessoa.codigo} · ${rotuloPapel(pessoa)}`}
+                subtitleWrap={(pessoa.faltas?.length ?? 0) > 0}
+                subtitle={<LegendaPessoa pessoa={pessoa} />}
                 columns={colunasPessoa(pessoa)}
                 menu={
                   <MenuPessoa

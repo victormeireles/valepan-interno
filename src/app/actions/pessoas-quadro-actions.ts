@@ -9,6 +9,7 @@ import { QuadroSetorCatalogo, type SetorCatalogoItem } from '@/domain/pessoas/qu
 import { QuadroVisao } from '@/domain/pessoas/quadro-visao';
 import type { Regime } from '@/domain/pessoas/regime-cadastro';
 import { mapaFeriasAbertas } from '@/app/actions/pessoas-ferias-leitura';
+import { mapaFaltasRecentes } from '@/app/actions/pessoas-quadro-faltas-leitura';
 import { requireInternoModulo } from '@/lib/auth/require-interno-modulo';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import { getTodayISOInBrazilTimezone } from '@/lib/utils/date-utils';
@@ -39,7 +40,7 @@ export async function listQuadro(): Promise<QuadroSetor[]> {
   if (catalogo.error) throw new Error(catalogo.error.message);
   if (avisos.error) throw new Error(avisos.error.message);
   const hoje = getTodayISOInBrazilTimezone();
-  const ferias = await mapaFeriasAbertas(client, hoje);
+  const [ferias, faltas] = await Promise.all([mapaFeriasAbertas(client, hoje), mapaFaltasRecentes(client, hoje)]);
   const comAviso = new Set(
     ((avisos.data ?? []) as { pessoas_colaboradores: { codigo: string } | { codigo: string }[] | null }[])
       .map((row) => codigoDe(row.pessoas_colaboradores))
@@ -47,7 +48,11 @@ export async function listQuadro(): Promise<QuadroSetor[]> {
   );
   const pessoas = ((alocacoes.data ?? []) as AlocacaoRow[]).map((row) => {
     const pessoa = paraPessoa(row, comAviso);
-    return { ...pessoa, ferias: ferias.get(pessoa.codigo) ?? null };
+    return {
+      ...pessoa,
+      ferias: ferias.get(pessoa.codigo) ?? null,
+      faltas: faltas.get(pessoa.codigo),
+    };
   });
   const linhas = new QuadroVisao().montar(
     ((posicoes.data ?? []) as PosicaoRow[]).map((row) => ({

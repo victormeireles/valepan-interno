@@ -1,4 +1,5 @@
 import type { MotivoAfastamento } from './afastamento';
+import type { PeriodoMarcado } from './falta-periodo-marca';
 import type { Regime } from './regime-cadastro';
 import type { QuadroLinha } from './quadro-visao';
 
@@ -14,6 +15,7 @@ export type QuadroPessoa = {
   setorNome: string;
   turnoCodigo: string;
   ferias?: { inicio: string; volta: string } | null;
+  faltas?: PeriodoMarcado[];
 };
 
 export type HorarioDiaQuadro = {
