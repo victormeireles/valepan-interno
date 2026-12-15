@@ -16,6 +16,7 @@ import type { QuadroPessoa, QuadroSetor, QuadroTurno } from '@/domain/pessoas/qu
 import { QuadroAviso } from '@/domain/pessoas/quadro-aviso';
 import type { QuadroNumeros } from '@/domain/pessoas/quadro-montagem';
 import { QuadroOcupacao } from '@/domain/pessoas/quadro-ocupacao';
+import { QuadroSetoresVisiveis } from '@/domain/pessoas/quadro-setores-visiveis';
 import { QuadroTotais, type QuadroTotaisModo } from '@/domain/pessoas/quadro-totais';
 import { TurnoRemocao } from '@/domain/pessoas/turno-remocao';
 import { MenuPessoa } from './MenuPessoa';
@@ -48,6 +49,10 @@ export function QuadroLista({ setores, turnos, cargos, podeEditar }: Props) {
   const codigos = turnos.map((turno) => turno.codigo);
   const selecionado = useMemo(() => localizarTurno(setores, turnoCodigo), [setores, turnoCodigo]);
   const totais = useMemo(() => new QuadroTotais().geral(setores, modoTotais), [setores, modoTotais]);
+  const setoresVisiveis = useMemo(
+    () => new QuadroSetoresVisiveis().aplicar(setores, modoTotais),
+    [setores, modoTotais],
+  );
 
   function abrir(proxima: AcaoPessoa, alvo: QuadroPessoa, turnoNome: string) {
     setPessoa(paraColaborador(alvo, turnoNome));
@@ -83,10 +88,11 @@ export function QuadroLista({ setores, turnos, cargos, podeEditar }: Props) {
         }
       />
       <QuadroContagem numeros={totais} densidade="geral" modo={modoTotais} onModo={setModoTotais} />
-      {setores.map((setor) => (
+      {setoresVisiveis.map((setor) => (
         <QuadroSetorCartao
           key={setor.setorCodigo || setor.setorNome}
           setor={setor}
+          modo={modoTotais}
           podeEditar={podeEditar}
           onNovoTurno={() => setEdicao({ tipo: 'novo', setorNome: setor.setorNome, setorCodigo: setor.setorCodigo, codigos })}
           onEditarTurno={(item) => setEdicao(edicaoDoTurno(setor, item, codigos))}

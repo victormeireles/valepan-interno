@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { HorarioSemana } from '@/domain/pessoas/horario-semana';
 import type { QuadroSetor, QuadroTurno } from '@/domain/pessoas/quadro-agrupamento';
-import { QuadroTotais } from '@/domain/pessoas/quadro-totais';
+import { QuadroTotais, type QuadroTotaisModo } from '@/domain/pessoas/quadro-totais';
 import type { QuadroNumeros } from '@/domain/pessoas/quadro-montagem';
 import { BarrasQuadro } from './QuadroBarraOcupacao';
 import { QuadroContagem } from './QuadroContagem';
@@ -12,13 +12,14 @@ import { NotasQuadro } from './QuadroNotas';
 
 type Props = {
   setor: QuadroSetor;
+  modo?: QuadroTotaisModo;
   podeEditar: boolean;
   onNovoTurno: () => void;
   onEditarTurno: (turno: QuadroTurno) => void;
   onAbrirTurno: (turnoCodigo: string) => void;
 };
 
-export function QuadroSetorCartao({ setor, podeEditar, onNovoTurno, onEditarTurno, onAbrirTurno }: Props) {
+export function QuadroSetorCartao({ setor, modo = 'total', podeEditar, onNovoTurno, onEditarTurno, onAbrirTurno }: Props) {
   const totais = new QuadroTotais();
   return (
     <section className="rounded-2xl border border-stone-200 bg-white p-3 shadow-sm sm:p-4">
@@ -34,7 +35,7 @@ export function QuadroSetorCartao({ setor, podeEditar, onNovoTurno, onEditarTurn
             </Button>
           ) : null}
         </div>
-        <QuadroContagem numeros={totais.doSetor(setor, 'total')} densidade="setor" />
+        <QuadroContagem numeros={totais.doSetor(setor, modo)} densidade="setor" modo={modo} />
       </header>
       {setor.turnos.length === 0 ? (
         <p className="rounded-xl border border-dashed border-stone-200 bg-stone-50 px-3 py-4 text-sm text-stone-600">
@@ -46,7 +47,8 @@ export function QuadroSetorCartao({ setor, podeEditar, onNovoTurno, onEditarTurn
             <TurnoCartao
               key={item.turnoCodigo}
               item={item}
-              numeros={totais.doTurno(item, 'total')}
+              numeros={totais.doTurno(item, modo)}
+              modo={modo}
               podeEditar={podeEditar}
               onAbrir={() => onAbrirTurno(item.turnoCodigo)}
               onEditar={() => onEditarTurno(item)}
@@ -66,12 +68,14 @@ export function QuadroSetorCartao({ setor, podeEditar, onNovoTurno, onEditarTurn
 function TurnoCartao({
   item,
   numeros,
+  modo,
   podeEditar,
   onAbrir,
   onEditar,
 }: {
   item: QuadroTurno;
   numeros: QuadroNumeros;
+  modo: QuadroTotaisModo;
   podeEditar: boolean;
   onAbrir: () => void;
   onEditar: () => void;
@@ -106,7 +110,7 @@ function TurnoCartao({
       </button>
       {numeros.afastados > 0 || numeros.avisos > 0 ? (
         <div className="px-3 pb-3">
-          <NotasQuadro numeros={numeros} />
+          <NotasQuadro numeros={numeros} modo={modo} />
         </div>
       ) : null}
     </article>

@@ -24,7 +24,7 @@ type Props = {
 
 export function QuadroContagem({ numeros, densidade, modo, onModo }: Props) {
   if (densidade === 'geral') return <FaixaGeral numeros={numeros} modo={modo} onModo={onModo} />;
-  return <FaixaSetor numeros={numeros} />;
+  return <FaixaSetor numeros={numeros} modo={modo} />;
 }
 
 function FaixaGeral({
@@ -66,7 +66,7 @@ function FaixaGeral({
   );
 }
 
-function FaixaSetor({ numeros }: { numeros: QuadroNumeros }) {
+function FaixaSetor({ numeros, modo }: { numeros: QuadroNumeros; modo?: QuadroTotaisModo }) {
   return (
     <div>
       <dl aria-label="Totais do setor" className="grid w-full grid-cols-3 gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-200 sm:grid-cols-6">
@@ -81,7 +81,7 @@ function FaixaSetor({ numeros }: { numeros: QuadroNumeros }) {
           />
         ))}
       </dl>
-      <NotasQuadro numeros={numeros} />
+      <NotasQuadro numeros={numeros} modo={modo} />
     </div>
   );
 }
