@@ -10,6 +10,11 @@ export type EstoqueSaldoLote = {
   quantidade: Quantidade;
 };
 
+export type SaldoLotePorData = {
+  dataFabricacao: string;
+  quantidade: Quantidade;
+};
+
 export type MovimentoEstoqueLote = {
   delta: Quantidade;
   origem: EstoqueMovimentoOrigem;
@@ -64,6 +69,27 @@ export class EstoqueSaldoLoteRepository {
     return (data ?? []).map((row) => ({
       dataFabricacao: row.data_fabricacao,
       numeroLote: row.numero_lote,
+      quantidade: {
+        caixas: row.caixas,
+        pacotes: row.pacotes,
+        unidades: row.unidades,
+        kg: Number(row.kg),
+      },
+    }));
+  }
+
+  async listarPorProduto(produtoId: string): Promise<SaldoLotePorData[]> {
+    const { data, error } = await this.supabase
+      .from('estoque_saldo_lotes')
+      .select('data_fabricacao, caixas, pacotes, unidades, kg')
+      .eq('produto_id', produtoId);
+
+    if (error) {
+      throw new Error(`Erro ao listar lotes do estoque: ${error.message}`);
+    }
+
+    return (data ?? []).map((row) => ({
+      dataFabricacao: row.data_fabricacao,
       quantidade: {
         caixas: row.caixas,
         pacotes: row.pacotes,

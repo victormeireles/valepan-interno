@@ -51,6 +51,19 @@ export const FICHAS_INTEGRACAO: ApiRotaFicha[] = [
   {
     area: 'integracao',
     metodo: 'POST',
+    caminho: '/api/public/estoque/lotes',
+    resumo:
+      'Consulta somente leitura dos lotes de estoque de um produto, agrupados por data de fabricação.',
+    entrada:
+      'JSON { produto }. O texto é o mesmo de POST /api/public/saidas. Não recebe data de fabricação e não altera saldo.',
+    resposta:
+      '200 com success, produto, encontrado e lotes (dataFabricacao YYYY-MM-DD e quantidade). Datas da mais antiga para a mais nova. Inexistente: encontrado false e lotes vazios. Sem saldo positivo datado: encontrado true e lotes vazios.',
+    erros: '401 sem API key. 400 produto vazio. 500 falha interna.',
+    autenticacaoExtra: CHAVE_API,
+  },
+  {
+    area: 'integracao',
+    metodo: 'POST',
     caminho: '/api/public/saidas',
     resumo: 'Sistema externo registra uma saída, debita o estoque e pode avisar no WhatsApp.',
     entrada:
