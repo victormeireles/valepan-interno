@@ -3,6 +3,7 @@ import type { ProductionStatus } from '@/domain/types/realizado';
 import type { QuantityBreakdownEntry } from '@/domain/valueObjects/QuantityBreakdown';
 import type { EmbalagemDashboardItem } from '@/components/Realizado/EmbalagemDashboard';
 import type { EtapaDashboardItem } from '@/domain/types/painel-etapa';
+import type { PontoEtapaPainel } from '@/domain/pessoas/ponto/ponto-etapa-setor';
 import type { EtapaCadeiaBarra } from './etapa-cadeia-progresso-types';
 
 export type RealizadoEtapaUnit = 'cx' | 'lt';
@@ -43,6 +44,8 @@ export type RealizadoEtapaConfig = {
   tipoEstoqueMarcaBadge?: boolean;
   /** Botão secundário opcional na toolbar — ex.: "Nova saída" */
   extraActionLabel?: string;
+  /** Liga a linha de equipe do quadro nesta etapa. Ausente em saídas. */
+  presencaEtapa?: PontoEtapaPainel;
 };
 
 export type EtapaLotePhotoLink = {

@@ -20,6 +20,7 @@ export const FORNO_ETAPA_CONFIG: RealizadoEtapaConfig = {
   dashboard: 'hora',
   toolbarMetricLabel: 'Assado',
   reabrirLabel: 'Reabrir OP',
+  presencaEtapa: 'forno',
 };
 
 export function buildFornoWorklistData(
