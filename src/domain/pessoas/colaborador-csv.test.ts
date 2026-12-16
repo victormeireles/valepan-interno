@@ -16,7 +16,19 @@ describe('ColaboradorCsv', () => {
     ]);
     expect(csv.split('\n')[0]).toBe('codigo;nome;cpf;situacao;regime;cnpj;razao_social');
     expect(csv.split('\n')[0]).not.toMatch(/salario|vale_alimentacao|plano_saude/);
-    expect(csv).toContain('"11444777000161"');
+    expect(csv).toContain('"11.444.777/0001-61"');
     expect(csv).toContain(`"'=Pao"`);
+  });
+
+  it('mantém o zero inicial do CPF com pontuação e deixa vazio quem não tem', () => {
+    const base = { codigo: 'VP-1', nome: 'Ana', situacao: 'ativo', regime: 'clt', cnpj: null, razaoSocial: null } as const;
+    const [, com, sem] = new ColaboradorCsv()
+      .gerar([
+        { ...base, cpf: '01234567890' },
+        { ...base, cpf: null },
+      ])
+      .split('\n');
+    expect(com).toBe('"VP-1";"Ana";"012.345.678-90";"ativo";"clt";"";""');
+    expect(sem).toBe('"VP-1";"Ana";"";"ativo";"clt";"";""');
   });
 });

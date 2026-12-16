@@ -26,6 +26,7 @@ import type { Regime } from '@/domain/pessoas/regime-cadastro';
 import { SituacaoColaboradorRotulo } from '@/domain/pessoas/situacao-colaborador';
 import { SeloFerias } from './SeloFerias';
 import { formatISODateBr, getTodayISOInBrazilTimezone } from '@/lib/utils/date-utils';
+import { BaixarColaboradoresCsv } from './BaixarColaboradoresCsv';
 import { BaixarColaboradoresExcel } from './BaixarColaboradoresExcel';
 import { CadastroPainel } from './CadastroPainel';
 import { ColunaRotulo } from './ColunaRotulo';
@@ -115,6 +116,7 @@ export default function PessoasLista({ itens, turnos, cargos, filtrosIniciais, p
         resumo={`${filtrados.length.toLocaleString('pt-BR')} de ${itens.length.toLocaleString('pt-BR')}`}
         actions={
           <>
+            <BaixarColaboradoresCsv onErro={(texto) => setAviso({ texto, ok: false })} />
             <BaixarColaboradoresExcel onErro={(texto) => setAviso({ texto, ok: false })} />
             <Button size="lg" icon="person_add" fullWidth className="sm:w-auto" onClick={() => abrir('admitir', null)}>
               Admitir

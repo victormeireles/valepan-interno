@@ -1,51 +1,22 @@
 'use client';
 
-import { useState } from 'react';
 import { exportarColaboradoresExcel } from '@/app/actions/pessoas-planilha-actions';
-import { Button } from '@/components/ui/Button';
+import { BaixarArquivoBotao } from './BaixarArquivoBotao';
 
-type Props = {
-  onErro: (texto: string) => void;
-};
+const TIPO = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-export function BaixarColaboradoresExcel({ onErro }: Props) {
-  const [baixando, setBaixando] = useState(false);
-
-  async function baixar() {
-    setBaixando(true);
-    try {
-      baixarArquivo(await exportarColaboradoresExcel());
-    } catch {
-      onErro('Erro ao baixar Excel.');
-    } finally {
-      setBaixando(false);
-    }
-  }
-
+export function BaixarColaboradoresExcel({ onErro }: { onErro: (texto: string) => void }) {
   return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="lg"
-      icon="download"
-      fullWidth
-      className="sm:w-auto"
-      disabled={baixando}
-      onClick={() => void baixar()}
-    >
-      {baixando ? 'Baixando...' : 'Baixar Excel'}
-    </Button>
+    <BaixarArquivoBotao
+      rotulo="Baixar Excel"
+      nomeArquivo="colaboradores.xlsx"
+      gerar={gerar}
+      onErro={() => onErro('Erro ao baixar Excel.')}
+    />
   );
 }
 
-function baixarArquivo(base64: string): void {
-  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-  const url = URL.createObjectURL(
-    new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-  );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'colaboradores.xlsx';
-  link.click();
-  URL.revokeObjectURL(url);
+async function gerar(): Promise<Blob> {
+  const bytes = Uint8Array.from(atob(await exportarColaboradoresExcel()), (char) => char.charCodeAt(0));
+  return new Blob([bytes], { type: TIPO });
 }
