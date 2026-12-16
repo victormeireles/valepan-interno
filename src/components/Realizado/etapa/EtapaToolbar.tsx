@@ -1,5 +1,6 @@
 'use client';
 
+import { PainelPresencaLinha } from '@/components/PainelPresenca/PainelPresencaLinha';
 import { Button } from '@/components/ui/Button';
 import { controlInputClassName } from '@/components/ui/Input';
 import { MetaGapPill } from '@/components/ui/MetaGapPill';
@@ -8,6 +9,7 @@ import {
   pageShellBreakoutX,
   pageShellPaddingX,
 } from '@/components/ui/page-shell';
+import type { PresencaEtapaResumo } from '@/domain/pessoas/ponto/ponto-presenca-por-etapa';
 import { getEtapaAccentClasses, getEtapaToolbarBackgroundStyle } from './etapa-accent';
 import type { RealizadoEtapaConfig, RealizadoEtapaToolbarMetrics } from './types';
 
@@ -23,6 +25,8 @@ type EtapaToolbarProps = {
   metrics: RealizadoEtapaToolbarMetrics;
   hasMeta?: boolean;
   onExtraAction?: () => void;
+  equipe?: PresencaEtapaResumo | null;
+  ritmo?: number;
 };
 
 export default function EtapaToolbar({
@@ -32,6 +36,8 @@ export default function EtapaToolbar({
   metrics,
   hasMeta = true,
   onExtraAction,
+  equipe = null,
+  ritmo = 0,
 }: EtapaToolbarProps) {
   const accent = getEtapaAccentClasses(config.accent);
   const toolbarBg = getEtapaToolbarBackgroundStyle(config.pageBackground, config.accent);
@@ -48,12 +54,8 @@ export default function EtapaToolbar({
       style={toolbarBg}
     >
       <div className={`h-[3px] ${accent.topBar}`} aria-hidden="true" />
-      <div
-        className={[
-          'flex w-full flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-4',
-          pageShellPaddingX,
-        ].join(' ')}
-      >
+      <div className={['flex w-full flex-col gap-2 py-2.5', pageShellPaddingX].join(' ')}>
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
         {/* Linha 1: identidade + filtro de data (mobile) */}
         <div className="flex w-full min-w-0 items-center gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -238,6 +240,10 @@ export default function EtapaToolbar({
             })}
           />
         </div>
+        </div>
+        {equipe ? (
+          <PainelPresencaLinha equipe={equipe} ritmo={ritmo} unidade={config.unit} />
+        ) : null}
       </div>
     </header>
   );

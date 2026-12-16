@@ -20,6 +20,7 @@ export const FERMENTACAO_ETAPA_CONFIG: RealizadoEtapaConfig = {
   dashboard: 'hora',
   toolbarMetricLabel: 'Produzido',
   reabrirLabel: 'Reabrir OP',
+  presencaEtapa: 'fermentacao',
 };
 
 export function buildFermentacaoWorklistData(

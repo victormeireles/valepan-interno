@@ -1,8 +1,11 @@
 'use client';
 
+import { useMemo } from 'react';
+import { usePresencaEtapa } from '@/components/PainelPresenca/usePresencaPaineis';
 import EmbalagemDashboard from '@/components/Realizado/EmbalagemDashboard';
 import { Toast } from '@/components/ui/Toast';
 import { etapaTwoColumnGridClass } from '@/components/ui/page-shell';
+import { RealizadoEtapaRitmo } from '@/domain/realizado/realizado-etapa-ritmo';
 import type { RealizadoEtapaProps } from './etapa/types';
 import EtapaToolbar from './etapa/EtapaToolbar';
 import EtapaWorklist from './etapa/EtapaWorklist';
@@ -11,6 +14,8 @@ import EtapaResumoDashboard from './etapa/EtapaResumoDashboard';
 import EtapaHourlyDashboard from './etapa/EtapaHourlyDashboard';
 import EtapaSaidasDashboard from './etapa/EtapaSaidasDashboard';
 import { resolveEtapaMessageTone } from './etapa/resolve-etapa-message-tone';
+
+const ritmoEtapa = new RealizadoEtapaRitmo();
 
 export default function RealizadoEtapa({
   config,
@@ -34,10 +39,21 @@ export default function RealizadoEtapa({
 }: RealizadoEtapaProps) {
   const hasMeta = hasMetaProp ?? config.hasMeta ?? true;
   const messageTone = resolveEtapaMessageTone(message);
+  const equipe = usePresencaEtapa(config.presencaEtapa, selectedDate);
+  const ritmo = useMemo(
+    () =>
+      ritmoEtapa.atual({
+        selectedDate,
+        horaCx: dashboardHora,
+        horaLt: dashboardHoraLatas,
+      }),
+    [selectedDate, dashboardHora, dashboardHoraLatas],
+  );
 
   return (
     <div
-      className="min-h-screen w-full text-text-strong"
+      className="group/etapa min-h-screen w-full text-text-strong"
+      data-presenca={equipe ? '1' : '0'}
       style={{ backgroundColor: config.pageBackground }}
     >
       <EtapaToolbar
@@ -47,6 +63,8 @@ export default function RealizadoEtapa({
         metrics={toolbar}
         hasMeta={hasMeta}
         onExtraAction={onExtraAction}
+        equipe={equipe}
+        ritmo={ritmo}
       />
 
       <div className="pb-10 pt-4">
