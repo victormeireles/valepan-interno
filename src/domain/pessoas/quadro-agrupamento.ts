@@ -16,6 +16,7 @@ export type QuadroPessoa = {
   turnoCodigo: string;
   ferias?: { inicio: string; volta: string } | null;
   faltas?: PeriodoMarcado[];
+  presencaStatus?: 'sem_entrada' | 'presente' | 'intervalo' | 'saiu';
 };
 
 export type HorarioDiaQuadro = {

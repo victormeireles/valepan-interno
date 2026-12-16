@@ -9,6 +9,7 @@ import type { ColaboradorListaItem } from '@/domain/pessoas/colaborador-lista-fi
 import { CadastroFormulario } from './CadastroFormulario';
 import { CadastroLeitura } from './CadastroLeitura';
 import { PainelAcao } from './PainelAcao';
+import { PontoColaboradorBloco } from './PontoColaboradorBloco';
 
 type Props = {
   pessoa: ColaboradorListaItem | null;
@@ -93,6 +94,7 @@ export function CadastroPainel({ pessoa, editandoInicial, cargos, onFechar, onCo
       {(!cadastro || !editando) && erro ? <p className="text-sm text-red-700">{erro}</p> : null}
       {!cadastro && !erro ? <p className="text-sm text-stone-500">Carregando cadastro…</p> : null}
       {cadastro && !editando ? <CadastroLeitura cadastro={cadastro} /> : null}
+      {cadastro && !editando && pessoa ? <PontoColaboradorBloco codigo={pessoa.codigo} /> : null}
       {cadastro && editando ? (
         <form id={formId} className="flex flex-col gap-5" onSubmit={salvar}>
           <CadastroFormulario cadastro={cadastro} nome={pessoa?.nome ?? ''} opcoes={cargos} />

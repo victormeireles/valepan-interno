@@ -201,6 +201,13 @@ export const HUB_PESSOAS_ITEMS: HubNavItem[] = [
     moduloId: 'interno_pessoas',
   },
   {
+    href: '/pessoas/presenca',
+    title: 'Presença',
+    description: 'Quem está no setor agora',
+    icon: 'badge',
+    moduloId: 'interno_pessoas',
+  },
+  {
     href: '/pessoas/folha',
     title: 'Folha',
     description: 'Pacote vigente por setor',
@@ -232,16 +239,9 @@ export const HUB_PESSOAS_ITEMS: HubNavItem[] = [
   },
   {
     href: '/pessoas/sugestoes',
-    title: 'Sugestões',
+    title: 'Caixa de sugestões',
     description: 'Melhorias enviadas pelo QR',
     icon: 'lightbulb',
-    moduloId: 'interno_pessoas',
-  },
-  {
-    href: '/pessoas/painel',
-    title: 'Visão geral',
-    description: 'Contagens que abrem as listas',
-    icon: 'dashboard',
     moduloId: 'interno_pessoas',
   },
 ];

@@ -86,6 +86,10 @@
     flex-shrink: 0;
   }
 
+  .painel-tv-header-meta .painel-equipe {
+    font-size: 1.125rem;
+  }
+
   .painel-tv-logo {
     height: 2.25rem;
     max-width: none;

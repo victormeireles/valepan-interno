@@ -15,6 +15,8 @@ import type {
 } from '@/components/Realizado/etapa/types';
 import { formatAgoraLabel } from '@/domain/painel-producao/painel-producao-time';
 import { getBrazilHourMinuteNow } from '@/lib/utils/date-utils';
+import { PainelPresencaLinha } from '@/components/PainelPresenca/PainelPresencaLinha';
+import type { PresencaEtapaResumo } from '@/domain/pessoas/ponto/ponto-presenca-por-etapa';
 
 const BAR_TRACK =
   'painel-tv-bar-track h-1.5 w-full overflow-hidden rounded-full bg-stone-100';
@@ -26,6 +28,8 @@ type PainelEtapaTvHeaderProps = {
   selectedDate: string;
   onDateChange: (date: string) => void;
   metrics: RealizadoEtapaToolbarMetrics;
+  equipe?: PresencaEtapaResumo | null;
+  ritmo?: number;
 };
 
 function BrandBlock({ config }: { config: RealizadoEtapaConfig }) {
@@ -121,6 +125,8 @@ export default function PainelEtapaTvHeader({
   selectedDate,
   onDateChange,
   metrics,
+  equipe,
+  ritmo = 0,
 }: PainelEtapaTvHeaderProps) {
   const toolbarBg = getEtapaToolbarBackgroundStyle(config.pageBackground, config.accent);
   const accent = getEtapaAccentClasses(config.accent);
@@ -142,6 +148,9 @@ export default function PainelEtapaTvHeader({
         <BrandBlock config={config} />
         <div className="painel-tv-header-meta flex min-w-0 flex-col gap-2">
           <MetricsBlock config={config} metrics={metrics} />
+          {equipe ? (
+            <PainelPresencaLinha equipe={equipe} ritmo={ritmo} unidade={config.unit} />
+          ) : null}
           <div className="flex min-h-11 items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 font-mono text-sm tabular-nums text-text-muted">
               <span className="material-icons text-base" aria-hidden="true">

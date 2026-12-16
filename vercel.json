@@ -11,6 +11,10 @@
       "schedule": "*/5 * * * *"
     },
     {
+      "path": "/api/cron/pessoas-ponto-sync",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/controle-mofo-clima",
       "schedule": "0 9 * * *"
     },
@@ -25,6 +29,9 @@
       "memory": 1024
     },
     "src/app/api/cron/processar-recebimentos-omie/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/cron/pessoas-ponto-sync/route.ts": {
       "maxDuration": 60
     },
     "src/app/api/cron/controle-mofo-clima/route.ts": {

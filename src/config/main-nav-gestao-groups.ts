@@ -89,6 +89,15 @@ export const PESSOAS_NAV_GROUP: MainNavGroup = {
     },
     {
       type: 'link',
+      href: '/pessoas/presenca',
+      label: 'Presença',
+      icon: 'badge',
+      moduloId: 'interno_pessoas',
+      match: (pathname) =>
+        pathname.startsWith('/pessoas/presenca') || pathname.startsWith('/pessoas/ponto-vinculos'),
+    },
+    {
+      type: 'link',
       href: '/pessoas/folha',
       label: 'Folha',
       icon: 'payments',
@@ -124,18 +133,10 @@ export const PESSOAS_NAV_GROUP: MainNavGroup = {
     {
       type: 'link',
       href: '/pessoas/sugestoes',
-      label: 'Sugestões',
+      label: 'Caixa de sugestões',
       icon: 'lightbulb',
       moduloId: 'interno_pessoas',
       match: (pathname) => pathname.startsWith('/pessoas/sugestoes'),
-    },
-    {
-      type: 'link',
-      href: '/pessoas/painel',
-      label: 'Visão geral',
-      icon: 'dashboard',
-      moduloId: 'interno_pessoas',
-      match: (pathname) => pathname.startsWith('/pessoas/painel'),
     },
   ],
 };

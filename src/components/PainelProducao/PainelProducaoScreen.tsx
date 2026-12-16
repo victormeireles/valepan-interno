@@ -19,6 +19,8 @@ import type {
   PainelProducaoStatusFilter,
 } from '@/domain/painel-producao/painel-producao-types';
 import { parseAgoraMinFromLabel } from '@/components/PainelProducao/painel-producao-format';
+import { usePresencaPaineis } from '@/components/PainelPresenca/usePresencaPaineis';
+import { getTodayISOInBrazilTimezone } from '@/lib/utils/date-utils';
 
 type PainelProducaoScreenProps = {
   painel: PainelProducaoData;
@@ -56,6 +58,8 @@ export default function PainelProducaoScreen({
 }: PainelProducaoScreenProps) {
   const [filter, setFilter] = useState<PainelProducaoStatusFilter>('todos');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const hoje = selectedDate === getTodayISOInBrazilTimezone();
+  const presenca = usePresencaPaineis(hoje);
 
   const products = painel.products;
 
@@ -115,7 +119,12 @@ export default function PainelProducaoScreen({
       <div className={['w-full pb-12 pt-4', pageShellPaddingX].join(' ')}>
         <div className="grid grid-cols-1 gap-3.5 min-[980px]:grid-cols-3">
           {painel.areas.map((area) => (
-            <PainelProducaoAreaCard key={area.id} area={area} agoraMin={agoraMin} />
+            <PainelProducaoAreaCard
+              key={area.id}
+              area={area}
+              agoraMin={agoraMin}
+              equipe={presenca?.find((item) => item.area === area.id) ?? null}
+            />
           ))}
         </div>
 

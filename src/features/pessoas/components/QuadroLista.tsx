@@ -11,6 +11,8 @@ import { Toast } from '@/components/ui/Toast';
 import { Toolbar } from '@/components/ui/Toolbar';
 import { AfastamentoRotulo } from '@/domain/pessoas/afastamento';
 import { FeriasQuadro } from '@/domain/pessoas/ferias-quadro';
+import { PontoPresencaRotulo } from '@/domain/pessoas/ponto/ponto-presenca-rotulo';
+import type { PontoPresencaStatus } from '@/domain/pessoas/ponto/ponto-presenca-motor';
 import type { ColaboradorListaItem } from '@/domain/pessoas/colaborador-lista-filtro';
 import type { QuadroPessoa, QuadroSetor, QuadroTurno } from '@/domain/pessoas/quadro-agrupamento';
 import { QuadroAviso } from '@/domain/pessoas/quadro-aviso';
@@ -208,6 +210,13 @@ function rotuloPapel(pessoa: QuadroPessoa): string {
   return saida ?? 'Ocupação';
 }
 
+function tomPresenca(status: PontoPresencaStatus): 'success' | 'warning' | 'danger' | 'neutral' {
+  if (status === 'presente') return 'success';
+  if (status === 'intervalo') return 'warning';
+  if (status === 'sem_entrada') return 'danger';
+  return 'neutral';
+}
+
 function colunasPessoa(pessoa: QuadroPessoa) {
   const saida = aviso.rotulo(pessoa);
   const colunas: { value: ReactNode; width: string; align: 'left'; tabular: false }[] = [];
@@ -215,6 +224,14 @@ function colunasPessoa(pessoa: QuadroPessoa) {
     colunas.push({ value: <SeloFerias periodo={pessoa.ferias} />, width: '11rem', align: 'left', tabular: false });
   }
   if (saida) colunas.push({ value: <Badge tone="warning">{saida}</Badge>, width: '7.5rem', align: 'left', tabular: false });
+  if (pessoa.presencaStatus) {
+    colunas.push({
+      value: <Badge tone={tomPresenca(pessoa.presencaStatus)}>{new PontoPresencaRotulo().exibir(pessoa.presencaStatus)}</Badge>,
+      width: '7rem',
+      align: 'left',
+      tabular: false,
+    });
+  }
   if (pessoa.lider) colunas.push({ value: <Badge tone="accent">Líder</Badge>, width: '4.5rem', align: 'left', tabular: false });
   return colunas;
 }

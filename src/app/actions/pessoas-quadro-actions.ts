@@ -7,6 +7,7 @@ import { QuadroAviso } from '@/domain/pessoas/quadro-aviso';
 import { QuadroHorarioAnexo, type HorarioTurnoCarga } from '@/domain/pessoas/quadro-horario-anexo';
 import { QuadroSetorCatalogo, type SetorCatalogoItem } from '@/domain/pessoas/quadro-setor-catalogo';
 import { QuadroVisao } from '@/domain/pessoas/quadro-visao';
+import type { PontoPresencaStatus } from '@/domain/pessoas/ponto/ponto-presenca-motor';
 import type { Regime } from '@/domain/pessoas/regime-cadastro';
 import { mapaFeriasAbertas } from '@/app/actions/pessoas-ferias-leitura';
 import { mapaFaltasRecentes } from '@/app/actions/pessoas-quadro-faltas-leitura';
@@ -40,7 +41,11 @@ export async function listQuadro(): Promise<QuadroSetor[]> {
   if (catalogo.error) throw new Error(catalogo.error.message);
   if (avisos.error) throw new Error(avisos.error.message);
   const hoje = getTodayISOInBrazilTimezone();
-  const [ferias, faltas] = await Promise.all([mapaFeriasAbertas(client, hoje), mapaFaltasRecentes(client, hoje)]);
+  const [ferias, faltas, presenca] = await Promise.all([
+    mapaFeriasAbertas(client, hoje),
+    mapaFaltasRecentes(client, hoje),
+    mapaPresenca(client),
+  ]);
   const comAviso = new Set(
     ((avisos.data ?? []) as { pessoas_colaboradores: { codigo: string } | { codigo: string }[] | null }[])
       .map((row) => codigoDe(row.pessoas_colaboradores))
@@ -52,6 +57,7 @@ export async function listQuadro(): Promise<QuadroSetor[]> {
       ...pessoa,
       ferias: ferias.get(pessoa.codigo) ?? null,
       faltas: faltas.get(pessoa.codigo),
+      presencaStatus: presenca.get(pessoa.codigo),
     };
   });
   const linhas = new QuadroVisao().montar(
@@ -190,3 +196,25 @@ function operacionalDe(valor: TurnoRef | TurnoRef[] | null): boolean {
   const turno = Array.isArray(valor) ? valor[0] : valor;
   return turno?.operacional !== false;
 }
+
+async function mapaPresenca(
+  client: ReturnType<typeof supabaseClientFactory.createServiceRoleClient>,
+): Promise<Map<string, PontoPresencaStatus>> {
+  const { data, error } = await client
+    .from('pessoas_ponto_presenca_atual' as never)
+    .select('status, pessoas_colaboradores(codigo)');
+  if (error) throw new Error(error.message);
+  const mapa = new Map<string, PontoPresencaStatus>();
+  for (const row of (data ?? []) as PresencaCodigo[]) {
+    const colaborador = Array.isArray(row.pessoas_colaboradores)
+      ? row.pessoas_colaboradores[0]
+      : row.pessoas_colaboradores;
+    if (colaborador?.codigo) mapa.set(colaborador.codigo, row.status);
+  }
+  return mapa;
+}
+
+type PresencaCodigo = {
+  status: PontoPresencaStatus;
+  pessoas_colaboradores: { codigo: string } | { codigo: string }[] | null;
+};

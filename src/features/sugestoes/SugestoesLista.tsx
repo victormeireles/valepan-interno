@@ -8,7 +8,7 @@ const opcoes = new SugestaoTemaCatalogo().opcoes();
 export function SugestoesLista({ itens, tema }: { itens: SugestaoListaItem[]; tema: string | null }) {
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-      <h1 className="text-2xl font-bold tracking-tight text-text-strong">Sugestões</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-text-strong">Caixa de sugestões</h1>
       <nav className="flex flex-wrap gap-2">
         <Filtro href="/pessoas/sugestoes" ativo={tema === null}>Todos</Filtro>
         {opcoes.map((item) => (

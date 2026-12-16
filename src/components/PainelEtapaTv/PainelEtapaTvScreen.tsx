@@ -14,6 +14,8 @@ import { PainelEtapaTvResumoLotes } from '@/domain/painel-etapa-tv/painel-etapa-
 import { PainelEtapaTvUltimoLotePicker } from '@/domain/painel-etapa-tv/painel-etapa-tv-ultimo-lote-picker';
 import type { PainelPedidoEmbalagem } from '@/domain/types/painel-embalagem';
 import type { PainelOrdemEtapa } from '@/domain/types/painel-etapa';
+import { usePresencaPaineis } from '@/components/PainelPresenca/usePresencaPaineis';
+import { getTodayISOInBrazilTimezone } from '@/lib/utils/date-utils';
 import PainelEtapaTvGrid from './PainelEtapaTvGrid';
 import PainelEtapaTvHeader from './PainelEtapaTvHeader';
 import { PainelEtapaTvFilaBuilder } from './painel-etapa-tv-fila-builder';
@@ -44,6 +46,9 @@ export default function PainelEtapaTvScreen({
   pedidos,
 }: PainelEtapaTvScreenProps) {
   const unit = config.realizado.unit.toUpperCase();
+  const presenca = usePresencaPaineis(selectedDate === getTodayISOInBrazilTimezone());
+  const equipe = presenca?.find((item) => item.etapa === config.id) ?? null;
+  const ritmo = fluxo?.ritmoPorEtapa?.[config.fluxoKey]?.atual ?? 0;
   const showMarca = Boolean(config.realizado.tipoEstoqueMarcaBadge);
   const janela = fluxo?.janelasPorEtapa?.[config.fluxoKey];
   const turnos = fluxo?.turnosResumo?.[config.fluxoKey] ?? null;
@@ -125,6 +130,8 @@ export default function PainelEtapaTvScreen({
           selectedDate={selectedDate}
           onDateChange={onDateChange}
           metrics={metrics}
+          equipe={equipe}
+          ritmo={ritmo}
         />
         <div className={PAINEL_ETAPA_TV_BODY_CLASS}>
           {fluxo && scale ? (

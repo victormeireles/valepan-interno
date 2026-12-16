@@ -154,12 +154,12 @@ describe('MAIN_NAV_ENTRIES', () => {
     expect(groupHrefs('pessoas')).toEqual([
       '/pessoas',
       '/pessoas/quadro',
+      '/pessoas/presenca',
       '/pessoas/folha',
       '/pessoas/cargos',
       '/pessoas/faltas',
       '/pessoas/extras',
       '/pessoas/sugestoes',
-      '/pessoas/painel',
     ]);
     expect(linkChildren(groupById('pessoas'))[0]?.moduloId).toBe('interno_pessoas');
   });

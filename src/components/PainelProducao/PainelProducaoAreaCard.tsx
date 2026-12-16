@@ -10,10 +10,13 @@ import {
   formatHourFromMinutes,
   formatPainelNumber,
 } from '@/components/PainelProducao/painel-producao-format';
+import { PainelPresencaLinha } from '@/components/PainelPresenca/PainelPresencaLinha';
+import type { PresencaEtapaResumo } from '@/domain/pessoas/ponto/ponto-presenca-por-etapa';
 
 type PainelProducaoAreaCardProps = {
   area: PainelProducaoAreaView;
   agoraMin: number;
+  equipe?: PresencaEtapaResumo | null;
 };
 
 function Delta({ label, value }: { label: string; value: number }) {
@@ -36,7 +39,11 @@ function Delta({ label, value }: { label: string; value: number }) {
   );
 }
 
-export default function PainelProducaoAreaCard({ area, agoraMin }: PainelProducaoAreaCardProps) {
+export default function PainelProducaoAreaCard({
+  area,
+  agoraMin,
+  equipe,
+}: PainelProducaoAreaCardProps) {
   const pct = progressPctForArea(area);
   const falta = Math.max(0, area.meta - area.done);
   const encerradaComGap = area.producaoEncerrada && falta > 0;
@@ -127,6 +134,11 @@ export default function PainelProducaoAreaCard({ area, agoraMin }: PainelProduca
           <Delta label="semana" value={dSemana} />
         </span>
       </div>
+      {equipe ? (
+        <div className="mt-1.5">
+          <PainelPresencaLinha equipe={equipe} ritmo={area.ritmo} unidade={area.unit} />
+        </div>
+      ) : null}
 
       {encerradaComGap ? (
         <div className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-warning-fg">
