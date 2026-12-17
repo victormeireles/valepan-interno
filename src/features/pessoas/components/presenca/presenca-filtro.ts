@@ -15,7 +15,7 @@ const SITUACOES: Record<Exclude<PresencaFiltroId, 'todos'>, readonly PresencaSit
   no_setor: ['presente', 'intervalo'],
   a_iniciar: ['a_iniciar'],
   sairam: ['saiu'],
-  ausentes: ['atrasado', 'nao_veio', 'ferias', 'falta'],
+  ausentes: ['atrasado', 'nao_veio', 'ferias', 'suspenso', 'falta'],
 };
 
 export class PresencaFiltro {

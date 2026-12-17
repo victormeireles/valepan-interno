@@ -44,6 +44,16 @@ describe('FaltaPeriodoBloco', () => {
     expect(resultado.map((bloco) => bloco.chave)).toEqual(['b', 'a']);
   });
 
+  it('separa a falta que gerou a suspensão dos dias suspensos', () => {
+    const resultado = blocos.montar([
+      dia('falta', '2026-12-01', 'suspensao'),
+      { ...dia('s1', '2026-12-02', ''), medida: null, classificacao: 'suspensao' },
+      { ...dia('s2', '2026-12-03', ''), medida: null, classificacao: 'suspensao' },
+    ]);
+
+    expect(resultado.map((bloco) => bloco.chave)).toEqual(['s1:s2', 'falta']);
+  });
+
   it('ignora o sábado a partir de dezembro e junta sexta com segunda', () => {
     const resultado = blocos.montar([
       dia('sex', '2026-12-04', 'suspensao'),

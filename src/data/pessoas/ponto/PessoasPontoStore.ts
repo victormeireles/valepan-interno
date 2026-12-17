@@ -43,6 +43,7 @@ export type VinculadoPresenca = {
   nome: string;
   situacao: string;
   rhidPersonId: number;
+  dataDesligamento: string | null;
   temPis: boolean;
 };
 

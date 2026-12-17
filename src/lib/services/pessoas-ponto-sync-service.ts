@@ -6,6 +6,7 @@ import { RhidAfdClient } from '@/lib/rhid/rhid-afd-client';
 import { RhidAuthClient } from '@/lib/rhid/rhid-auth-client';
 import { RhidDepartmentClient } from '@/lib/rhid/rhid-department-client';
 import { RhidPersonClient } from '@/lib/rhid/rhid-person-client';
+import { PessoasPontoFaltaAutomatica, type FaltaAutomaticaResultado } from './pessoas-ponto-falta-automatica';
 import { PessoasPontoPresencaRecompute } from './pessoas-ponto-presenca-recompute';
 import { RhidBatidasSync } from './rhid-batidas-sync';
 import { RhidCadastroSync } from './rhid-cadastro-sync';
@@ -14,6 +15,7 @@ export type PessoasPontoSyncResultado = {
   vinculadosNovos: number;
   batidas: number;
   presencas: number;
+  faltas: FaltaAutomaticaResultado;
 };
 
 export class PessoasPontoSyncService {
@@ -38,7 +40,9 @@ export class PessoasPontoSyncService {
         vinculadas: vinculadosNovos,
         batidas,
       });
-      return { vinculadosNovos, batidas, presencas };
+      // Depois do estado: um erro aqui fica registrado sem esconder que o ponto sincronizou.
+      const faltas = await new PessoasPontoFaltaAutomatica(client).executar(asOf);
+      return { vinculadosNovos, batidas, presencas, faltas };
     } catch (error) {
       const mensagem = error instanceof Error ? error.message : 'Falha ao sincronizar o ponto.';
       await operacao.gravarEstado({

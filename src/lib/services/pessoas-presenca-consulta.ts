@@ -58,6 +58,7 @@ export class PessoasPresencaConsulta {
             status,
             horarios: turnos.get(colaboradorId)?.horarios ?? [],
             faltas: ausencias.faltas.get(colaboradorId) ?? [],
+            suspensoes: ausencias.suspensoes.get(colaboradorId) ?? [],
             emFerias: (data) => periodos.some((periodo) => this.ferias.cobre(periodo, data)),
             referencia,
           }),

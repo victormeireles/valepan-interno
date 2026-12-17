@@ -9,13 +9,14 @@ function semana(inicio: string, fim: string): HorarioTurnoDia[] {
   return [1, 2, 3, 4, 5].map((dia) => ({ dia, inicio, fim, terminaDiaSeguinte: fim <= inicio, situacao: 'definido' }));
 }
 
-type Extra = { faltas?: string[]; ferias?: string[]; hora?: string };
+type Extra = { faltas?: string[]; suspensoes?: string[]; ferias?: string[]; hora?: string };
 
 function classificar(status: PontoPresencaStatus, horarios: HorarioTurnoDia[], extra: Extra = {}) {
   return new PresencaSituacaoClassificador().classificar({
     status,
     horarios,
     faltas: extra.faltas ?? [],
+    suspensoes: extra.suspensoes ?? [],
     emFerias: (data) => (extra.ferias ?? []).includes(data),
     referencia: new Date(`2026-12-16T${extra.hora ?? '10:04'}:00-03:00`),
   });
@@ -23,9 +24,9 @@ function classificar(status: PontoPresencaStatus, horarios: HorarioTurnoDia[], e
 
 describe('PresencaSituacaoClassificador', () => {
   it('só chama de atrasado quem já deveria ter entrado', () => {
-    expect(classificar('sem_entrada', semana('05:00', '14:00'))).toMatchObject({
+    expect(classificar('sem_entrada', semana('09:00', '18:00'))).toMatchObject({
       situacao: 'atrasado',
-      minutosAtraso: 304,
+      minutosAtraso: 64,
       esperado: true,
     });
     expect(classificar('sem_entrada', semana('12:00', '21:00'))).toMatchObject({ situacao: 'a_iniciar', esperado: false });
@@ -34,6 +35,17 @@ describe('PresencaSituacaoClassificador', () => {
   it('dá dez minutos de tolerância na entrada', () => {
     expect(classificar('sem_entrada', semana('10:00', '19:00')).situacao).toBe('a_iniciar');
     expect(classificar('sem_entrada', semana('10:00', '19:00'), { hora: '10:10' }).situacao).toBe('atrasado');
+  });
+
+  it('duas horas sem bater deixa de ser atraso', () => {
+    const turno = semana('08:00', '17:00');
+    expect(classificar('sem_entrada', turno, { hora: '09:59' }).situacao).toBe('atrasado');
+    expect(classificar('sem_entrada', turno, { hora: '10:00' })).toMatchObject({ situacao: 'nao_veio', esperado: false });
+  });
+
+  it('suspenso aparece como suspenso, não como falta', () => {
+    const dia = ['2026-12-16'];
+    expect(classificar('sem_entrada', semana('07:00', '16:00'), { faltas: dia, suspensoes: dia }).situacao).toBe('suspenso');
   });
 
   it('turno da noite já encerrado sem batida é "não veio"', () => {

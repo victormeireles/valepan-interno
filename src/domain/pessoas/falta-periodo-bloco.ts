@@ -10,6 +10,8 @@ export type FaltaDiaBloco = {
   medida: string | null;
   justificativa: string | null;
   temAnexo: boolean;
+  suspensaoDias?: number | null;
+  suspensaoInicio?: string | null;
 };
 
 export type FaltaBloco = {
@@ -54,7 +56,13 @@ export class FaltaPeriodoBloco {
 
   private segue(anterior: FaltaDiaBloco, proximo: FaltaDiaBloco): boolean {
     return this.marcas.marca(anterior) === this.marcas.marca(proximo)
+      && this.diaSuspenso(anterior) === this.diaSuspenso(proximo)
       && this.calendario.proximoUtil(anterior.data) >= proximo.data;
+  }
+
+  /** A falta que gerou a suspensão e os dias suspensos têm a mesma marca, mas são editados à parte. */
+  private diaSuspenso(dia: FaltaDiaBloco): boolean {
+    return dia.classificacao === 'suspensao';
   }
 
   private bloco(grupo: FaltaDiaBloco[]): FaltaBloco {

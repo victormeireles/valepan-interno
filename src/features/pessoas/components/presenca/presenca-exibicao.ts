@@ -13,6 +13,7 @@ const SITUACOES: Record<PresencaSituacao, { rotulo: string; tom: BadgeTone }> = 
   saiu: { rotulo: 'Saiu', tom: 'neutral' },
   a_iniciar: { rotulo: 'Ainda não entrou', tom: 'outline' },
   ferias: { rotulo: 'Férias', tom: 'neutral' },
+  suspenso: { rotulo: 'Suspenso', tom: 'neutral' },
   falta: { rotulo: 'Falta lançada', tom: 'neutral' },
 };
 

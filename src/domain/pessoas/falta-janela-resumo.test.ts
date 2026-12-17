@@ -8,7 +8,7 @@ describe('FaltaJanelaResumo', () => {
     expect(resumo.periodo('2026-10-26')).toEqual({ inicio: '2026-07-28', fim: '2026-10-26' });
   });
 
-  it('separa total, injustificadas, medidas e dias de suspensão', () => {
+  it('não soma o dia de suspensão ao total de faltas', () => {
     const contagem = resumo.contar([
       { classificacao: 'injustificada', medida: 'advertencia', cancelada: false },
       { classificacao: 'injustificada', medida: 'suspensao', cancelada: false },
@@ -22,7 +22,7 @@ describe('FaltaJanelaResumo', () => {
     ]);
 
     expect(contagem).toEqual({
-      total: 7,
+      total: 6,
       injustificadas: 4,
       advertencia: 1,
       suspensao: 1,

@@ -13,6 +13,7 @@ import { Toast } from '@/components/ui/Toast';
 import { Toolbar } from '@/components/ui/Toolbar';
 import { Card } from '@/components/ui/Card';
 import { FaltaAgrupamento, type FaltaPessoaLinha } from '@/domain/pessoas/falta-agrupamento';
+import { FaltaContagem } from '@/domain/pessoas/falta-contagem';
 import { FaltaPeriodoCalculo } from '@/domain/pessoas/falta-periodo';
 import type { SituacaoDocumento } from '@/domain/pessoas/falta-documento-fila';
 import { FaltaResumoCalculo } from '@/domain/pessoas/falta-resumo';
@@ -45,7 +46,7 @@ import { FaltasDocumentoQuadro } from './FaltasDocumentoQuadro';
 import { FaltasPessoaModal } from './FaltasPessoaModal';
 import { FaltasResumoCards } from './FaltasResumoCards';
 import { ColunaRotulo } from './ColunaRotulo';
-import { FaltaLancamentoForm } from './FaltaLancamentoForm';
+import { FaltaLancamentoForm, type FaltaLancamentoEntrada } from './FaltaLancamentoForm';
 import { PainelAcao } from './PainelAcao';
 
 type Pessoa = { codigo: string; nome: string };
@@ -98,7 +99,7 @@ export function FaltasLista({ itens, anterior, pessoas, quadro, hoje, inicio, fi
     [noEscopoAnterior, classificacao],
   );
   const filtrados = useMemo(() => porNome(atuais, termo), [atuais, termo]);
-  const pessoasLista = useMemo(() => new FaltaAgrupamento().porPessoa(filtrados), [filtrados]);
+  const pessoasLista = useMemo(() => new FaltaAgrupamento().porPessoa(filtrados, (item) => contaNoFiltro(item, classificacao)), [filtrados, classificacao]);
   const periodos = useMemo(() => periodosDocumento(noEscopo, hoje), [noEscopo, hoje]);
   const documento = useMemo(() => contarDocumento(periodos), [periodos]);
   const pessoasVisiveis = useMemo(
@@ -106,30 +107,21 @@ export function FaltasLista({ itens, anterior, pessoas, quadro, hoje, inicio, fi
     [pessoasLista, documento, filtroDocumento],
   );
   const rotulos = useMemo(() => rotuloPorPessoa(filtrados), [filtrados]);
-  const resumo = useMemo(() => new FaltaResumoCalculo().comparar(atuais, anteriores), [atuais, anteriores]);
+  const resumo = useMemo(() => {
+    const conta = (item: FaltaListaItem) => contaNoFiltro(item, classificacao);
+    return new FaltaResumoCalculo().comparar(atuais.filter(conta), anteriores.filter(conta));
+  }, [atuais, anteriores, classificacao]);
   const abertas = filtrados.filter((item) => item.codigo === pessoaCodigo && !item.cancelada);
   const selos = useMemo(() => seloPorPessoa(pessoasVisiveis, periodos), [pessoasVisiveis, periodos]);
   const pessoaAberta = pessoasVisiveis.find((pessoa) => pessoa.codigo === pessoaCodigo);
 
-  async function lancar(entrada: {
-    datas: string[];
-    classificacao: string;
-    justificativa: string;
-    medida: string;
-    arquivo: File | null;
-  }) {
+  async function lancar({ arquivo, ...falta }: FaltaLancamentoEntrada) {
     setPendente(true);
-    const resultado = await lancarFalta({
-      codigo: pessoaId,
-      datas: entrada.datas,
-      classificacao: entrada.classificacao,
-      justificativa: entrada.justificativa,
-      medida: entrada.medida,
-    });
+    const resultado = await lancarFalta({ codigo: pessoaId, ...falta });
     let anexoOk = true;
-    if (resultado.ok && entrada.arquivo) {
+    if (resultado.ok && arquivo) {
       try {
-        anexoOk = await enviarAnexoNoFim(entrada.arquivo, resultado.ids);
+        anexoOk = await enviarAnexoNoFim(arquivo, resultado.ids);
       } catch {
         anexoOk = false;
       }
@@ -324,6 +316,10 @@ async function enviarAnexoNoFim(arquivo: File, ids: string[]): Promise<boolean> 
   const comprimido = await compressImage(arquivo, 4);
   const enviado = await postFaltaAnexo(faltaId, comprimido);
   return enviado.ok;
+}
+
+function contaNoFiltro(item: FaltaListaItem, filtro: string): boolean {
+  return new FaltaContagem().contaNoFiltro(item.classificacao, filtro);
 }
 
 function porClassificacao(itens: FaltaListaItem[], classificacao: string): FaltaListaItem[] {

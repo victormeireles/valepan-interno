@@ -6,19 +6,24 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { FaltaCampos } from '@/domain/pessoas/falta-campos';
 import type { ClassificacaoFalta } from '@/domain/pessoas/falta-lancamento';
+import type { SuspensaoEntrada } from '@/domain/pessoas/suspensao-periodo';
 import { BuscaPessoa } from './BuscaPessoa';
 import FaltaAnexoCampo from './FaltaAnexoCampo';
+import { suspensaoDoFormulario } from './suspensao-formulario';
 import { FaltaDataCampo } from './FaltaDataCampo';
 import { FaltaJanelaResumoPainel } from './FaltaJanelaResumoPainel';
-import { CLASSIFICACOES, MEDIDAS } from './falta-opcoes';
+import { FaltaMedidaCampos } from './FaltaMedidaCampos';
+import { SuspensaoAvulsaCampos } from './SuspensaoAvulsaCampos';
+import { CLASSIFICACOES } from './falta-opcoes';
 
 type Pessoa = { codigo: string; nome: string };
 
-type Entrada = {
+export type FaltaLancamentoEntrada = {
   datas: string[];
   classificacao: string;
   justificativa: string;
   medida: string;
+  suspensao: SuspensaoEntrada;
   arquivo: File | null;
 };
 
@@ -27,7 +32,7 @@ type Props = {
   pessoaId: string;
   pendente: boolean;
   onPessoa: (id: string) => void;
-  onEnviar: (entrada: Entrada) => void | Promise<void>;
+  onEnviar: (entrada: FaltaLancamentoEntrada) => void | Promise<void>;
 };
 
 const campos = new FaltaCampos();
@@ -37,6 +42,8 @@ export function FaltaLancamentoForm({ pessoas, pessoaId, pendente, onPessoa, onE
   const [classificacao, setClassificacao] = useState<ClassificacaoFalta>('pendente');
   const [arquivo, setArquivo] = useState<File | null>(null);
 
+  const suspensa = classificacao === 'suspensao';
+
   async function enviar(form: FormData) {
     if (datas.length === 0) return;
     await onEnviar({
@@ -44,6 +51,7 @@ export function FaltaLancamentoForm({ pessoas, pessoaId, pendente, onPessoa, onE
       classificacao,
       justificativa: String(form.get('justificativa') ?? ''),
       medida: String(form.get('medida') ?? ''),
+      suspensao: suspensaoDoFormulario(form),
       arquivo,
     });
   }
@@ -57,7 +65,7 @@ export function FaltaLancamentoForm({ pessoas, pessoaId, pendente, onPessoa, onE
         onChange={onPessoa}
       />
       {pessoaId ? <FaltaJanelaResumoPainel codigo={pessoaId} /> : null}
-      <FaltaDataCampo onDatas={setDatas} />
+      {suspensa ? <SuspensaoAvulsaCampos onDatas={setDatas} /> : <FaltaDataCampo onDatas={setDatas} />}
       <Select
         name="classificacao"
         label="Classificação"
@@ -66,17 +74,18 @@ export function FaltaLancamentoForm({ pessoas, pessoaId, pendente, onPessoa, onE
         onChange={(event) => setClassificacao(event.target.value as ClassificacaoFalta)}
       />
       {campos.mostraJustificativa(classificacao) ? <Input name="justificativa" label="Justificativa" /> : null}
-      {campos.mostraMedida(classificacao) ? <Select name="medida" label="Medida" options={MEDIDAS} /> : null}
+      {campos.mostraMedida(classificacao) ? <FaltaMedidaCampos ultimaFalta={datas[datas.length - 1] ?? ''} /> : null}
       <FaltaAnexoCampo temAnexo={false} arquivoLocal={arquivo} onArquivo={setArquivo} />
       <Button type="submit" size="lg" fullWidth disabled={pendente || !pessoaId || datas.length === 0}>
-        {rotuloBotao(pendente, datas.length)}
+        {rotuloBotao(pendente, datas.length, suspensa)}
       </Button>
     </form>
   );
 }
 
-function rotuloBotao(pendente: boolean, quantidade: number): string {
+function rotuloBotao(pendente: boolean, quantidade: number, suspensa: boolean): string {
   if (pendente) return 'Registrando…';
+  if (suspensa) return 'Lançar suspensão';
   if (quantidade > 1) return `Lançar ${quantidade.toLocaleString('pt-BR')} faltas`;
   return 'Lançar';
 }

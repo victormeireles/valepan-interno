@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { confirmarSugestaoFaltaPonto } from '@/app/actions/pessoas-ponto-falta-actions';
-import type { SugestaoFaltaItem } from '@/domain/pessoas/ponto/ponto-falta-sugestao';
+import type { SugestaoFaltaItem } from '@/lib/services/pessoas-ponto-falta-sugestoes';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { formatISODateBr } from '@/lib/utils/date-utils';
@@ -31,13 +31,14 @@ export function PontoFaltaSugestoes({ sugestoes, podeEditar, hoje }: Props) {
 
   return (
     <Card className="mb-4">
-      <h2 className="text-sm font-semibold text-stone-900">Sugestões do ponto</h2>
+      <h2 className="text-sm font-semibold text-stone-900">Faltas para conferir</h2>
       <p className="mt-1 text-sm text-stone-600">
-        Turno encerrado sem entrada. Confirmar grava a falta como pendente.
+        Quem passa 2 horas sem bater o ponto já recebe falta pendente sozinho. Aqui ficam os casos que pedem conferência:
+        quem não tem batida anterior no sistema e os dias em que mais de um terço da equipe não entrou.
       </p>
       {aviso ? <p className="mt-3 text-sm text-stone-800">{aviso}</p> : null}
       {sugestoes.length === 0 ? (
-        <p className="mt-3 text-sm text-stone-600">Nenhuma sugestão agora. Só aparece quem não bateu em um turno já encerrado e com as batidas sincronizadas.</p>
+        <p className="mt-3 text-sm text-stone-600">Nada para conferir agora.</p>
       ) : (
         <ul className="mt-3 divide-y divide-stone-100">
           {sugestoes.map((item) => (
@@ -45,8 +46,9 @@ export function PontoFaltaSugestoes({ sugestoes, podeEditar, hoje }: Props) {
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-stone-900">{item.nome}</p>
                 <p className="text-xs text-stone-500">
-                  {item.codigo} · {item.setorNome} · Sem entrada · até {item.fim}
+                  {item.codigo} · {item.setorNome} · Sem entrada até {item.limite}
                   {item.data === hoje ? '' : ` · ${formatISODateBr(item.data)}`}
+                  {item.semHistorico ? ' · Sem batida anterior no sistema' : ''}
                 </p>
               </div>
               {podeEditar ? (

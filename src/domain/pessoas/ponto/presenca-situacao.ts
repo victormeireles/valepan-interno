@@ -1,4 +1,5 @@
 import { PontoJornadaCalendario, type HorarioTurnoDia, type PontoJornada } from './ponto-jornada';
+import { PontoLimiteEntrada } from './ponto-limite-entrada';
 import type { PontoPresencaStatus } from './ponto-presenca-motor';
 
 export type PresencaSituacao =
@@ -9,12 +10,14 @@ export type PresencaSituacao =
   | 'saiu'
   | 'a_iniciar'
   | 'ferias'
+  | 'suspenso'
   | 'falta';
 
 export type PresencaSituacaoEntrada = {
   status: PontoPresencaStatus;
   horarios: HorarioTurnoDia[];
   faltas: string[];
+  suspensoes: string[];
   emFerias: (data: string) => boolean;
   /** Instante da última sincronização: depois dele não se sabe quem bateu. */
   referencia: Date;
@@ -38,7 +41,10 @@ const FOLGA_SAIDA_MS = 60 * MINUTO_MS;
 
 /** Separa ausência de verdade de quem está de férias ou ainda não começou o turno. */
 export class PresencaSituacaoClassificador {
-  constructor(private readonly jornadas = new PontoJornadaCalendario()) {}
+  constructor(
+    private readonly jornadas = new PontoJornadaCalendario(),
+    private readonly limites = new PontoLimiteEntrada(),
+  ) {}
 
   classificar(entrada: PresencaSituacaoEntrada): PresencaSituacaoResultado {
     const agora = entrada.referencia.getTime();
@@ -61,8 +67,9 @@ export class PresencaSituacaoClassificador {
     if (entrada.status !== 'sem_entrada') return entrada.status;
     if (!jornada) return 'a_iniciar';
     if (entrada.emFerias(jornada.data)) return 'ferias';
+    if (entrada.suspensoes.includes(jornada.data)) return 'suspenso';
     if (entrada.faltas.includes(jornada.data)) return 'falta';
     if (agora < jornada.inicio + TOLERANCIA_ENTRADA_MS) return 'a_iniciar';
-    return agora < jornada.fim ? 'atrasado' : 'nao_veio';
+    return agora < this.limites.instante(jornada) ? 'atrasado' : 'nao_veio';
   }
 }

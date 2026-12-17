@@ -5,6 +5,7 @@ import { cancelarFalta, editarFalta, type FaltaListaItem } from '@/app/actions/p
 import { IconButton } from '@/components/ui/IconButton';
 import { FaltaPeriodoBloco, type FaltaDiaBloco } from '@/domain/pessoas/falta-periodo-bloco';
 import { FaltaPeriodoEditor } from './FaltaPeriodoEditor';
+import { suspensaoDoFormulario } from './suspensao-formulario';
 import { useConsolidarAnexoPeriodo } from './useConsolidarAnexoPeriodo';
 
 const periodos = new FaltaPeriodoBloco();
@@ -43,6 +44,7 @@ export function FaltasPessoaModal({ nome, codigo, faltas, onFechar, onAviso, onM
       classificacao: String(form.get('classificacao') ?? ''),
       justificativa: String(form.get('justificativa') ?? ''),
       medida: String(form.get('medida') ?? ''),
+      suspensao: suspensaoDoFormulario(form),
       datas,
     });
     setPendente(false);
@@ -95,7 +97,7 @@ export function FaltasPessoaModal({ nome, codigo, faltas, onFechar, onAviso, onM
             const referencia = bloco.dias[bloco.dias.length - 1];
             return (
               <FaltaPeriodoEditor
-                key={`${bloco.chave}-${referencia?.classificacao}-${referencia?.justificativa ?? ''}-${referencia?.medida ?? ''}`}
+                key={`${bloco.chave}-${referencia?.classificacao}-${referencia?.justificativa ?? ''}-${referencia?.medida ?? ''}-${referencia?.suspensaoDias ?? ''}-${referencia?.suspensaoInicio ?? ''}`}
                 bloco={bloco}
                 pendente={pendente}
                 cancelando={cancelarChave === bloco.chave}
@@ -123,5 +125,7 @@ function paraDia(falta: FaltaListaItem): FaltaDiaBloco {
     medida: falta.medida,
     justificativa: falta.justificativa,
     temAnexo: falta.temAnexo,
+    suspensaoDias: falta.suspensaoDias,
+    suspensaoInicio: falta.suspensaoInicio,
   };
 }

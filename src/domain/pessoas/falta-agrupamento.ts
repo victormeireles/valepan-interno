@@ -24,19 +24,21 @@ export type FaltaPessoaLinha = {
 };
 
 export class FaltaAgrupamento {
-  porPessoa(itens: FaltaAgrupavel[]): FaltaPessoaLinha[] {
+  /** Quem só tem dias que não contam continua na lista, com zero faltas. */
+  porPessoa<T extends FaltaAgrupavel>(itens: T[], conta: (item: T) => boolean = () => true): FaltaPessoaLinha[] {
     const mapa = new Map<string, FaltaPessoaLinha>();
     for (const item of itens) {
       if (item.cancelada || !item.codigo) continue;
+      const soma = conta(item) ? 1 : 0;
       const atual = mapa.get(item.codigo);
       if (atual) {
-        atual.faltas += 1;
+        atual.faltas += soma;
         continue;
       }
       mapa.set(item.codigo, {
         codigo: item.codigo,
         nome: item.nome,
-        faltas: 1,
+        faltas: soma,
         setorNome: item.setorNome,
         turnoNome: item.turnoNome,
         situacao: item.situacao,

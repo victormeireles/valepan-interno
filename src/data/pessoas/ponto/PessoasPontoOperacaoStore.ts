@@ -57,7 +57,7 @@ export class PessoasPontoOperacaoStore {
     const [colaboradores, ativosRhid] = await Promise.all([
       this.client
         .from('pessoas_colaboradores' as never)
-        .select('id, codigo, nome, rhid_person_id, situacao')
+        .select('id, codigo, nome, rhid_person_id, situacao, data_desligamento')
         .not('rhid_person_id', 'is', null)
         .in('situacao', ['ativo', 'admissao_prevista']),
       this.client
@@ -78,6 +78,7 @@ export class PessoasPontoOperacaoStore {
         nome: pessoa.nome,
         situacao: pessoa.situacao,
         rhidPersonId: pessoa.rhid_person_id,
+        dataDesligamento: pessoa.data_desligamento,
         temPis: Boolean(pisPorRhid.get(pessoa.rhid_person_id)),
       }));
   }
@@ -86,7 +87,8 @@ export class PessoasPontoOperacaoStore {
     const { data, error } = await this.client
       .from('pessoas_ponto_batidas' as never)
       .select('rhid_person_id, batido_em, tipo')
-      .gte('batido_em', inicioIso);
+      .gte('batido_em', inicioIso)
+      .order('batido_em', { ascending: false });
     if (error) throw new Error(error.message);
     return (data ?? []) as BatidaLida[];
   }
@@ -139,6 +141,7 @@ type VinculadoDb = {
   nome: string;
   rhid_person_id: number;
   situacao: string;
+  data_desligamento: string | null;
 };
 
 type RhidAtivoDb = { rhid_person_id: number; pis: string | null };

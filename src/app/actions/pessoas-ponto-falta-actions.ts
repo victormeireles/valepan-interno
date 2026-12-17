@@ -3,8 +3,7 @@
 import { lancarFalta } from '@/app/actions/pessoas-faltas-actions';
 import { requireInternoModulo } from '@/lib/auth/require-interno-modulo';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
-import type { SugestaoFaltaItem } from '@/domain/pessoas/ponto/ponto-falta-sugestao';
-import { PessoasPontoFaltaSugestoes } from '@/lib/services/pessoas-ponto-falta-sugestoes';
+import { PessoasPontoFaltaSugestoes, type SugestaoFaltaItem } from '@/lib/services/pessoas-ponto-falta-sugestoes';
 
 const JUSTIFICATIVA = 'Sem entrada no ponto.';
 

@@ -9,7 +9,8 @@ import type { ClassificacaoFalta } from '@/domain/pessoas/falta-lancamento';
 import type { FaltaBloco } from '@/domain/pessoas/falta-periodo-bloco';
 import FaltaAnexoCampo from './FaltaAnexoCampo';
 import { FaltaPeriodoDatas, type SelecaoPeriodoFalta } from './FaltaPeriodoDatas';
-import { CLASSIFICACOES, MEDIDAS } from './falta-opcoes';
+import { FaltaMedidaCampos } from './FaltaMedidaCampos';
+import { CLASSIFICACOES } from './falta-opcoes';
 
 const campos = new FaltaCampos();
 
@@ -85,12 +86,13 @@ export function FaltaPeriodoEditor({
           />
         ) : null}
         {campos.mostraMedida(classificacao as ClassificacaoFalta) ? (
-          <Select
+          <FaltaMedidaCampos
             key={`medida-${classificacao}`}
-            name="medida"
-            label="Medida"
-            defaultValue={original ? (referencia?.medida ?? '') : ''}
-            options={MEDIDAS}
+            ultimaFalta={selecao.datas[selecao.datas.length - 1] ?? ''}
+            medidaInicial={original ? (referencia?.medida ?? '') : ''}
+            diasIniciais={referencia?.suspensaoDias}
+            inicioInicial={referencia?.suspensaoInicio}
+            diasOpcionais={referencia?.medida === 'suspensao' && !referencia.suspensaoDias}
           />
         ) : null}
         <AnexoDoPeriodo

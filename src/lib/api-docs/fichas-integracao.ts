@@ -19,9 +19,9 @@ export const FICHAS_INTEGRACAO: ApiRotaFicha[] = [
     area: 'integracao',
     metodo: 'GET',
     caminho: '/api/cron/pessoas-ponto-sync',
-    resumo: 'Lê cadastro e batidas do RHiD desde anteontem e recalcula a presença pelo turno.',
+    resumo: 'Lê cadastro e batidas do RHiD desde anteontem, recalcula a presença pelo turno e lança falta pendente de quem passou duas horas sem entrada.',
     entrada: 'Header Authorization: Bearer com o valor de CRON_SECRET. Sem corpo.',
-    resposta: 'JSON com success, vinculadosNovos, batidas e presencas.',
+    resposta: 'JSON com success, vinculadosNovos, batidas, presencas e faltas (lancadas e canceladas).',
     erros: '401 quando o segredo falta ou não confere. 500 quando o RHiD ou a gravação falha.',
     autenticacaoExtra:
       'Exige Authorization: Bearer igual a CRON_SECRET. Sem o segredo configurado também responde 401.',
