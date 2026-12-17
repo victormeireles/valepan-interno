@@ -20,11 +20,17 @@ export type EtapaDraft = {
 
 export type OperacaoEtapaDrafts = Record<ProducaoTurnoEtapaId, EtapaDraft>;
 
+export type OperacaoTemposDraft = Pick<
+  ConfigOperacaoSnapshot,
+  | 'tempoMedioFermentacaoMin'
+  | 'tempoMedioResfriamentoMin'
+  | 'tempoMaximoSemAssarHoras'
+  | 'tempoMaximoSemEmbalarHoras'
+>;
+
 export type OperacaoFormDraft = {
   etapas: OperacaoEtapaDrafts;
-  tempoMedioFermentacaoMin: number;
-  tempoMedioResfriamentoMin: number;
-};
+} & OperacaoTemposDraft;
 
 export const OPERACAO_ETAPA_IDS: readonly ProducaoTurnoEtapaId[] = [
   'fermentacao',
@@ -47,6 +53,8 @@ export class OperacaoTurnoDraftManager {
       etapas: this.fromTurnos(snapshot.turnos),
       tempoMedioFermentacaoMin: snapshot.tempoMedioFermentacaoMin,
       tempoMedioResfriamentoMin: snapshot.tempoMedioResfriamentoMin,
+      tempoMaximoSemAssarHoras: snapshot.tempoMaximoSemAssarHoras,
+      tempoMaximoSemEmbalarHoras: snapshot.tempoMaximoSemEmbalarHoras,
     };
   }
 
@@ -55,6 +63,8 @@ export class OperacaoTurnoDraftManager {
       turnos: this.toTurnos(draft.etapas),
       tempoMedioFermentacaoMin: draft.tempoMedioFermentacaoMin,
       tempoMedioResfriamentoMin: draft.tempoMedioResfriamentoMin,
+      tempoMaximoSemAssarHoras: draft.tempoMaximoSemAssarHoras,
+      tempoMaximoSemEmbalarHoras: draft.tempoMaximoSemEmbalarHoras,
     };
   }
 

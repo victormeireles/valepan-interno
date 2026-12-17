@@ -1275,18 +1275,24 @@ export type Database = {
       config_operacao: {
         Row: {
           id: string
+          tempo_maximo_sem_assar_horas: number
+          tempo_maximo_sem_embalar_horas: number
           tempo_medio_fermentacao_min: number
           tempo_medio_resfriamento_min: number
           updated_at: string
         }
         Insert: {
           id?: string
+          tempo_maximo_sem_assar_horas?: number
+          tempo_maximo_sem_embalar_horas?: number
           tempo_medio_fermentacao_min?: number
           tempo_medio_resfriamento_min?: number
           updated_at?: string
         }
         Update: {
           id?: string
+          tempo_maximo_sem_assar_horas?: number
+          tempo_maximo_sem_embalar_horas?: number
           tempo_medio_fermentacao_min?: number
           tempo_medio_resfriamento_min?: number
           updated_at?: string

@@ -14,6 +14,8 @@ const mapper = new ConfigOperacaoMapper();
 const row: ConfigOperacaoRow = {
   tempo_medio_fermentacao_min: 200,
   tempo_medio_resfriamento_min: 45,
+  tempo_maximo_sem_assar_horas: 7,
+  tempo_maximo_sem_embalar_horas: 14,
   updated_at: '2026-08-17T12:00:00.000Z',
 };
 
@@ -47,6 +49,8 @@ describe('ConfigOperacaoMapper.composeSnapshot', () => {
     expect(snapshot.horarioFimEmbalagem).toBe('05:00');
     expect(snapshot.tempoMedioFermentacaoMin).toBe(200);
     expect(snapshot.tempoMedioResfriamentoMin).toBe(45);
+    expect(snapshot.tempoMaximoSemAssarHoras).toBe(7);
+    expect(snapshot.tempoMaximoSemEmbalarHoras).toBe(14);
     expect(snapshot.updatedAt).toBe('2026-08-17T12:00:00.000Z');
   });
 });
@@ -168,11 +172,24 @@ describe('ConfigOperacaoMapper.validateSnapshot', () => {
   });
 });
 
+describe('ConfigOperacaoMapper tempos máximos', () => {
+  it('recusa máximo que não passa do tempo médio da etapa', () => {
+    expect(
+      mapper.validateSnapshot({ ...DEFAULT_CONFIG_OPERACAO, tempoMaximoSemAssarHoras: 3 }),
+    ).toMatch(/sem assar deve/i);
+    expect(
+      mapper.validateSnapshot({ ...DEFAULT_CONFIG_OPERACAO, tempoMaximoSemEmbalarHoras: 1 }),
+    ).toMatch(/sem embalar deve/i);
+  });
+});
+
 describe('ConfigOperacaoMapper.snapshotToRow', () => {
-  it('só devolve os dois tempos médios', () => {
+  it('só devolve os tempos', () => {
     expect(mapper.snapshotToRow(DEFAULT_CONFIG_OPERACAO)).toEqual({
       tempo_medio_fermentacao_min: 180,
       tempo_medio_resfriamento_min: 60,
+      tempo_maximo_sem_assar_horas: 8,
+      tempo_maximo_sem_embalar_horas: 16,
     });
   });
 });

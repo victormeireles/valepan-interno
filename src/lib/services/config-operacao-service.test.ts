@@ -43,6 +43,8 @@ function seedConfig(): Record<string, unknown> {
     id: 'cfg-1',
     tempo_medio_fermentacao_min: 200,
     tempo_medio_resfriamento_min: 45,
+    tempo_maximo_sem_assar_horas: 8,
+    tempo_maximo_sem_embalar_horas: 16,
     updated_at: '2026-08-17T12:00:00.000Z',
     horario_inicio_producao: '07:00:00',
     horario_fim_producao: '18:00:00',

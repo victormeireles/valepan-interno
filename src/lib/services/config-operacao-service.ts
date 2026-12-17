@@ -14,7 +14,7 @@ import type { Database } from '@/types/database';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const SELECT_CONFIG =
-  'id, tempo_medio_fermentacao_min, tempo_medio_resfriamento_min, updated_at';
+  'id, tempo_medio_fermentacao_min, tempo_medio_resfriamento_min, tempo_maximo_sem_assar_horas, tempo_maximo_sem_embalar_horas, updated_at';
 const SELECT_TURNOS = 'etapa, numero, inicio, fim';
 const TURNOS_ETAPAS = ['fermentacao', 'forno', 'embalagem'] as const;
 
@@ -57,7 +57,7 @@ export class ConfigOperacaoService {
 
     const client = supabaseClientFactory.createServiceRoleClient();
     const id = await this.requireConfigId(client);
-    await this.persistMinutes(client, id, next);
+    await this.persistTempos(client, id, next);
     if (patch.turnos) {
       await this.replaceTurnos(client, patch.turnos);
     }
@@ -122,7 +122,7 @@ export class ConfigOperacaoService {
     return data.id;
   }
 
-  private async persistMinutes(
+  private async persistTempos(
     client: ServiceClient,
     id: string,
     snapshot: ConfigOperacaoSnapshot,
@@ -167,6 +167,8 @@ function toMapperRow(row: ConfigOperacaoTableRow): ConfigOperacaoRow {
   return {
     tempo_medio_fermentacao_min: row.tempo_medio_fermentacao_min,
     tempo_medio_resfriamento_min: row.tempo_medio_resfriamento_min,
+    tempo_maximo_sem_assar_horas: row.tempo_maximo_sem_assar_horas,
+    tempo_maximo_sem_embalar_horas: row.tempo_maximo_sem_embalar_horas,
     updated_at: row.updated_at,
   };
 }

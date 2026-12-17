@@ -45,10 +45,12 @@ describe('filterMainNavEntries', () => {
     const producao = entries.find((e) => e.type === 'group' && e.id === 'producao');
     expect(producao?.type === 'group' ? producao.children.map((c) => (c.type === 'group' ? c.id : c.href)) : []).toEqual([
       'fermentacao',
+      '/realizado/assadeiras',
     ]);
     expect(producao?.type === 'group' ? producao.children.flatMap(childHrefs) : []).toEqual([
       '/realizado/fermentacao',
       '/perdas/fermentacao',
+      '/realizado/assadeiras',
     ]);
     expect(producao?.type === 'group' && producao.match('/perdas/fermentacao')).toBe(true);
     expect(producao?.type === 'group' && producao.match('/realizado/forno')).toBe(false);

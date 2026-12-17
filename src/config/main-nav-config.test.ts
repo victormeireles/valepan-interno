@@ -174,6 +174,7 @@ describe('MAIN_NAV_ENTRIES', () => {
       'fermentacao',
       'forno',
       'embalagem',
+      '/realizado/assadeiras',
       '/realizado/saidas',
       '/etiquetas',
     ]);
@@ -213,6 +214,7 @@ describe('MAIN_NAV_ENTRIES', () => {
       '/perdas/forno',
       '/realizado/embalagem',
       '/perdas/embalagem',
+      '/realizado/assadeiras',
       '/realizado/saidas',
       '/etiquetas',
     ]);
@@ -259,6 +261,7 @@ describe('MAIN_NAV_ENTRIES', () => {
     const producao = groupById('producao');
     expect(producao.match('/realizado/fermentacao')).toBe(true);
     expect(producao.match('/perdas/fermentacao')).toBe(true);
+    expect(producao.match('/realizado/assadeiras')).toBe(true);
     expect(producao.match('/realizado/saidas')).toBe(true);
     expect(producao.match('/realizado/painel-producao')).toBe(false);
     expect(producao.match('/realizado/fluxo-processo')).toBe(false);

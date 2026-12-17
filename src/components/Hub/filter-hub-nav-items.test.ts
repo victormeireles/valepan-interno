@@ -83,6 +83,7 @@ describe('HUB_SECTIONS', () => {
       '/realizado/fermentacao',
       '/realizado/forno',
       '/realizado/embalagem',
+      '/realizado/assadeiras',
       '/realizado/saidas',
       '/etiquetas',
     ]);
@@ -162,7 +163,7 @@ describe('filterHubNavItems', () => {
 
     expect(
       filterHubNavItems(HUB_PRODUCAO_ITEMS, snap, manager).map((item) => item.href),
-    ).toEqual(['/realizado/fermentacao']);
+    ).toEqual(['/realizado/fermentacao', '/realizado/assadeiras']);
     expect(
       filterHubNavItems(HUB_PAINEIS_ITEMS, snap, manager).map((item) => item.href),
     ).toEqual([

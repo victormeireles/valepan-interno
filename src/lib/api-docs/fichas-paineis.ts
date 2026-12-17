@@ -43,6 +43,15 @@ export const FICHAS_PAINEIS: ApiRotaFicha[] = [
   {
     area: 'paineis',
     metodo: 'GET',
+    caminho: '/api/painel/forno/gargalo',
+    resumo: 'Latas esperando o forno agora e quantas já estão prontas.',
+    entrada: 'Nenhuma.',
+    resposta: 'JSON com latas esperando, latas prontas e os prazos usados.',
+    erros: '500.',
+  },
+  {
+    area: 'paineis',
+    metodo: 'GET',
     caminho: '/api/painel/embalagem',
     resumo: 'Quadro da embalagem para o monitor.',
     entrada: DATA_OPCIONAL,
@@ -56,6 +65,15 @@ export const FICHAS_PAINEIS: ApiRotaFicha[] = [
     resumo: 'Carga inicial do quadro de embalagem.',
     entrada: DATA_OPCIONAL,
     resposta: 'JSON da carga da data.',
+    erros: '500.',
+  },
+  {
+    area: 'paineis',
+    metodo: 'GET',
+    caminho: '/api/painel/embalagem/gargalo',
+    resumo: 'Latas esperando a embalagem agora e quantas já estão prontas.',
+    entrada: 'Nenhuma.',
+    resposta: 'JSON com latas esperando, latas prontas e os prazos usados.',
     erros: '500.',
   },
   {

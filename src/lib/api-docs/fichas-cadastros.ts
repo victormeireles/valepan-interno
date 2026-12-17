@@ -48,7 +48,7 @@ export const FICHAS_CADASTROS: ApiRotaFicha[] = [
     metodo: 'PATCH',
     caminho: '/api/config/operacao',
     resumo: 'Atualiza turnos e tempos e recalcula estimativas das datas ainda abertas.',
-    entrada: 'JSON com turnos (array) e tempos inteiros em minutos.',
+    entrada: 'JSON com turnos (array) e tempos inteiros (médios em minutos, máximos em horas).',
     resposta: 'JSON do snapshot gravado.',
     erros: '400 body inválido ou turnos que se sobrepõem. 500.',
   },

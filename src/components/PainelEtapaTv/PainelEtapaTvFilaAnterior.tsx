@@ -9,6 +9,7 @@ import type {
 import PainelEtapaTvFilaOpCard, {
   type PainelEtapaTvFilaOpCardIdentity,
 } from './PainelEtapaTvFilaOpCard';
+import PainelEtapaTvGargalo from './PainelEtapaTvGargalo';
 import {
   PAINEL_ETAPA_TV_LIST_CLASS,
   PAINEL_ETAPA_TV_SECTION_CLASS,
@@ -52,6 +53,7 @@ export default function PainelEtapaTvFilaAnterior({
       <h2 className="shrink-0 text-sm font-bold tracking-tight text-text-strong">
         {PainelEtapaTvFilaCopy.titulo(etapa)}
       </h2>
+      <PainelEtapaTvGargalo etapa={etapa} />
       {ops.length === 0 ? (
         <p className="text-sm text-text-muted">{PainelEtapaTvFilaCopy.emptyMessage(etapa)}</p>
       ) : (

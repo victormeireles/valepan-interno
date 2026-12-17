@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import ConfigPageHeader from '@/components/Config/ConfigPageHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
 import { DEFAULT_CONFIG_OPERACAO } from '@/domain/config-operacao/config-operacao-mapper';
 import type { ConfigOperacaoSnapshot } from '@/domain/config-operacao/config-operacao-types';
 import type { ControleMofoClimaPainel } from '@/features/controle-mofo/controle-mofo-tipos';
 import OperacaoClimaSection from './OperacaoClimaSection';
+import OperacaoTemposSection from './OperacaoTemposSection';
 import OperacaoTurnosSection from './OperacaoTurnosSection';
 import {
   operacaoTurnoDraftManager,
@@ -16,7 +16,7 @@ import {
 } from './operacao-turno-draft';
 
 const HEADER_DESCRIPTION =
-  'Turnos, tempos médios e o clima do controle de mofo.';
+  'Turnos, tempos de processo e o clima do controle de mofo.';
 
 export default function OperacaoConfigClient({ clima }: { clima: ControleMofoClimaPainel }) {
   const [draft, setDraft] = useState<OperacaoFormDraft>(
@@ -55,17 +55,6 @@ export default function OperacaoConfigClient({ clima }: { clima: ControleMofoCli
     void load();
   }, [load]);
 
-  const setMinutes = (
-    key: 'tempoMedioFermentacaoMin' | 'tempoMedioResfriamentoMin',
-    value: string,
-  ) => {
-    const parsed = Number(value);
-    setDraft((current) => ({
-      ...current,
-      [key]: Number.isFinite(parsed) ? parsed : current[key],
-    }));
-  };
-
   const handleSave = async () => {
     setSaving(true);
     setMessage(null);
@@ -73,11 +62,7 @@ export default function OperacaoConfigClient({ clima }: { clima: ControleMofoCli
       const res = await fetch('/api/config/operacao', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...operacaoTurnoDraftManager.toPatch(draft),
-          tempoMedioFermentacaoMin: Number(draft.tempoMedioFermentacaoMin),
-          tempoMedioResfriamentoMin: Number(draft.tempoMedioResfriamentoMin),
-        }),
+        body: JSON.stringify(operacaoTurnoDraftManager.toPatch(draft)),
       });
       const data = (await res.json()) as ConfigOperacaoSnapshot & { error?: string };
       if (!res.ok) throw new Error(data.error || 'Falha ao salvar');
@@ -121,35 +106,11 @@ export default function OperacaoConfigClient({ clima }: { clima: ControleMofoCli
           onChange={(etapas) => setDraft((current) => ({ ...current, etapas }))}
         />
 
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-stone-800">Tempos médios</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
-              type="number"
-              min={1}
-              step={1}
-              numeric
-              label="Fermentação (min)"
-              value={draft.tempoMedioFermentacaoMin}
-              onChange={(event) =>
-                setMinutes('tempoMedioFermentacaoMin', event.target.value)
-              }
-              disabled={busy}
-            />
-            <Input
-              type="number"
-              min={1}
-              step={1}
-              numeric
-              label="Resfriamento (min)"
-              value={draft.tempoMedioResfriamentoMin}
-              onChange={(event) =>
-                setMinutes('tempoMedioResfriamentoMin', event.target.value)
-              }
-              disabled={busy}
-            />
-          </div>
-        </section>
+        <OperacaoTemposSection
+          tempos={draft}
+          disabled={busy}
+          onChange={(tempos) => setDraft((current) => ({ ...current, ...tempos }))}
+        />
 
         <div className="flex items-center justify-between gap-3">
           {updatedAt ? (

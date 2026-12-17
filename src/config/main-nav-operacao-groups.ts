@@ -1,4 +1,5 @@
 import type { InternoModuloId } from '@/lib/auth/interno-modulos-catalog';
+import { MODULOS_ASSADEIRAS_LOCALIZACAO } from '@/lib/auth/modulos-assadeiras-localizacao';
 import { navPathStartsWith, type MainNavGroup } from './main-nav-types';
 
 /** Subgrupo de uma etapa com os links Produção (realizado) e Perdas. */
@@ -49,6 +50,7 @@ export const PRODUCAO_NAV_GROUP: MainNavGroup = {
     pathname.startsWith('/realizado/fermentacao') ||
     pathname.startsWith('/realizado/forno') ||
     pathname.startsWith('/realizado/embalagem') ||
+    pathname.startsWith('/realizado/assadeiras') ||
     pathname.startsWith('/perdas/') ||
     pathname.startsWith('/realizado/saidas') ||
     pathname.startsWith('/etiquetas'),
@@ -77,6 +79,14 @@ export const PRODUCAO_NAV_GROUP: MainNavGroup = {
       '/realizado/embalagem',
       '/perdas/embalagem',
     ),
+    {
+      type: 'link',
+      href: '/realizado/assadeiras',
+      label: 'Assadeiras',
+      icon: 'grid_on',
+      moduloIds: MODULOS_ASSADEIRAS_LOCALIZACAO,
+      match: navPathStartsWith('/realizado/assadeiras'),
+    },
     {
       type: 'link',
       href: '/realizado/saidas',

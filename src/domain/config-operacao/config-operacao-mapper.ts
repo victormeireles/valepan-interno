@@ -15,9 +15,11 @@ import type {
 
 const ETAPAS: ProducaoTurnoEtapaId[] = ['fermentacao', 'forno', 'embalagem'];
 
-const MINUTE_FIELDS = [
+const TEMPO_FIELDS = [
   'tempoMedioFermentacaoMin',
   'tempoMedioResfriamentoMin',
+  'tempoMaximoSemAssarHoras',
+  'tempoMaximoSemEmbalarHoras',
 ] as const;
 
 export const DEFAULT_CONFIG_OPERACAO: ConfigOperacaoSnapshot = {
@@ -29,6 +31,8 @@ export const DEFAULT_CONFIG_OPERACAO: ConfigOperacaoSnapshot = {
   horarioFimEmbalagem: '21:50',
   tempoMedioFermentacaoMin: 180,
   tempoMedioResfriamentoMin: 60,
+  tempoMaximoSemAssarHoras: 8,
+  tempoMaximoSemEmbalarHoras: 16,
   turnos: [
     { etapa: 'fermentacao', numero: 1, inicio: '07:00', fim: '18:00' },
     { etapa: 'forno', numero: 1, inicio: '07:00', fim: '18:00' },
@@ -63,6 +67,8 @@ export class ConfigOperacaoMapper {
       horarioFimEmbalagem: '07:00',
       tempoMedioFermentacaoMin: row.tempo_medio_fermentacao_min,
       tempoMedioResfriamentoMin: row.tempo_medio_resfriamento_min,
+      tempoMaximoSemAssarHoras: row.tempo_maximo_sem_assar_horas,
+      tempoMaximoSemEmbalarHoras: row.tempo_maximo_sem_embalar_horas,
       turnos: this.mapTurnoRows(turnosRows),
       updatedAt: row.updated_at,
     });
@@ -89,7 +95,7 @@ export class ConfigOperacaoMapper {
       patch.turnos = turnos;
     }
 
-    for (const key of MINUTE_FIELDS) {
+    for (const key of TEMPO_FIELDS) {
       if (record[key] === undefined) continue;
       if (typeof record[key] !== 'number' || !Number.isInteger(record[key])) {
         return null;
@@ -119,6 +125,17 @@ export class ConfigOperacaoMapper {
     if (snapshot.tempoMedioResfriamentoMin <= 0) {
       return 'Tempo médio de resfriamento deve ser maior que zero';
     }
+    return this.validateTemposMaximos(snapshot);
+  }
+
+  /** Com o máximo abaixo do tempo médio, nenhuma lata chegaria a contar como pronta. */
+  private validateTemposMaximos(snapshot: ConfigOperacaoSnapshot): string | null {
+    if (snapshot.tempoMaximoSemAssarHoras * 60 <= snapshot.tempoMedioFermentacaoMin) {
+      return 'Tempo máximo sem assar deve ser maior que o tempo médio de fermentação';
+    }
+    if (snapshot.tempoMaximoSemEmbalarHoras * 60 <= snapshot.tempoMedioResfriamentoMin) {
+      return 'Tempo máximo sem embalar deve ser maior que o tempo médio de resfriamento';
+    }
     return null;
   }
 
@@ -126,6 +143,8 @@ export class ConfigOperacaoMapper {
     return {
       tempo_medio_fermentacao_min: snapshot.tempoMedioFermentacaoMin,
       tempo_medio_resfriamento_min: snapshot.tempoMedioResfriamentoMin,
+      tempo_maximo_sem_assar_horas: snapshot.tempoMaximoSemAssarHoras,
+      tempo_maximo_sem_embalar_horas: snapshot.tempoMaximoSemEmbalarHoras,
     };
   }
 

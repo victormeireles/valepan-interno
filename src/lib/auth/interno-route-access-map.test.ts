@@ -333,6 +333,14 @@ describe('InternoRouteAccessMap', () => {
     });
   });
 
+  it('página Assadeiras abre para as etapas e para o painel', () => {
+    expect(map.resolve('/realizado/assadeiras')).toEqual({
+      kind: 'anyModulo',
+      modulos: ['interno_fermentacao', 'interno_forno', 'interno_embalagem', 'interno_painel'],
+      minimo: 'ler',
+    });
+  });
+
   it('página Fluxo continua só interno_painel', () => {
     expect(map.resolve('/realizado/fluxo-processo')).toEqual({
       kind: 'modulo',

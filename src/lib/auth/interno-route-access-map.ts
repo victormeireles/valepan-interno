@@ -1,6 +1,7 @@
 import { INTERNO_API_ROUTE_RULES } from './interno-api-route-rules';
 import type { InternoModuloId, NivelModulo } from './interno-modulos-catalog';
 import { MANUTENCAO_ROUTE_RULES } from './manutencao-route-rules';
+import { MODULOS_ASSADEIRAS_LOCALIZACAO } from './modulos-assadeiras-localizacao';
 
 export type InternoRouteRequirement =
   | { kind: 'modulo'; modulo: InternoModuloId; minimo: NivelModulo }
@@ -107,6 +108,11 @@ const ROUTE_RULES: RouteRule[] = [
     match: 'prefix',
     prefix: '/perdas/embalagem',
     requirement: modulo('interno_embalagem', 'editar'),
+  },
+  {
+    match: 'prefix',
+    prefix: '/realizado/assadeiras',
+    requirement: anyModulo(MODULOS_ASSADEIRAS_LOCALIZACAO, 'ler'),
   },
   {
     match: 'prefix',

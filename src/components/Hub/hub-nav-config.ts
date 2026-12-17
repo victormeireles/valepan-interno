@@ -1,4 +1,5 @@
 import type { InternoModuloId, NivelModulo } from '@/lib/auth/interno-modulos-catalog';
+import { MODULOS_ASSADEIRAS_LOCALIZACAO } from '@/lib/auth/modulos-assadeiras-localizacao';
 
 /** Mesmo conjunto de `MODULOS_MANUTENCAO_ENTRADA` (domínio); literal evita acoplar config ao domínio. */
 const MODULOS_MANUTENCAO_ENTRADA_HUB: InternoModuloId[] = [
@@ -51,6 +52,14 @@ export const HUB_PRODUCAO_ITEMS: HubNavItem[] = [
     description: 'Registro de produção da embalagem',
     icon: 'inventory_2',
     moduloId: 'interno_embalagem',
+  },
+  {
+    href: '/realizado/assadeiras',
+    title: 'Assadeiras',
+    description: 'Onde estão as assadeiras, por tipo',
+    icon: 'grid_on',
+    moduloId: 'interno_fermentacao',
+    moduloIds: MODULOS_ASSADEIRAS_LOCALIZACAO,
   },
   {
     href: '/realizado/saidas',

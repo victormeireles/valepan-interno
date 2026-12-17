@@ -8,7 +8,7 @@ export type FluxoFilaLoteRestante = {
 /** Consome volume da etapa seguinte (FIFO, lote mais antigo primeiro). */
 export class FluxoFilasLoteSaldo {
   restantes(
-    lotes: FluxoControleEventoInput[],
+    lotes: Pick<FluxoControleEventoInput, 'produzidoEm' | 'unidades'>[],
     consumidoUn: number,
   ): FluxoFilaLoteRestante[] {
     let rest = Math.max(0, consumidoUn);

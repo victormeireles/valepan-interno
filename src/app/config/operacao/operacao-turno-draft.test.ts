@@ -127,16 +127,19 @@ describe('OperacaoTurnoDraftManager.setTurnoEnabled', () => {
 });
 
 describe('OperacaoTurnoDraftManager.toPatch', () => {
-  it('monta o body do PATCH só com turnos e tempos médios', () => {
+  it('monta o body do PATCH só com turnos e tempos', () => {
     const snapshot = DEFAULT_CONFIG_OPERACAO;
     const draft = manager.fromSnapshot(snapshot);
     draft.tempoMedioFermentacaoMin = 200;
     draft.tempoMedioResfriamentoMin = 45;
+    draft.tempoMaximoSemAssarHoras = 10;
 
     expect(manager.toPatch(draft)).toEqual({
       turnos: snapshot.turnos,
       tempoMedioFermentacaoMin: 200,
       tempoMedioResfriamentoMin: 45,
+      tempoMaximoSemAssarHoras: 10,
+      tempoMaximoSemEmbalarHoras: 16,
     });
   });
 });
