@@ -43,6 +43,9 @@ export default function EtapaToolbar({
   const toolbarBg = getEtapaToolbarBackgroundStyle(config.pageBackground, config.accent);
   const fmt = (n: number) => n.toLocaleString('pt-BR');
   const unitSuffix = config.unit;
+  const linhaEquipe = equipe ? (
+    <PainelPresencaLinha equipe={equipe} ritmo={ritmo} unidade={config.unit} compacta />
+  ) : null;
 
   return (
     <header
@@ -58,7 +61,7 @@ export default function EtapaToolbar({
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
         {/* Linha 1: identidade + filtro de data (mobile) */}
         <div className="flex w-full min-w-0 items-center gap-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5 min-[1440px]:shrink-0">
             <span
               className={[
                 'inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px]',
@@ -84,6 +87,11 @@ export default function EtapaToolbar({
               </h1>
             </div>
           </div>
+
+          {/* Tela larga: a equipe cabe ao lado do título, sem segunda linha. */}
+          {linhaEquipe ? (
+            <div className="ml-4 hidden min-w-0 min-[1440px]:block">{linhaEquipe}</div>
+          ) : null}
 
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:hidden">
             {config.extraActionLabel && onExtraAction ? (
@@ -158,7 +166,7 @@ export default function EtapaToolbar({
         )}
 
         {/* Desktop: cluster único à direita */}
-        <div className="ml-auto hidden min-w-0 items-center gap-2.5 sm:flex sm:gap-3">
+        <div className="ml-auto hidden min-w-0 items-center gap-2.5 sm:flex sm:gap-3 min-[1440px]:shrink-0">
           {hasMeta ? (
             <div
               className="flex min-w-0 flex-col items-end gap-1"
@@ -241,9 +249,7 @@ export default function EtapaToolbar({
           />
         </div>
         </div>
-        {equipe ? (
-          <PainelPresencaLinha equipe={equipe} ritmo={ritmo} unidade={config.unit} />
-        ) : null}
+        {linhaEquipe ? <div className="min-[1440px]:hidden">{linhaEquipe}</div> : null}
       </div>
     </header>
   );

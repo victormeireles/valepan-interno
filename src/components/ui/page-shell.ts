@@ -7,9 +7,12 @@ export const pageShellBreakoutX = '-mx-4 sm:-mx-6 lg:-mx-8';
 /** Sticky abaixo da nav (h-[3.75rem]). */
 export const belowAppNavStickyTop = 'top-[3.75rem]';
 
-/** Sticky do dashboard abaixo da toolbar (nav 3.75rem + toolbar ~3.625rem). */
+/**
+ * Sticky do dashboard abaixo da toolbar (nav 3.75rem + toolbar ~3.625rem).
+ * A equipe soma uma linha à toolbar só abaixo de 1440px.
+ */
 export const belowEtapaToolbarStickyTop =
-  'top-[7.375rem] group-data-[presenca=1]/etapa:top-[9.125rem]';
+  'top-[7.375rem] group-data-[presenca=1]/etapa:top-[9.125rem] min-[1440px]:group-data-[presenca=1]/etapa:top-[7.375rem]';
 
 /** Grid worklist + dashboard (mockup EtapaScreen: 960px). */
 export const etapaTwoColumnGridClass =
