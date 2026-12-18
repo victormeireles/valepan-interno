@@ -182,6 +182,17 @@ export class ControleMofoConsulta {
     return linhas<PacoteRow>(data).map((row) => this.pacoteDe(row));
   }
 
+  async listarPacotesPorDatas(datas: string[]): Promise<PacoteMofoLeitura[]> {
+    return emLotes(datas, async (parte) => {
+      const { data, error } = await this.db
+        .from(PACOTES)
+        .select(SELECT_PACOTE)
+        .in('data_producao', parte);
+      falhou(error, 'Erro ao listar pacotes dos dias');
+      return linhas<PacoteRow>(data).map((row) => this.pacoteDe(row));
+    });
+  }
+
   async listarOlhadas(pacoteIds: string[]): Promise<OlhadaMofoLeitura[]> {
     return emLotes(pacoteIds, (parte) => this.olhadasDoLote(parte));
   }

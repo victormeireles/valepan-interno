@@ -9,14 +9,15 @@ import {
 } from '@/app/actions/reclamacao-actions';
 import { Button } from '@/components/ui/Button';
 import { formatarDataIsoPtBr } from '@/domain/reclamacoes/reclamacao-data';
+import type { ReclamacaoDatas } from '@/domain/reclamacoes/reclamacao-datas-regra';
 import { validarReclamacaoSave } from '@/domain/reclamacoes/reclamacao-input';
-import { RECLAMACAO_QUANTIDADE_INVALIDA } from '@/domain/reclamacoes/reclamacao-unidade';
 import { ERRO_SALVAR_RECLAMACAO } from '@/domain/reclamacoes/reclamacao-mensagens';
 import type {
   ReclamacaoCategoriaRecord,
   ReclamacaoListItem,
   ReclamacaoOpcao,
 } from '@/domain/reclamacoes/reclamacao-types';
+import { campoDoErroReclamacao } from '@/features/reclamacoes/reclamacao-erro-campo';
 import { postReclamacaoFoto } from '@/features/reclamacoes/reclamacao-foto-client';
 import {
   categoriasDoSelect,
@@ -40,7 +41,7 @@ type Props = {
   clientes: ReclamacaoOpcao[];
   produtos: ReclamacaoOpcao[];
   categoriasAtivas: ReclamacaoCategoriaRecord[];
-  onSaved: (mode: 'create' | 'update') => void;
+  onSaved: (mode: 'create' | 'update', datas: ReclamacaoDatas) => void;
   onSaveError: (message: string) => void;
 };
 
@@ -171,13 +172,7 @@ export default function ReclamacaoModal({
     event.preventDefault();
     const built = buildPayload();
     if ('error' in built) {
-      const field =
-        built.error === 'Descreva o problema.'
-          ? 'observacao'
-          : built.error === RECLAMACAO_QUANTIDADE_INVALIDA ||
-              built.error === 'Informe pacotes ou caixas.'
-            ? 'quantidade'
-            : null;
+      const field = campoDoErroReclamacao(built.error);
       setFieldErrors(field ? { [field]: built.error } : {});
       setError(built.error);
       return;
@@ -220,7 +215,7 @@ export default function ReclamacaoModal({
         return;
       }
 
-      onSaved(mode);
+      onSaved(mode, built);
       onClose();
     } finally {
       setLoading(false);

@@ -3,12 +3,15 @@ import {
   mapOperacaoAutor,
   type AutorJoin,
 } from '@/domain/auditoria/operacao-autor';
+import { reclamacaoEmCaixas } from '@/domain/reclamacoes/reclamacao-caixas';
 import { isReclamacaoUnidade } from '@/domain/reclamacoes/reclamacao-unidade';
 import type {
   ReclamacaoFotoRecord,
   ReclamacaoListFiltro,
   ReclamacaoListItem,
+  ReclamacaoPainelItem,
 } from '@/domain/reclamacoes/reclamacao-types';
+import type { ReclamacaoPeriodo } from '@/domain/reclamacoes/reclamacao-painel-types';
 import type { ReclamacaoUnidade } from '@/domain/reclamacoes/reclamacao-unidade';
 import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import type { Database } from '@/types/database';
@@ -18,13 +21,24 @@ id, cliente_id, produto_id, categoria_id, observacao,
 data_fabricacao, data_problema, quantidade, unidade,
 criado_por, created_at,
 cliente:clientes!cliente_id(nome_fantasia),
-produto:produtos!produto_id(nome),
+produto:produtos!produto_id(nome, box_units, package_units),
 categoria:reclamacao_categorias!categoria_id(nome, exige_observacao),
 fotos:reclamacao_fotos(id, storage_path, ordem),
 autor:usuarios!criado_por(nome)
 `.trim();
 
-type NomeJoin = { nome: string } | { nome: string }[] | null | undefined;
+type ProdutoRow = {
+  nome: string;
+  box_units: number | null;
+  package_units: number | null;
+};
+type ProdutoJoin = ProdutoRow | ProdutoRow[] | null | undefined;
+const RECLAMACAO_PAINEL_SELECT = `
+cliente_id, categoria_id, data_fabricacao, data_problema, quantidade, unidade,
+produto:produtos!produto_id(nome, box_units, package_units),
+categoria:reclamacao_categorias!categoria_id(nome, exige_observacao)
+`.trim();
+
 type ClienteJoin =
   | { nome_fantasia: string }
   | { nome_fantasia: string }[]
@@ -54,11 +68,23 @@ type ReclamacaoListRow = {
   criado_por: string | null;
   created_at: string;
   cliente: ClienteJoin;
-  produto: NomeJoin;
+  produto: ProdutoJoin;
   categoria: CategoriaJoin;
   fotos: FotoJoin[] | null;
   autor: AutorJoin;
 };
+
+type ReclamacaoPainelRow = Pick<
+  ReclamacaoListRow,
+  | 'cliente_id'
+  | 'categoria_id'
+  | 'data_fabricacao'
+  | 'data_problema'
+  | 'quantidade'
+  | 'unidade'
+  | 'produto'
+  | 'categoria'
+>;
 
 export type ReclamacaoWriteInput = {
   clienteId: string;
@@ -94,10 +120,6 @@ function mapFoto(row: FotoJoin): ReclamacaoFotoRecord {
   };
 }
 
-function mapNome(join: NomeJoin, fallback: string): string {
-  return unwrapOne(join)?.nome?.trim() || fallback;
-}
-
 function mapClienteNome(join: ClienteJoin): string {
   return unwrapOne(join)?.nome_fantasia?.trim() || '';
 }
@@ -113,6 +135,27 @@ function mapCategoria(join: CategoriaJoin): {
   };
 }
 
+function mapCaixas(
+  row: Pick<ReclamacaoListRow, 'quantidade' | 'unidade' | 'produto'>,
+): number | null {
+  const produto = unwrapOne(row.produto);
+  return reclamacaoEmCaixas(row.quantidade, mapUnidade(row.unidade), {
+    unidadesPorCaixa: produto?.box_units ?? null,
+    unidadesPorPacote: produto?.package_units ?? null,
+  });
+}
+
+function mapPainelItem(row: ReclamacaoPainelRow): ReclamacaoPainelItem {
+  return {
+    clienteId: row.cliente_id,
+    categoriaId: row.categoria_id,
+    categoriaNome: mapCategoria(row.categoria).nome,
+    dataFabricacao: row.data_fabricacao,
+    dataProblema: row.data_problema,
+    caixas: mapCaixas(row),
+  };
+}
+
 function mapReclamacao(row: ReclamacaoListRow): ReclamacaoListItem {
   const categoria = mapCategoria(row.categoria);
   const autor = mapOperacaoAutor(row.criado_por, row.autor);
@@ -125,7 +168,7 @@ function mapReclamacao(row: ReclamacaoListRow): ReclamacaoListItem {
     clienteId: row.cliente_id,
     clienteNome: mapClienteNome(row.cliente),
     produtoId: row.produto_id,
-    produtoNome: mapNome(row.produto, ''),
+    produtoNome: unwrapOne(row.produto)?.nome?.trim() || '',
     categoriaId: row.categoria_id,
     categoriaNome: categoria.nome,
     categoriaExigeObservacao: categoria.exigeObservacao,
@@ -134,6 +177,7 @@ function mapReclamacao(row: ReclamacaoListRow): ReclamacaoListItem {
     dataProblema: row.data_problema,
     quantidade: row.quantidade,
     unidade: mapUnidade(row.unidade),
+    caixas: mapCaixas(row),
     fotos,
     createdAt: row.created_at,
     criadoPor: autor.criadoPor,
@@ -172,21 +216,21 @@ export class ReclamacaoRepository {
   }
 
   async list(filtro: ReclamacaoListFiltro): Promise<ReclamacaoListItem[]> {
+    const porFabricacao = filtro.base === 'fabricacao';
+    const coluna = porFabricacao ? 'data_fabricacao' : 'data_problema';
+    const desempate = porFabricacao ? 'data_problema' : 'data_fabricacao';
     let query = this.db
       .from('reclamacoes')
       .select(RECLAMACAO_LIST_SELECT)
-      .order('data_problema', { ascending: false })
+      .order(coluna, { ascending: false })
+      .order(desempate, { ascending: false })
       .order('created_at', { ascending: false });
 
     if (filtro.clienteId) query = query.eq('cliente_id', filtro.clienteId);
     if (filtro.produtoId) query = query.eq('produto_id', filtro.produtoId);
     if (filtro.categoriaId) query = query.eq('categoria_id', filtro.categoriaId);
-    if (filtro.dataProblema) {
-      query = query.eq('data_problema', filtro.dataProblema);
-    }
-    if (filtro.dataFabricacao) {
-      query = query.eq('data_fabricacao', filtro.dataFabricacao);
-    }
+    if (filtro.de) query = query.gte(coluna, filtro.de);
+    if (filtro.ate) query = query.lte(coluna, filtro.ate);
 
     const { data, error } = await query;
     if (error) {
@@ -194,6 +238,28 @@ export class ReclamacaoRepository {
     }
 
     return asListRows(data).map(mapReclamacao);
+  }
+
+  async listParaPainel(
+    filtro: ReclamacaoListFiltro,
+    { inicio, fim }: ReclamacaoPeriodo,
+  ): Promise<ReclamacaoPainelItem[]> {
+    const coluna = filtro.base === 'fabricacao' ? 'data_fabricacao' : 'data_problema';
+    let query = this.db
+      .from('reclamacoes')
+      .select(RECLAMACAO_PAINEL_SELECT)
+      .gte(coluna, inicio)
+      .lte(coluna, fim)
+      .order(coluna, { ascending: false });
+    if (filtro.clienteId) query = query.eq('cliente_id', filtro.clienteId);
+    if (filtro.produtoId) query = query.eq('produto_id', filtro.produtoId);
+    if (filtro.categoriaId) query = query.eq('categoria_id', filtro.categoriaId);
+
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(`Erro ao somar reclamações: ${error.message}`);
+    }
+    return ((data ?? []) as unknown as ReclamacaoPainelRow[]).map(mapPainelItem);
   }
 
   async findById(id: string): Promise<ReclamacaoListItem | null> {

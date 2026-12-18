@@ -1,4 +1,5 @@
 import type { ReclamacaoUnidade } from './reclamacao-unidade';
+import type { ReclamacaoBaseData } from './reclamacao-painel-types';
 import type { OperacaoAutor } from '@/domain/auditoria/operacao-autor';
 
 export type ReclamacaoCategoriaRecord = {
@@ -25,16 +26,10 @@ export type ReclamacaoListFiltro = {
   clienteId: string | null;
   produtoId: string | null;
   categoriaId: string | null;
-  dataProblema: string | null;
-  dataFabricacao: string | null;
-};
-
-export const RECLAMACAO_FILTRO_VAZIO: ReclamacaoListFiltro = {
-  clienteId: null,
-  produtoId: null,
-  categoriaId: null,
-  dataProblema: null,
-  dataFabricacao: null,
+  /** Data usada no período, na ordem da lista e no painel. */
+  base: ReclamacaoBaseData;
+  de: string | null;
+  ate: string | null;
 };
 
 export type ReclamacaoListItem = {
@@ -51,6 +46,18 @@ export type ReclamacaoListItem = {
   dataProblema: string;
   quantidade: number | null;
   unidade: ReclamacaoUnidade | null;
+  caixas: number | null;
   fotos: ReclamacaoFotoRecord[];
   createdAt: string;
 } & OperacaoAutor;
+
+/** Só o que o painel soma, sem fotos nem observação. */
+export type ReclamacaoPainelItem = Pick<
+  ReclamacaoListItem,
+  | 'clienteId'
+  | 'categoriaId'
+  | 'categoriaNome'
+  | 'dataFabricacao'
+  | 'dataProblema'
+  | 'caixas'
+>;

@@ -326,6 +326,10 @@ export class ControleMofoRepository implements ControleMofoRepositorio {
     return this.consulta().listarPacotes();
   }
 
+  listarPacotesPorDatas(datas: string[]) {
+    return this.consulta().listarPacotesPorDatas(datas);
+  }
+
   listarOlhadasLeitura(pacoteIds: string[]) {
     return this.consulta().listarOlhadas(pacoteIds);
   }

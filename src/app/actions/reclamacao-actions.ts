@@ -7,6 +7,11 @@ import { supabaseClientFactory } from '@/lib/clients/supabase-client-factory';
 import { clientesService } from '@/lib/services/clientes-service';
 import { reclamacaoCategoriaService } from '@/lib/services/reclamacao-categoria-service';
 import { reclamacaoService } from '@/lib/services/reclamacao-service';
+import { InternoAccessManager } from '@/lib/auth/interno-access-manager';
+import { reclamacaoDiaService } from '@/lib/services/reclamacao-dia-service';
+import type { ReclamacaoDia } from '@/domain/reclamacoes/reclamacao-dia';
+import { reclamacaoPainelService } from '@/lib/services/reclamacao-painel-service';
+import type { ReclamacaoPainel } from '@/domain/reclamacoes/reclamacao-painel-types';
 import { ERRO_SALVAR_RECLAMACAO } from '@/domain/reclamacoes/reclamacao-mensagens';
 import type { ReclamacaoWritePayload } from '@/domain/reclamacoes/reclamacao-input';
 import type {
@@ -17,6 +22,7 @@ import type {
 } from '@/domain/reclamacoes/reclamacao-types';
 
 const CADERNO_PATH = '/reclamacoes';
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export type ReclamacaoActionResult<T> =
   | { success: true; data: T }
@@ -59,6 +65,20 @@ export async function listReclamacoes(
 ): Promise<ReclamacaoListItem[]> {
   await requireInternoModulo('interno_reclamacoes', 'ler');
   return reclamacaoService.list(filtro);
+}
+
+export async function getReclamacaoPainel(
+  filtro: ReclamacaoListFiltro,
+): Promise<ReclamacaoPainel> {
+  await requireInternoModulo('interno_reclamacoes', 'ler');
+  return reclamacaoPainelService.montar(filtro);
+}
+
+/** Só para quem também pode ver o controle de lotes. */
+export async function listReclamacaoDias(datas: string[]): Promise<ReclamacaoDia[]> {
+  const snap = await requireInternoModulo('interno_reclamacoes', 'ler');
+  if (!new InternoAccessManager().temModulo(snap, 'interno_controle_mofo', 'ler')) return [];
+  return reclamacaoDiaService.listar(datas.filter((data) => DATA_ISO.test(data)));
 }
 
 export async function listReclamacaoFormOpcoes(): Promise<ReclamacaoFormOpcoes> {

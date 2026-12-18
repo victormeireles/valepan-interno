@@ -38,13 +38,13 @@ describe('validarReclamacaoSave', () => {
     expect(validarReclamacaoSave({ ...base, quantidade: null, unidade: '' })).toBeNull();
   });
 
-  it('não exige problema ≥ fabricação', () => {
+  it('recusa problema antes da fabricação', () => {
     expect(
       validarReclamacaoSave({
         ...base,
         dataFabricacao: '2026-08-25',
         dataProblema: '2026-08-21',
       }),
-    ).toBeNull();
+    ).toBe('A data do problema não pode ser antes da fabricação.');
   });
 });
