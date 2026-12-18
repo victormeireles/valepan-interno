@@ -11,6 +11,7 @@ import EtapaToolbar from './etapa/EtapaToolbar';
 import EtapaWorklist from './etapa/EtapaWorklist';
 import EtapaPageSkeleton from './etapa/EtapaPageSkeleton';
 import EtapaResumoDashboard from './etapa/EtapaResumoDashboard';
+import EtapaGargaloCard from './etapa/EtapaGargaloCard';
 import EtapaHourlyDashboard from './etapa/EtapaHourlyDashboard';
 import EtapaSaidasDashboard from './etapa/EtapaSaidasDashboard';
 import { resolveEtapaMessageTone } from './etapa/resolve-etapa-message-tone';
@@ -39,6 +40,7 @@ export default function RealizadoEtapa({
 }: RealizadoEtapaProps) {
   const hasMeta = hasMetaProp ?? config.hasMeta ?? true;
   const messageTone = resolveEtapaMessageTone(message);
+  const gargalo = config.gargaloEtapa ? <EtapaGargaloCard etapa={config.gargaloEtapa} /> : null;
   const equipe = usePresencaEtapa(config.presencaEtapa, selectedDate);
   const ritmo = useMemo(
     () =>
@@ -112,6 +114,8 @@ export default function RealizadoEtapa({
                     comparisonPrev={dashboardHora.comparisonPrev}
                     comparisonWeek={dashboardHora.comparisonWeek}
                     ritmoCompacto={ritmoCompacto}
+                    meta={toolbar}
+                    gargalo={gargalo}
                   />
                 ) : null}
 
@@ -135,6 +139,7 @@ export default function RealizadoEtapa({
                     items={dashboardHoraLatas.items}
                     comparisonPrev={dashboardHoraLatas.comparisonPrev}
                     comparisonWeek={dashboardHoraLatas.comparisonWeek}
+                    gargalo={gargalo}
                   />
                 ) : null}
 

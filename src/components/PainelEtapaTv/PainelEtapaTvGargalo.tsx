@@ -2,7 +2,7 @@
 
 import { GargaloEtapaCopy } from '@/domain/gargalo-etapa/gargalo-etapa-copy';
 import type { GargaloEtapaId } from '@/domain/gargalo-etapa/gargalo-etapa-types';
-import { usePainelEtapaTvGargalo } from './usePainelEtapaTvGargalo';
+import { useGargaloEtapa } from '@/hooks/useGargaloEtapa';
 
 function GargaloNumero({
   latas,
@@ -24,7 +24,7 @@ function GargaloNumero({
 }
 
 export default function PainelEtapaTvGargalo({ etapa }: { etapa: GargaloEtapaId }) {
-  const resumo = usePainelEtapaTvGargalo(etapa);
+  const resumo = useGargaloEtapa(etapa);
   if (!resumo) return null;
 
   const neutro = 'border-border-default bg-app text-text-strong';

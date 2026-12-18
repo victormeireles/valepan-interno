@@ -25,6 +25,15 @@ export const FICHAS_PAINEIS: ApiRotaFicha[] = [
   {
     area: 'paineis',
     metodo: 'GET',
+    caminho: '/api/painel/fermentacao/gargalo',
+    resumo: 'Latas fermentadas esperando o forno agora e quantas já estão prontas.',
+    entrada: 'Nenhuma.',
+    resposta: 'JSON com latas esperando, latas prontas e os prazos usados.',
+    erros: '500.',
+  },
+  {
+    area: 'paineis',
+    metodo: 'GET',
     caminho: '/api/painel/forno',
     resumo: 'Quadro do forno para o monitor.',
     entrada: DATA_OPCIONAL,

@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
   QuantidadeHoraComProdutos,
   RotuloHoraComProdutos,
 } from '@/components/Realizado/dashboard/QuantidadeHoraComProdutos';
 import { belowEtapaToolbarStickyTop } from '@/components/ui/page-shell';
 import EtapaRitmoMediaCard from '@/components/Realizado/etapa/EtapaRitmoMediaCard';
+import EtapaRitmoGargaloLinha from '@/components/Realizado/etapa/EtapaRitmoGargaloLinha';
 import type { EtapaDashboardItem } from '@/domain/types/painel-etapa';
 import {
   entriesFromEtapaItems,
@@ -35,6 +36,7 @@ type EtapaHourlyDashboardProps = {
   items: EtapaDashboardItem[];
   comparisonPrev: { date: string; items: EtapaDashboardItem[] } | null;
   comparisonWeek: { date: string; items: EtapaDashboardItem[] };
+  gargalo?: ReactNode;
 };
 
 function itemsToHourlyEntries(items: EtapaDashboardItem[]) {
@@ -119,6 +121,7 @@ export default function EtapaHourlyDashboard({
   items,
   comparisonPrev,
   comparisonWeek,
+  gargalo = null,
 }: EtapaHourlyDashboardProps) {
   const entriesDay = useMemo(() => itemsToHourlyEntries(items), [items]);
   const entriesPrev = useMemo(
@@ -178,16 +181,18 @@ export default function EtapaHourlyDashboard({
       className={['min-w-0 space-y-3 min-[960px]:sticky', belowEtapaToolbarStickyTop].join(' ')}
       aria-label="Painel de métricas do dia"
     >
-      {ritmoMedia ? (
-        <EtapaRitmoMediaCard
-          unitLabel={unitLabel}
-          ritmo={ritmoMedia.ritmo}
-          horaInicioLabel={ritmoMedia.horaInicioLabel}
-          horaFimLabel={ritmoMedia.horaFimLabel}
-          comparacaoOntem={ritmoMedia.comparacaoOntem}
-          comparacaoSemana={ritmoMedia.comparacaoSemana}
-        />
-      ) : null}
+      <EtapaRitmoGargaloLinha gargalo={gargalo}>
+        {ritmoMedia ? (
+          <EtapaRitmoMediaCard
+            unitLabel={unitLabel}
+            ritmo={ritmoMedia.ritmo}
+            horaInicioLabel={ritmoMedia.horaInicioLabel}
+            horaFimLabel={ritmoMedia.horaFimLabel}
+            comparacaoOntem={ritmoMedia.comparacaoOntem}
+            comparacaoSemana={ritmoMedia.comparacaoSemana}
+          />
+        ) : null}
+      </EtapaRitmoGargaloLinha>
       <section
         aria-label={`${unitName} por hora`}
         className="overflow-hidden rounded-xl border border-border-default bg-surface shadow-control"

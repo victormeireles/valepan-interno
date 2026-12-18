@@ -61,7 +61,7 @@ function ComparacaoLinha({ item }: { item: ComparacaoCompacta }) {
 
 function TerminoLegenda({ termino }: { termino: TerminoInfo }) {
   return (
-    <p className="absolute right-3 top-2.5 flex max-w-[45%] items-center justify-end gap-1 text-right text-xs leading-snug text-stone-500">
+    <p className="ml-auto flex items-center justify-end gap-1 text-right text-xs leading-snug text-stone-500">
       <span className="material-icons shrink-0 text-[14px] text-stone-400" aria-hidden="true">
         schedule
       </span>
@@ -95,11 +95,9 @@ export default function RitmoCompactCard({
     <div
       role="group"
       aria-label="Ritmo e previsão de término"
-      className="relative min-w-0 rounded-xl border border-border-default bg-surface px-3 py-2.5 shadow-control"
+      className="min-w-0 rounded-xl border border-border-default bg-surface px-3 py-2.5 shadow-control"
     >
-      {termino ? <TerminoLegenda termino={termino} /> : null}
-
-      <div className="flex min-w-0 flex-col justify-center gap-1 pr-24">
+      <div className="flex min-w-0 flex-col justify-center gap-1">
         <div className="flex items-center gap-1">
           <span className="material-icons text-[14px] text-accent" aria-hidden="true">
             insights
@@ -114,6 +112,7 @@ export default function RitmoCompactCard({
             {Math.round(ritmoValor)}
           </span>
           <span className="text-sm font-medium text-text-muted">cx/h</span>
+          {termino ? <TerminoLegenda termino={termino} /> : null}
         </div>
 
         {(comparacaoOntem || comparacaoSemana) && (

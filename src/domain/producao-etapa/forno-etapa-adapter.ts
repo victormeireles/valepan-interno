@@ -21,6 +21,7 @@ export const FORNO_ETAPA_CONFIG: RealizadoEtapaConfig = {
   toolbarMetricLabel: 'Assado',
   reabrirLabel: 'Reabrir OP',
   presencaEtapa: 'forno',
+  gargaloEtapa: 'forno',
 };
 
 export function buildFornoWorklistData(

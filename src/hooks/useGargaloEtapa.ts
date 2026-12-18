@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { GargaloEtapaId, GargaloEtapaResumo } from '@/domain/gargalo-etapa/gargalo-etapa-types';
+import type { GargaloEtapaResumo, GargaloEtapaTela } from '@/domain/gargalo-etapa/gargalo-etapa-types';
 import { usePainelAutoRefresh } from '@/hooks/usePainelAutoRefresh';
 import { PAINEL_FETCH_INIT } from '@/lib/painel/painel-fetch';
 
-/** Gargalo de agora; não depende da data escolhida no quadro. */
-export function usePainelEtapaTvGargalo(etapa: GargaloEtapaId): GargaloEtapaResumo | null {
+/** Gargalo de agora; não depende da data escolhida na tela. */
+export function useGargaloEtapa(etapa: GargaloEtapaTela): GargaloEtapaResumo | null {
   const [resumo, setResumo] = useState<GargaloEtapaResumo | null>(null);
 
   const carregar = useCallback(async () => {
@@ -17,7 +17,7 @@ export function usePainelEtapaTvGargalo(etapa: GargaloEtapaId): GargaloEtapaResu
     } catch (error) {
       // Número velho de gargalo engana mais do que a falta dele.
       setResumo(null);
-      console.error('Erro ao carregar gargalo do quadro:', error);
+      console.error('Erro ao carregar gargalo da etapa:', error);
     }
   }, [etapa]);
 

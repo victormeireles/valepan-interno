@@ -4,6 +4,7 @@ import type { QuantityBreakdownEntry } from '@/domain/valueObjects/QuantityBreak
 import type { EmbalagemDashboardItem } from '@/components/Realizado/EmbalagemDashboard';
 import type { EtapaDashboardItem } from '@/domain/types/painel-etapa';
 import type { PontoEtapaPainel } from '@/domain/pessoas/ponto/ponto-etapa-setor';
+import type { GargaloEtapaTela } from '@/domain/gargalo-etapa/gargalo-etapa-types';
 import type { EtapaCadeiaBarra } from './etapa-cadeia-progresso-types';
 
 export type RealizadoEtapaUnit = 'cx' | 'lt';
@@ -46,6 +47,8 @@ export type RealizadoEtapaConfig = {
   extraActionLabel?: string;
   /** Liga a linha de equipe do quadro nesta etapa. Ausente em saídas. */
   presencaEtapa?: PontoEtapaPainel;
+  /** Mostra as latas no gargalo ao lado do ritmo médio. Ausente em saídas. */
+  gargaloEtapa?: GargaloEtapaTela;
 };
 
 export type EtapaLotePhotoLink = {

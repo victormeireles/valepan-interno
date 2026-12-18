@@ -39,6 +39,7 @@ export const EMBALAGEM_ETAPA_CONFIG: RealizadoEtapaConfig = {
   reabrirLabel: 'Reabrir OP',
   tipoEstoqueMarcaBadge: true,
   presencaEtapa: 'embalagem',
+  gargaloEtapa: 'embalagem',
 };
 
 function horarioEmbalagemParaCard(

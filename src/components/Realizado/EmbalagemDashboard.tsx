@@ -5,9 +5,11 @@ import {
   QuantidadeHoraComProdutos,
   RotuloHoraComProdutos,
 } from '@/components/Realizado/dashboard/QuantidadeHoraComProdutos';
+import type { RealizadoEtapaToolbarMetrics } from '@/components/Realizado/etapa/types';
 import RitmoCompactCard, {
   type RitmoCompactCardProps,
 } from '@/components/Realizado/embalagem/RitmoCompactCard';
+import EtapaRitmoGargaloLinha from '@/components/Realizado/etapa/EtapaRitmoGargaloLinha';
 import {
   belowEtapaToolbarStickyTop,
 } from '@/components/ui/page-shell';
@@ -565,6 +567,9 @@ type EmbalagemDashboardProps = {
   comparisonWeek: { date: string; items: EmbalagemDashboardItem[] };
   /** Funde ritmo médio e previsão de término num único card */
   ritmoCompacto?: boolean;
+  gargalo?: ReactNode;
+  /** O mesmo total da toolbar: os lançamentos do dia não trazem a meta de todas as OPs. */
+  meta: Pick<RealizadoEtapaToolbarMetrics, 'meta' | 'falta'>;
 };
 
 function buildTerminoCompacto(ritmo: RitmoKind): RitmoCompactCardProps['termino'] {
@@ -628,15 +633,9 @@ export default function EmbalagemDashboard({
   comparisonPrev,
   comparisonWeek,
   ritmoCompacto = false,
+  gargalo = null,
+  meta,
 }: EmbalagemDashboardProps) {
-  const totais = useMemo(() => {
-    const totalCaixasProduzido = items.reduce((sum, item) => sum + (item.caixas || 0), 0);
-    const totalCaixasMeta = items.reduce((sum, item) => sum + (item.pedidoCaixas || 0), 0);
-    return {
-      faltaEmbalarCx: Math.max(0, totalCaixasMeta - totalCaixasProduzido),
-    };
-  }, [items]);
-
   const mapD = useMemo(() => hourlyCaixasMap(items), [items]);
   const mapPrev = useMemo(
     () => (comparisonPrev ? hourlyCaixasMap(comparisonPrev.items) : new Map<number, number>()),
@@ -709,7 +708,7 @@ export default function EmbalagemDashboard({
     if (selectedDate !== hoje) {
       return { visivel: false as const };
     }
-    const falta = totais.faltaEmbalarCx;
+    const falta = meta.falta;
     const { hour: curH } = getBrazilHourMinuteNow();
     const hAte20 = hoursRemainingUntilClockTodayBr(20, 0);
     const hAte21 = hoursRemainingUntilClockTodayBr(21, 0);
@@ -784,7 +783,7 @@ export default function EmbalagemDashboard({
       passouLimite21: hAte21 <= 0,
       passouLimite22: hAte22 <= 0,
     };
-  }, [selectedDate, totais.faltaEmbalarCx, comparisonPrev, mapPrev]);
+  }, [selectedDate, meta.falta, comparisonPrev, mapPrev]);
 
   const isToday = selectedDate === getTodayISOInBrazilTimezone();
 
@@ -798,111 +797,113 @@ export default function EmbalagemDashboard({
       className={['min-w-0 space-y-3 min-[960px]:sticky', belowEtapaToolbarStickyTop].join(' ')}
       aria-label="Painel de métricas do dia"
     >
-      {(mediaComparacao !== null ||
-        (previsaoFinalizacao.visivel && isToday)) && (
-        <section className="min-w-0 space-y-2" aria-label="Previsão e ritmo">
-          {previsaoFinalizacao.visivel && isToday && previsaoFinalizacao.falta <= 0 && (
-            <p className="text-xs leading-snug text-success-fg sm:text-[13px]">
-              Meta em caixas já atingida — nada a projetar.
-            </p>
-          )}
-          <div className="flex flex-col gap-2">
-            {ritmoCompacto && mediaComparacao !== null ? (
-              <RitmoCompactCard
-                {...buildRitmoCompactoProps(
-                  mediaComparacao,
-                  showPrevisaoRulerCard ? previsaoFinalizacao.ritmo : null,
-                  comparisonPrev,
-                )}
-              />
-            ) : (
-              <>
-                {mediaComparacao !== null && (
-                  <PrevisaoMetricCard
-                    dense
-                    icon={<IconBars className="h-4 w-4" />}
-                    title={`Média ${mediaComparacao.horaInicioLabel} → ${mediaComparacao.ultimoRegistroLabel}`}
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <p className="shrink-0 font-mono text-[15px] font-bold leading-none tabular-nums text-text-strong">
-                        {formatCxPorHora(mediaComparacao.mediaDia)}
-                      </p>
-                      <div className="min-w-0 flex-1 space-y-px border-l border-stone-100 pl-2.5">
-                        {comparisonPrev ? (
+      <EtapaRitmoGargaloLinha gargalo={gargalo}>
+        {(mediaComparacao !== null ||
+          (previsaoFinalizacao.visivel && isToday)) && (
+          <section className="min-w-0 space-y-2" aria-label="Previsão e ritmo">
+            {previsaoFinalizacao.visivel && isToday && meta.meta > 0 && meta.falta <= 0 && (
+              <p className="text-xs leading-snug text-success-fg sm:text-[13px]">
+                Meta em caixas já atingida — nada a projetar.
+              </p>
+            )}
+            <div className="flex flex-col gap-2">
+              {ritmoCompacto && mediaComparacao !== null ? (
+                <RitmoCompactCard
+                  {...buildRitmoCompactoProps(
+                    mediaComparacao,
+                    showPrevisaoRulerCard ? previsaoFinalizacao.ritmo : null,
+                    comparisonPrev,
+                  )}
+                />
+              ) : (
+                <>
+                  {mediaComparacao !== null && (
+                    <PrevisaoMetricCard
+                      dense
+                      icon={<IconBars className="h-4 w-4" />}
+                      title={`Média ${mediaComparacao.horaInicioLabel} → ${mediaComparacao.ultimoRegistroLabel}`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <p className="shrink-0 font-mono text-[15px] font-bold leading-none tabular-nums text-text-strong">
+                          {formatCxPorHora(mediaComparacao.mediaDia)}
+                        </p>
+                        <div className="min-w-0 flex-1 space-y-px border-l border-stone-100 pl-2.5">
+                          {comparisonPrev ? (
+                            <StatCompare
+                              compact
+                              label="Ontem"
+                              title="Ontem"
+                              value={mediaComparacao.mediaOntem}
+                              unit="cx"
+                              delta={
+                                mediaComparacao.mediaOntem
+                                  ? Math.round(
+                                      (mediaComparacao.mediaDia / mediaComparacao.mediaOntem - 1) *
+                                        100,
+                                    )
+                                  : null
+                              }
+                            />
+                          ) : null}
                           <StatCompare
                             compact
-                            label="Ontem"
-                            title="Ontem"
-                            value={mediaComparacao.mediaOntem}
+                            label="Sem. passada"
+                            title="Semana passada"
+                            value={mediaComparacao.mediaSemana}
                             unit="cx"
                             delta={
-                              mediaComparacao.mediaOntem
+                              mediaComparacao.mediaSemana
                                 ? Math.round(
-                                    (mediaComparacao.mediaDia / mediaComparacao.mediaOntem - 1) *
+                                    (mediaComparacao.mediaDia / mediaComparacao.mediaSemana - 1) *
                                       100,
                                   )
                                 : null
                             }
                           />
-                        ) : null}
-                        <StatCompare
-                          compact
-                          label="Sem. passada"
-                          title="Semana passada"
-                          value={mediaComparacao.mediaSemana}
-                          unit="cx"
-                          delta={
-                            mediaComparacao.mediaSemana
-                              ? Math.round(
-                                  (mediaComparacao.mediaDia / mediaComparacao.mediaSemana - 1) *
-                                    100,
-                                )
-                              : null
-                          }
-                        />
+                        </div>
                       </div>
-                    </div>
-                  </PrevisaoMetricCard>
-                )}
+                    </PrevisaoMetricCard>
+                  )}
 
-                {showPrevisaoRulerCard ? (
-                  <PrevisaoMetricCard
-                    dense
-                    icon={<IconTimelineRuler className="h-4 w-4" />}
-                    title="Previsão até fechar"
-                    className="min-h-0"
-                    headerAside={
-                      previsaoFinalizacao.ritmo.kind === 'passa_22' ? (
-                        <span
-                          className="inline-block text-xs font-semibold tabular-nums leading-tight text-danger"
-                          title={`${formatIntPtBrOrDash(previsaoFinalizacao.ritmo.resto)} caixas para o dia seguinte`}
-                        >
-                          {formatIntPtBrOrDash(previsaoFinalizacao.ritmo.resto)}{' '}
-                          <span className="font-medium text-danger/80">cx p/ amanhã</span>
-                        </span>
-                      ) : undefined
-                    }
-                  >
-                    <PrevisaoAte22Ruler
-                      previsao={{
-                        falta: previsaoFinalizacao.falta,
-                        taxa20: previsaoFinalizacao.taxa20,
-                        taxa21: previsaoFinalizacao.taxa21,
-                        taxa22: previsaoFinalizacao.taxa22,
-                        passouLimite20: previsaoFinalizacao.passouLimite20,
-                        passouLimite21: previsaoFinalizacao.passouLimite21,
-                        passouLimite22: previsaoFinalizacao.passouLimite22,
-                        ritmoAnterior: previsaoFinalizacao.ritmoAnterior,
-                        ritmo: previsaoFinalizacao.ritmo,
-                      }}
-                    />
-                  </PrevisaoMetricCard>
-                ) : null}
-              </>
-            )}
-          </div>
-        </section>
-      )}
+                  {showPrevisaoRulerCard ? (
+                    <PrevisaoMetricCard
+                      dense
+                      icon={<IconTimelineRuler className="h-4 w-4" />}
+                      title="Previsão até fechar"
+                      className="min-h-0"
+                      headerAside={
+                        previsaoFinalizacao.ritmo.kind === 'passa_22' ? (
+                          <span
+                            className="inline-block text-xs font-semibold tabular-nums leading-tight text-danger"
+                            title={`${formatIntPtBrOrDash(previsaoFinalizacao.ritmo.resto)} caixas para o dia seguinte`}
+                          >
+                            {formatIntPtBrOrDash(previsaoFinalizacao.ritmo.resto)}{' '}
+                            <span className="font-medium text-danger/80">cx p/ amanhã</span>
+                          </span>
+                        ) : undefined
+                      }
+                    >
+                      <PrevisaoAte22Ruler
+                        previsao={{
+                          falta: previsaoFinalizacao.falta,
+                          taxa20: previsaoFinalizacao.taxa20,
+                          taxa21: previsaoFinalizacao.taxa21,
+                          taxa22: previsaoFinalizacao.taxa22,
+                          passouLimite20: previsaoFinalizacao.passouLimite20,
+                          passouLimite21: previsaoFinalizacao.passouLimite21,
+                          passouLimite22: previsaoFinalizacao.passouLimite22,
+                          ritmoAnterior: previsaoFinalizacao.ritmoAnterior,
+                          ritmo: previsaoFinalizacao.ritmo,
+                        }}
+                      />
+                    </PrevisaoMetricCard>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </section>
+        )}
+      </EtapaRitmoGargaloLinha>
 
       <section
         aria-label="Caixas por hora"
